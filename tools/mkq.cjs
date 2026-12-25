@@ -1,0 +1,12 @@
+const fs=require('fs'),vm=require('vm');const D='/home/claude/haru-ochem/haru-ochem.github.io';
+const w={};w.window=w;const c=vm.createContext(w);
+const files=fs.readdirSync(D+'/qb').filter(f=>/^\d+\.js$/.test(f)).sort((a,b)=>parseInt(a)-parseInt(b));
+for(const f of files)vm.runInContext(fs.readFileSync(D+'/qb/'+f,'utf8'),c);
+const a=[];for(const k in w.QBD)for(const q of w.QBD[k])a.push({u:+k+1,...q});
+fs.writeFileSync('/home/claude/eng/q.json',JSON.stringify(a));
+console.log('파일',files.length,'문제',a.length);
+const draw=a.filter(q=>q.t==='draw'&&q.x&&q.f&&q.g).length;
+const rx=a.filter(q=>q.rx&&q.rx.length===3&&q.rx[1]&&q.rx[1]!=='?'&&q.rx[1]!=='가열').length;
+console.log('draw(시약+출발+정답)',draw,'| rx 3칸',rx,'| 합',draw+rx);
+const ids={};for(const q of a)ids[q.id]=(ids[q.id]||0)+1;
+console.log('중복 id', Object.entries(ids).filter(([,v])=>v>1).map(([k,v])=>k+'×'+v).join(', ')||'없음');

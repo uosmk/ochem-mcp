@@ -348,8 +348,14 @@ const G={CH3:'C',CH3CH2:'CC',Et:'CC',Me:'C',Ph:'C1=CC=CC=C1',C6H5:'C1=CC=CC=C1',
 const GR=Object.keys(G).sort((a,b)=>b.length-a.length).map(s=>s.replace(/[()]/g,'\\$&')).join('|');
 // [찾는 모양, 이름, 하는 일(분자, 시약 글)]
 const g=x=>G[x];
+R.alkX1=(m,X)=>T3(m,(u,i,j,t)=>{u.set(i,j,2);u.graft(t,X)});
+R.x21=(m,X)=>{const p=pi(m,3)[0];if(!p)return[];const[i,j]=p,u=m.clone();u.set(i,j,2);u.graft(i,X);u.graft(j,X);return[u]};
+R.nAdd=(m,X,n,hal)=>{let cur=m,last=null;for(let k=0;k<n;k++){const r=hal?(pi(cur,3).length?R.x21(cur,X):first(both(cur,X))):(pi(cur,3).length?R.alkX1(cur,X):first(addMk(cur,X)));if(!r||!r.length)break;const z=parse(r[0].text());if(!z)break;cur=z;last=z}return last?[last]:[]};
+const EQV=s=>{const a=s.match(/\(\s*(\d+)\s*equiv/i);if(a)return+a[1];const b=s.match(/^\s*(\d+)\s+[A-Za-z]/);if(b)return+b[1];return null};
+const EQX=s=>{const h=s.match(/\bH(Br|Cl|I)\b/);if(h)return[h[1],false];const x=/\bBr2\b/.test(s)?"Br":/\bCl2\b/.test(s)?"Cl":/\bI2\b/.test(s)?"I":null;return x?[x,true]:null};
 const RG=[
-[/NBS/i,'NBS',(m)=>R.nbs(m)],
+[/^\s*(\d+\s+)?(HBr|HCl|HI|Br2|Cl2|I2)\s*(\(\s*\d+\s*equiv\s*\))?\s*$/i,"당량 맞춘 첨가",(m,s)=>{const n=EQV(s);if(!n)return[];const x=EQX(s);if(!x)return[];return R.nAdd(m,x[0],n,x[1])}],
+[/NBS/i,"NBS",(m)=>R.nbs(m)],
 [/HBr.*(ROOR|H2O2|peroxide)|과산화물/i,'HBr, ROOR',(m)=>R.hbrr(m)],
 [/HBr, −80|HCl, −80/,'저온 1,2-첨가',(m,s)=>R.d12(m,/HCl/.test(s)?'Cl':'Br')],[/HBr, 40|HCl, 40|HBr.*heat(?!.*excess)|HBr, 45/,'고온 1,4-첨가',(m,s)=>diene(m)?R.d14(m,/HCl/.test(s)?'Cl':'Br'):R.ethHX(m,'Br')],
 [/(HBr|HI) ?(\(excess\))?, ?heat|HI \(excess\)|HBr \(excess\)/,'ether 끊기',(m,s)=>R.ethHX(m,/HI/.test(s)?'I':'Br')],
@@ -360,7 +366,7 @@ const RG=[
 [/OsO4/,'OsO4',m=>R.diol(m)],[/(^|[);] ?)O3\b/,'ozonolysis',(m,s)=>/SO3/.test(s)?R.eas(m,'S(=O)(=O)O'):R.cleave(m,false)],
 [/(CH2I2)/,'Simmons–Smith',m=>R.simm(m)],[/CHCl3.*(KOH|KOC|t-BuOK)/,'dichlorocarbene',m=>R.simm(m,'Cl')],
 [/Lindlar/i,'Lindlar',m=>R.lind(m)],[/^(Na|Li),? ?NH3/,'Na, NH3',m=>R.diss(m)],[/^(Na|Li),? ?NH3/,'Na, NH3',()=>[]],
-[/^H2(?![OS0-9])|[;)] ?H2(?![OS0-9])|H2, ?(Pd|Pt|Ni|Rh|Lindlar)/,'H2',m=>{const n=R.h2(m);return n.length?n:R.nred(m)}],
+[/^H2(?![OS0-9N])|[;)] ?H2(?![OS0-9N])|H2, ?(Pd|Pt|Ni|Rh|Lindlar)/,'H2',m=>{const n=R.h2(m);return n.length?n:R.nred(m)}],
 [new RegExp(`(NaNH2|NaH|BuLi).*2\\) ?(${GR})(Br|I|Cl)`),'acetylide',(m,s)=>{const r=s.match(new RegExp(`2\\) ?(${GR})(Br|I|Cl)`))[1];return pi(m,3).length?R.acet(m,g(r)):R.ohr(m,g(r))}],
 [/mCPBA|RCO3H|CH3CO3H/,'peroxyacid',m=>pi(m,2).length?R.epox(m):R.bv(m)],
 [/KMnO4.*(cold|0 °C|NaOH, cold)/,'KMnO4 저온',m=>R.diol(m)],[/KMnO4/,'KMnO4',m=>pi(m,2).length?R.cleave(m,true):R.bzox(m).length?R.bzox(m):R.ox(m,true)],
@@ -1389,8 +1395,31 @@ const EPS={acid:.15,base:.15,cation:.25,radical:.25,alkene:.4,heat:.4,sn2:.3,sn1
 const S=(p,d,r)=>({type:'object',properties:p,required:r||Object.keys(p),additionalProperties:false,...(d||{})}),str=d=>({type:'string',description:d});
 /* 시약을 전부 이해했을 때만 반응시킨다 */
 const SOLV=/^(ether|thf|dmso|dmf|et2o|ch2cl2|ccl4|acetone|pyridine|\(cat\.?\)|catalyst|cat\.?|25°c|rt|−78°c|-78°c|heat|가열|excess|cold|pdcatalyst|k2co3)$/i;
-const ALIAS=[[/^OH.?\s*\(?SN2\)?$|^NaOH$|^hydroxide/i,'NaOH, H2O'],[/^H\+$|^H3O\+$|^acid$/i,'H2O, H2SO4'],[/^CH3OH \(solvent\)$/i,'CH3OH, 25 °C'],[/^heat$|^가열$/i,'heat'],[/^Br2$/i,'Br2, CH2Cl2'],[/^Cl2$/i,'Cl2, CH2Cl2'],[/^NaCN$/i,'NaCN, DMSO'],[/^NaN3$/i,'NaN3, DMF'],[/^KOH, EtOH$/i,'NaOEt, EtOH, heat'],[/^NaSCH3/i,'NaSCH3, DMSO'],[/^CrO3/i,'Na2Cr2O7, H2SO4, H2O'],[/^H2, Pd/i,'H2, Pd/C'],[/^NaBH4$/i,'NaBH4, CH3OH'],[/^LiAlH4$/i,'1) LiAlH4, ether; 2) H3O+'],[/^PCC$/i,'PCC, CH2Cl2'],[/^mCPBA$/i,'mCPBA, CH2Cl2'],[/^TsCl$/i,'TsCl, pyridine'],[/^SOCl2$/i,'SOCl2, pyridine'],[/^Mg, ether; CO2; H3O\+/i,'1) Mg, ether; 2) CO2; 3) H3O+']];
-const alias=s=>{for(const[r,v]of ALIAS)if(r.test(String(s).trim()))return v;return s};
+const ALIAS=[[/^OH.?\s*\(?SN2\)?$|^NaOH$|^hydroxide/i,'NaOH, H2O'],[/^H\+$|^H3O\+$|^acid$/i,'H2O, H2SO4'],[/^CH3OH \(solvent\)$/i,'CH3OH, 25 °C'],[/^heat$|^가열$/i,'heat'],[/^Br2$/i,'Br2, CH2Cl2'],[/^Cl2$/i,'Cl2, CH2Cl2'],[/^NaCN$/i,'NaCN, DMSO'],[/^NaN3$/i,'NaN3, DMF'],[/^KOH, EtOH$/i,'NaOEt, EtOH, heat'],[/^NaSCH3/i,'NaSCH3, DMSO'],[/^CrO3/i,'Na2Cr2O7, H2SO4, H2O'],[/^H2, Pd/i,'H2, Pd/C'],[/^NaBH4$/i,'NaBH4, CH3OH'],[/^LiAlH4$/i,'1) LiAlH4, ether; 2) H3O+'],[/^PCC$/i,'PCC, CH2Cl2'],[/^mCPBA$/i,'mCPBA, CH2Cl2'],[/^TsCl$/i,'TsCl, pyridine'],[/^SOCl2$/i,'SOCl2, pyridine'],[/^Mg, ether; CO2; H3O\+/i,'1) Mg, ether; 2) CO2; 3) H3O+'],
+[/^(Dess-Martin( periodinane)?|DMP|Swern)$/i,'PCC, CH2Cl2'],
+[/^(H3O\+|H\+)(, ?H2O)?, ?heat$/i,'H3O+, H2O, heat'],
+[/^NaOH, ?(ethanol|EtOH|CH3CH2OH), ?heat$/i,'NaOEt, EtOH, heat'],
+[/^hot ?conc\.? ?KMnO4, ?H3O\+$/i,'KMnO4, H3O+, heat'],
+[/^1\) NaNH2; 2\) CH3I$/i,'1) NaNH2, NH3; 2) CH3I'],
+[/^1\) NaNH2; 2\) CH3CH2Br$/i,'1) NaNH2, NH3; 2) CH3CH2Br'],
+[/^1\) NaNH2; 2\) PhCH2Br$/i,'1) NaNH2, NH3; 2) PhCH2Br'],
+[/^1\) Mg, ether; 2\) H2O$/i,'1) Mg, ether; 2) D2O'],
+[/^열$/,'heat']];
+const pre=s=>String(s)
+ .replace(/\u207a/g,"+").replace(/[\u207b\u2212\u2013\u2014]/g,"-")
+ .replace(/\u00b7/g,", ")
+ .replace(/h\u03bd/g,"light").replace(/\bhv\b/gi,"light")
+ .replace(/(^|[;,]\s*)(\d)\s*\.\s+/g,"$1$2) ")
+ .replace(/([^;,\s])\s+(\d\))/g,"$1; $2")
+ .replace(/\s+\/\s+/g,", ")
+ .replace(/(?<![-\d.])(\d+)\s*\u00b0\s*C\b/g,(t,n)=>(+n>=40&&+n<=120)?"heat":t)
+ .replace(/C6H5/g,"Ph").replace(/NaOCH3/g,"CH3ONa")
+ .replace(/CH3CO2H/g,"CH3COOH").replace(/H2NNH2/g,"N2H4")
+ .replace(/\b(9-BBN|Sia2BH|R2BH|disiamylborane)\b/g,"BH3")
+ .replace(/Zn, ?(CH3COOH|AcOH)/g,"Zn, H3O+").replace(/\bFeCl3\b/g,"AlCl3")
+ .replace(/(^|[;,]\s|\d\)\s)(\d) +(?=[A-Z(])/g,"$1")
+ .replace(/\s+/g," ").trim();
+const alias=s=>{s=pre(s);for(const[r,v]of ALIAS)if(r.test(String(s).trim()))return v;return s};
 const nz=s=>String(alias(s)).replace(/CrO3/g,'Na2Cr2O7').replace(/\(CH3\)2S\b|\bDMS\b|Me2S/g,'Zn, H3O+').replace(/\bEt2O\b/g,'ether').replace(/[₀-₉]/g,c=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).replace(/⁺/g,'+').replace(/[⁻−–]/g,'-').replace(/\((excess|cat\.?|2 equiv|1 equiv|l)\)/gi,'').replace(/ catalyst/gi,'').trim();
 const comp=s=>nz(s).split(/[,;→]| then |(?:^|;)\s*\d\)\s/).map(x=>x.replace(/\s/g,'').toLowerCase()).filter(x=>x&&!SOLV.test(x)).sort().join('|')||'='+nz(s).replace(/\s/g,'').toLowerCase();
 const need1=s=>/pyridine|heat|ch3oh|light|,\s*etoh/i.test(nz(s));let KNOW=null;
@@ -1413,7 +1442,7 @@ function reactAll(m,s){let steps=nz(s).split(/(?:^|;)\s*\d\)\s+/).map(x=>x.repla
  let w=one(m,s);if(!w&&steps.length>1){for(let i=0;i<steps.length;){let hit=null,j=steps.length;for(;j>i;j--){const t=steps.slice(i,j);hit=one(cur,t.length>1?t.map((x,k)=>`${k+1}) ${x}`).join('; '):t[0]);if(hit)break}if(!hit)throw err(`이 단계의 규칙이 없습니다: ${steps[i]}`,{reached:cur.text(),done:path});for(const z of[shift(cur,hit.r.name),sites(cur,hit.k,hit.r.name)])if(z)warn.push(z);path.push({reagent:steps.slice(i,j).join('; '),rule:hit.r.name,product:hit.r.p[0].text()});cur=hit.r.p[0].split().sort((a,b)=>b.a.length-a.a.length)[0];w=hit;i=j}}
  if(!w)throw err('이 시약(또는 이 조합)의 규칙이 없습니다. 도구가 계산한 결과가 아님을 밝히고 답하세요.',{substrate:m.text(),reagent:s});for(const z of path.length?[]:[shift(m,w.r.name),sites(m,w.k,w.r.name)])if(z)warn.push(z);
  if(alk&&/HX|할로젠/.test(w.r.name)&&!/equiv/.test(s))warn.push('alkyne에는 두 번 붙을 수 있습니다. 이 결과는 넉넉히 넣어 두 번 붙은 것이고, 1당량이면 한 번 붙은 alkene에서 멈춥니다.');
- return{rule:w.r.name,products:show(w.r),...(path.length?{steps:path}:{}),...(warn.length?{warnings:warn,certain:false}:{certain:true}),stereochemistry:'계산 안 함'}}
+ const PRODS=show(w.r);const FL=PRODS.flat().map(x=>x.smiles);const sameIn=x=>{try{const p=Mol.parse(x);return !!p&&p.smi()===m.smi()}catch(e){return false}};const IP=(()=>{try{return m.split().map(x=>x.text())}catch(e){return[m.text()]}})();if(IP.length>1){const sm=x=>{try{const p=Mol.parse(x);return p?p.smi():null}catch(e){return null}};const out=FL.map(sm).filter(Boolean);const kept=IP.filter(p=>{const q=sm(p);return q&&out.includes(q)});if(kept.length&&kept.length<IP.length)warn.push("기질이 여러 분자인데 일부는 그대로 남았습니다. 이 조합의 규칙이 맞는지 직접 따져 보세요.");}if(!PRODS.length||!FL.length||FL.some(x=>!x)||FL.every(sameIn))warn.push('생성물을 제대로 만들어 내지 못했습니다(결과가 비었거나 기질과 같습니다). 규칙 밖일 수 있으니 직접 따져 보세요.');return{rule:w.r.name,products:PRODS,...(path.length?{steps:path}:{}),...(warn.length?{warnings:warn,certain:false}:{certain:true}),stereochemistry:'계산 안 함'}}
 /* 신호 수: 그래프 대칭에 이중결합의 cis/trans 구별을 더한다. 회전이 막힌 C=C에서, 한쪽에 같은 가지 둘이 있고 반대쪽 둘이 서로 다르면 그 두 가지는 다른 자리다 */
 function sig(m){const{k,ar}=m.classes(),C=new Set(),H=new Map();const tag=m.a.map((_,i)=>String(k[i]));m.a.forEach((x,i)=>{if(x.e!=='C'||ar.has(i))return;for(const[j,b]of x.n){if(b!==2||m.a[j].e!=='C')continue;const y=m.nb(j).filter(z=>z!==i),hy=m.H(j);const diff=y.length===2&&k[y[0]]!==k[y[1]]||y.length===1&&hy===1;if(!diff||m.inRing(i,j)&&m.rings().some(r=>r.includes(i)&&r.includes(j)&&r.length<8)&&y.length===1)continue;
    const s=m.nb(i).filter(z=>z!==j);if(s.length===2&&k[s[0]]===k[s[1]]&&!m.inRing(i,s[0])){s.forEach((q,w)=>{const st=[q],seen=new Set([i,q]);while(st.length){const u=st.pop();tag[u]+='/'+k[i]+(w?'b':'a');for(const v of m.nb(u))if(!seen.has(v)){seen.add(v);st.push(v)}}})}}});
