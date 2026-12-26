@@ -4901,6 +4901,162 @@ function howToGuideSolve(q) {
 
 
 
+
+// ============================================================================
+// PHASE 27: COMPOSITIONAL SEMANTIC PARSER (SUBJECT x ASPECT) & DERIVATION
+// ============================================================================
+
+const _P27_ELEMENT_PROFILES = {
+  C: {
+    bonding: '원자가 전자 4개로 공유결합 4개 형성(2주기 엄격 옥텟). sp³(정사면체 109.5°)·sp²(평면삼각형 120°)·sp(직선 180°) 혼성화를 통해 단일·이중·삼중결합을 자유롭게 만듭니다.',
+    chem: '① **연쇄성(Catenation):** C–C 단일결합(약 348 kJ/mol)이 매우 강해 긴 사슬·가지·고리 골격을 안정하게 형성(유기화합물 다양성의 근원).\n② **중간 전기음성도(2.55):** H(2.20)와는 거의 무극성 결합을, O(3.44)·N(3.04)·할로젠과는 극성 공유결합을 형성해 다양한 작용기와 반응 중심(친전자체/친핵체)을 만듭니다.\n③ **산화수 폭:** −4(CH₄)부터 +4(CO₂)까지 폭넓은 산화·환원 상태를 가집니다.',
+    role: '모든 유기화합물과 생체분자(탄수화물·단백질·지질·핵산)의 중심 골격 원소'
+  },
+  H: {
+    bonding: '원자가 전자 1개(1s¹)로 공유결합 1개 형성(듀엣 규칙, 최대 2전자).',
+    chem: '① 전기음성도 2.20으로 탄소(2.55)와는 비극성 C–H 결합을, O·N·F와는 강한 극성 결합 및 **수소결합(H-bond)**을 형성합니다.\n② 결합 상대에 따라 양성자(H⁺, 산성), 수소 라디칼(H·), 수소화물 이온(H⁻, NaBH₄/LiAlH₄ 환원제)으로 모두 작용합니다.',
+    role: '유기 분자의 산·염기 반응(pKa), 수소결합, 환원·제거(β-H) 반응의 핵심 참여자'
+  },
+  N: {
+    bonding: '원자가 전자 5개(2s²2p³)로 보통 공유결합 3개 + 비공유전자쌍 1개 형성(2주기 엄격 옥텟, 최대 4결합 NH₄⁺).',
+    chem: '① **루이스 염기 및 친핵체:** 비공유전자쌍을 제공해 아민·이민·아마이드 반응을 주도합니다.\n② **높은 전기음성도(3.04):** N–H 결합은 강한 수소결합을 형성하며, 공액계에서는 +R 공명 전자제공기(아닐린·아마이드)로 강하게 작용합니다.',
+    role: '아민·아마이드·나이트릴·아미노산·핵산 염기의 핵심 헤테로원자'
+  },
+  O: {
+    bonding: '원자가 전자 6개(2s²2p⁴)로 보통 공유결합 2개 + 비공유전자쌍 2개 형성(2주기 엄격 옥텟).',
+    chem: '① **매우 높은 전기음성도(3.44, F 다음 2위):** C–O 및 C=O 결합을 강하게 분극시켜 카보닐 탄소에 δ⁺ 친전자성을 부여합니다.\n② **수소결합 및 산·염기:** O–H 결합은 강한 수소결합으로 끓는점을 크게 높이며, 음전하를 안정하게 수용해 알코올·페놀·카복실산의 산성도를 결정합니다.',
+    role: '알코올·에터·카보닐·카복실산·에스터 등 핵심 산소 작용기의 중심'
+  },
+  S: {
+    bonding: '3주기 16족 원소(원자가 전자 6개). 보통 2결합(싸이올·싸이오에터)이지만 3주기이므로 확장 옥텟(3c-4e 초원자가 결합)으로 SO₄²⁻·DMSO·SF₆처럼 4~6결합도 형성합니다.',
+    chem: '① **높은 편극성(큰 원자 반지름):** O보다 전기음성도(2.58)는 낮지만 전자구름이 크고 유연해 **매우 강한 친핵체(RS⁻)**이자 좋은 이탈기(토실레이트 −OTs)를 만듭니다.\n② **약한 S–H 결합:** O–H보다 결합이 약해 싸이올(pKa ≈ 10)이 알코올(pKa ≈ 16)보다 훨씬 강한 산이며, 쉽게 산화되어 이황화결합(R–S–S–R)을 형성합니다.',
+    role: '강력한 친핵체(RS⁻), DMSO 용매, 단백질 이황화결합(시스테인) 형성'
+  },
+  P: {
+    bonding: '3주기 15족 원소(원자가 전자 5개). 보통 3결합+비공유전자쌍 1개(PR₃) 또는 확장 옥텟으로 5결합(PCl₅, 인산 PO₄³⁻, Wittig 일라이드) 형성.',
+    chem: '① **강한 산소 친화성(Oxophilicity):** P=O 이중결합이 매우 강해 Wittig 반응(C=O → C=C)과 PBr₃ 알코올 브로민화의 강력한 열역학적 구동력이 됩니다.\n② **높은 편극성:** N보다 큰 반지름으로 우수한 친핵체(PPh₃) 역할을 수행합니다.',
+    role: 'Wittig 반응, PBr₃/POCl₃ 시약, DNA·ATP 인산다이에스터 결합의 중심'
+  },
+  F: {
+    bonding: '2주기 17족 원소(원자가 전자 7개). 공유결합 1개 + 비공유전자쌍 3개(엄격 옥텟).',
+    chem: '① **주기율표 최고 전기음성도(3.98):** 매우 강한 전자끌개(−I 유도효과)로 인접 산의 산성도를 극대화합니다(예: CF₃COOH pKa ≈ 0.2).\n② **매우 강한 C–F 결합:** C–F 결합이 지나치게 강하고 F⁻가 짝산 HF(pKa 3.2)의 약산성 때문에 극성 양성자성 용매에서 **매우 나쁜 이탈기**입니다.',
+    role: '강력한 −I 유도효과 치환기, 의약품 대사 안정화(플루오린화)'
+  },
+  Cl: {
+    bonding: '3주기 17족 원소(원자가 전자 7개). 보통 1결합이지만 산소산(ClO₄⁻) 등에서 확장 옥텟 가능.',
+    chem: '① 높은 전기음성도(3.16)로 강한 −I 유도효과를 주며, 벤젠 고리에서는 −I 우세(비활성화) + 비공유전자쌍 +R(o,p-지향성)의 전형적 할로젠 거동을 보입니다.\n② Cl⁻는 HCl(pKa ≈ −7)의 매우 약한 짝염기로 **우수한 이탈기**이며 산염화물(RCOCl)의 높은 반응성을 만듭니다.',
+    role: 'SN1/SN2/E2 이탈기, 산염화물 활성화기, 라디칼 염소화'
+  },
+  Br: {
+    bonding: '4주기 17족 원소(원자가 전자 7개). 보통 1결합.',
+    chem: '① C–Br 결합이 C–Cl보다 약하고 Br⁻(HBr pKa ≈ −9)가 매우 안정해 **탁월한 이탈기**입니다.\n② 라디칼 브로민화는 흡열 전이상태(해먼드 가설) 때문에 염소화보다 훨씬 높은 3° 탄소 선택성을 보입니다.',
+    role: '최상급 이탈기, 선택적 라디칼 브로민화, 알켄 anti-첨가(브로모늄 이온)'
+  },
+  I: {
+    bonding: '5주기 17족 원소(원자가 전자 7개). 가장 큰 할로젠 반지름과 최고 편극성.',
+    chem: '① C–I 결합이 가장 약하고 I⁻(HI pKa ≈ −10)가 극도로 안정해 **할로젠 중 최고의 이탈기**입니다.\n② 극성 양성자성 용매에서 수소결합 용매화가 가장 적어 **할로젠 중 가장 강한 친핵체(I⁻ > Br⁻ > Cl⁻ > F⁻)**로 작용합니다.',
+    role: '최강 이탈기 및 양성자성 용매 최강 할로젠 친핵체'
+  },
+  B: {
+    bonding: '2주기 13족 원소(원자가 전자 3개). 3개의 공유결합 후에도 주변 전자가 6개(불완전 옥텟)이며 빈 2p 오비탈 보유.',
+    chem: '① **강력한 루이스 산(친전자체):** 빈 2p 오비탈로 전자쌍을 쉽게 받아들여 BF₃·BH₃가 촉매 및 첨가 시약으로 활약합니다.\n② **수소붕소화-산화:** BH₃가 알켄에 반-마르코프니코프 syn-첨가되어 말단 알코올을 합성합니다.',
+    role: '불완전 옥텟 루이스 산, BH₃/NaBH₄ 환원·수소붕소화, Suzuki 짝지음'
+  },
+  Si: {
+    bonding: '3주기 14족 원소(원자가 전자 4개). 탄소와 같은 14족이나 3주기라 반지름이 크고 SiF₆²⁻처럼 확장 옥텟 가능.',
+    chem: '① 탄소보다 전기음성도(1.90)가 낮아 Si–C/Si–H 결합이 탄소 쪽으로 분극되며, Si=Si 다중결합은 3p 겹침이 약해 불안정합니다.\n② **강한 Si–O·Si–F 결합:** 실릴 에터(TBS, TMS) 알코올 보호기로 널리 쓰이며 F⁻(TBAF)로 선택적 탈보호됩니다.',
+    role: '알코올 보호기(TMS/TBS), 반도체 및 실리콘 고분자(Si–O–Si) 골격'
+  }
+};
+
+function _p27CompositionalDerive(q) {
+  if (!q || typeof _OFFTOPIC_BLOCK !== 'undefined' && _OFFTOPIC_BLOCK.test(q)) return null;
+
+  // Detect general "chemical properties / physical properties / characteristics / bonding" aspect queries
+  const isChemPropAspect = /(?:화학적\s*(?:특성|성질|특징)|물리적\s*(?:특성|성질|특징)|결합\s*(?:특성|성질|특징|방식)|화학\s*성질|(?:의|은|는)\s*(?:특성|성질|특징)(?:이|은|는|을|를)?(?:\s*뭐|\s*알려|\s*설명|$|[?？.!]))/.test(q);
+  if (!isChemPropAspect) return null;
+  // Don't hijack multi-entity comparison, NMR/IR spectroscopy, or reaction-product questions
+  if (/비교|차이|반응|생성물|NMR|IR|MS|스펙트럼|갈라짐|피크|합성|만들/i.test(q)) return null;
+
+  const ents = _p25ExtractEntities(q);
+
+  // Path A: Element-level First-Principles Property Derivation (ALL 118 Elements!)
+  if (ents.els.length >= 1 && !ents.mols.length) {
+    const e0 = ents.els[0];
+    const row = typeof _PT !== 'undefined' ? _PT.find(r => r[1] === e0.sym) : null;
+    if (row) {
+      const [Z, sym, ko, enName, mass, group, period] = row;
+      const en = (typeof _EN_BASE !== 'undefined' && _EN_BASE[sym]) ? _EN_BASE[sym] : null;
+      const prof = _P27_ELEMENT_PROFILES[sym];
+      const valence = group >= 13 && group <= 18 ? (group - 10) : (group <= 2 ? group : null);
+      const octetRule = period === 1 ? '2전자(듀엣 규칙)' : (period === 2 ? '엄격한 8전자 옥텟(최대 4오비탈)' : '8전자 기준 + 조건에 따라 10~12전자 확장 옥텟 가능');
+
+      let body = `**${ko} (${sym}, 원자번호 ${Z}, ${period}주기 ${group}족 · 원자량 ${mass}${en ? ` · 전기음성도 ${en}` : ''})의 화학적 특성**\n`;
+      if (prof) {
+        body += `• **결합·오비탈 특성:** ${prof.bonding}\n`;
+        body += `• **핵심 화학적 성질:**\n${prof.chem}\n`;
+        body += `• **유기화학에서의 역할:** ${prof.role}`;
+      } else {
+        const family = group === 1 ? '알칼리 금속(1가 양이온 형성, 강한 환원제·반응성 매우 큼)'
+          : group === 2 ? '알칼리 토금속(2가 양이온 형성, 유기금속 시약 예: Mg 그리냐르)'
+          : group === 17 ? '할로젠(강한 전자끌개, 1가 음이온·이탈기 형성)'
+          : group === 18 ? '비활성 기체(완전한 최외각 전자껍질, 극히 낮은 반응성)'
+          : (group >= 3 && group <= 12) ? '전이금속(d 오비탈 참여, 다양한 산화수 및 배위 착물·촉매 활성)'
+          : '전형 원소';
+        body += `• **족·분류 특성:** ${family}${valence != null ? ` (원자가 전자 ${valence}개)` : ''}\n`;
+        body += `• **결합·옥텟 한계:** ${octetRule}\n`;
+        body += `• **전기음성도 경향:** ${en ? `EN = ${en} (${en >= 3.0 ? '강한 전자끌개·극성 공유결합/음이온 선호' : en <= 1.5 ? '낮은 전기음성도·금속성/양이온 형성 선호' : '중간 전기음성도·공유결합 중심'})` : '금속/특수 원소'}`;
+      }
+      return {
+        answered: true,
+        method: '제1원리 원소 특성 도출 (Compositional)',
+        answer: body,
+        why: [`질문을 [주어: ${ko}(${sym})] × [관점: 화학적 특성]으로 분해해 주기율표(${period}주기 ${group}족${en ? `, EN=${en}` : ''})와 결합 원리로부터 도출했습니다.`],
+        decisive_cause: `${ko}(${sym}) 화학적 특성`,
+        ignored_words: []
+      };
+    }
+  }
+
+  // Path B: Molecule-level First-Principles Property Derivation (ANY SMILES/Named Molecule!)
+  if (ents.mols.length >= 1) {
+    const target = ents.mols[0];
+    try {
+      const mInfo = T.call('molecule', { molecule: target.queryName || target.name });
+      if (mInfo && mInfo.ok) {
+        const gList = Array.isArray(mInfo.groups) ? mInfo.groups : [];
+        const gStr = gList.length ? gList.join(', ') : '알케인(포화 탄화수소)';
+        const chemTraits = [];
+        if (gList.some(g => /carboxylic/i.test(g))) chemTraits.push('강한 극성·수소결합 이합체 형성, 약산성(pKa ≈ 4–5), 염기와 중화 및 친핵성 아실 치환(에스터화·아마이드화)');
+        if (gList.some(g => /alcohol/i.test(g))) chemTraits.push('O–H 수소결합(높은 끓는점·수용성), 양쪽성(약산/약염기), 산화(알데하이드/케톤/카복실산)·탈수(알켄)·치환 반응');
+        if (gList.some(g => /phenol/i.test(g))) chemTraits.push('공명 안정화된 짝염기(pKa ≈ 10, 알코올보다 강한 산), 강한 o,p-지향성 활성화기로 친전자성 방향족 치환(EAS) 매우 빠름');
+        if (gList.some(g => /aldehyde|ketone/i.test(g))) chemTraits.push('극성 C=O 카보닐 탄소의 δ⁺ 친전자성 → 친핵성 첨가(NaBH₄/그리냐르/이민 형성) 및 α-H 엔올레이트 반응');
+        if (gList.some(g => /alkene/i.test(g))) chemTraits.push('전자 풍부한 π 결합 → 친전자성 첨가(HX, Br₂, H₂O/H⁺, 수소붕소화), 산화적 절단(O₃)');
+        if (gList.some(g => /amine/i.test(g))) chemTraits.push('N 비공유전자쌍에 의한 염기성·친핵성, 수소결합(1°/2° 아민), 알킬화·아실화·이민 형성');
+        if (gList.some(g => /halide/i.test(g))) chemTraits.push('극성 C–X 결합(δ⁺ 탄소) 및 좋은 이탈기(X⁻) → SN1/SN2 치환 및 E1/E2 제거 반응의 핵심 기질');
+        if (mInfo.aromatic || gList.some(g => /arom|arene|benzene|방향족/i.test(g)) || (mInfo.rings && JSON.stringify(mInfo.rings).includes('aromatic'))) chemTraits.push('휘켈 4n+2 방향족 공명 안정화 → 첨가 대신 방향족성을 보존하는 친전자성 방향족 치환(EAS) 선호');
+        if (!chemTraits.length) chemTraits.push('강한 C–C/C–H σ 결합으로 화학적으로 비교적 비활성(무극성, 런던 분산력), 고온·광 조건에서 라디칼 치환 및 연소 반응');
+
+        const body = `**${target.name} (${mInfo.formula}, SMILES: ${mInfo.smiles})의 화학적 특성**\n`
+          + `• **기본 구조:** 분자량 ${mInfo.mass} g/mol · 불포화도(IHD) ${mInfo.degree_of_unsaturation ?? 0} · 작용기: ${gStr}\n`
+          + (mInfo.pKa != null ? `• **산성도:** 가장 산성인 H의 pKa ≈ ${mInfo.pKa}\n` : '')
+          + `• **구조 기반 핵심 화학 성질 및 반응성:**\n  - ` + chemTraits.join('\n  - ');
+
+        return {
+          answered: true,
+          method: '제1원리 분자 특성 도출 (Compositional)',
+          answer: body,
+          why: [`분자 그래프(${mInfo.smiles})에서 작용기(${gStr})·방향족성·pKa를 직접 계산해 화학적 특성을 도출했습니다.`],
+          decisive_cause: `${target.name} (${mInfo.formula})`,
+          ignored_words: []
+        };
+      }
+    } catch {}
+  }
+
+  return null;
+}
+
 // ============================================================================
 // PHASE 26: HYBRID RRF (BM25 + CHAR N-GRAM + KG ENTITY) & GLOBAL SYNTHESIS
 // ============================================================================
@@ -5655,6 +5811,16 @@ function _p25VerifyGate(res, q, dstCtx) {
       }
     }
   }
+  // Phase 27 Guard 2: Semantic Aspect-Mismatch Gate on legacy 개념노트/핵심카드
+  if (res && res.answered && /개념노트|핵심카드/.test(String(res.method || ''))) {
+    const qLower = String(q || '').toLowerCase();
+    const aText = String(res.answer || '') + ' ' + String((res.why || []).join(' '));
+    const qMentionsSpec = /nmr|ir|ms|분광|스펙트럼|피크|갈라짐|스핀|신호|ppm|cm-1|적외선|질량/i.test(qLower);
+    const aIsSpecOnly = /(?:스핀-스핀\s*갈라짐|nmr\s*분광법|화학적으로\s*동등한\s*양성자|신호\s*수|피크\s*갈라짐)/i.test(aText);
+    if (!qMentionsSpec && aIsSpecOnly) {
+      return { answered: false, method: '의미검증게이트 차단', answer: '', why: ['질문 관점(비분광)과 불일치하는 분광학 개념노트를 차단했습니다.'] };
+    }
+  }
   return res;
 }
 
@@ -5686,6 +5852,9 @@ function _p25AskOfflineEntry(a, runCoreFn) {
   }
   if (!res && !dstCtx.isOffTopic) {
     res = _p26GlobalComparisonSolve(effectiveQ);
+  }
+  if (!res && !dstCtx.isOffTopic) {
+    res = _p27CompositionalDerive(effectiveQ);
   }
 
   // Step 4: Core Deterministic Pipeline (Phases 1-24)
