@@ -2135,19 +2135,36 @@ if(/\bIR\b|NMR|cm-1|스펙트럼|피크/i.test(q)&&!/질량\s*스펙트럼|M\+2/
 
 
 
-// === Phase 15 First-Principles Physical Organic Chemistry Solvers ===
+// === Phase 16 Typo-Tolerant Normalization + First-Principles + GenChem + Tutor ===
+const _normRes = normalizeChemQuery(q);
+const qN = _normRes.q || q;
+const _attachFixes = (res) => {
+  if (res && _normRes.fixes.length) {
+    res.why = [...(res.why || []), '오타·표기 자동 보정: ' + _normRes.fixes.join(', ')];
+  }
+  return res;
+};
+
+// === Phase 15/16 First-Principles Physical Organic Chemistry Solvers ===
 {
-  const fp = firstPrinciplesSolve(q);
-  if (fp) return fp;
+  const fp = firstPrinciplesSolve(qN);
+  if (fp) return _attachFixes(fp);
 }
+
+// === Phase 16 General Chemistry Foundation Layer & Calculators ===
+{
+  const gc = genChemSolve(qN);
+  if (gc) return _attachFixes(gc);
+}
+
 
 // === Phase 14 Layer 1.5: Beginner-to-Exam Core OChem Concept & Comparison Tutor ===
 {
-  const ta = tutorSearch(q);
-  if (ta) return ta;
+  const ta = tutorSearch(qN);
+  if (ta) return _attachFixes(ta);
 }
 
-const r=Brain.ask(q);
+const r=Brain.ask(qN);
 if(r.src!=='멈춤'){let ansT=r.t||'';if(/아래와 같아요|다음과 같아요/.test(ansT)&&r.why&&r.why.length)ansT+=' '+r.why.join(' ');return{answered:true,method:r.src,answer:ansT,why:r.why||[],decisive_cause:r.key||null,ignored_words:r.skip||[]};}
 
 const KO_EN=[
@@ -2770,6 +2787,414 @@ function estimateGraphPKa(m) {
   return sites[0];
 }
 
+
+// ============================================================================
+// Phase 16 Breakthrough A: Typo-Tolerant, Phonetic & Informal Korean/English Normalizer
+// ============================================================================
+const _TYPO_PHONETIC = [
+  [/스엔투|에스엔투|에스엔2|에센투/gi, 'SN2'],
+  [/스엔원|에스엔원|에스엔1|에센원/gi, 'SN1'],
+  [/피케이에이|피케이애이|피케이a/gi, 'pKa'],
+  [/피에이치|피에이취/gi, 'pH'],
+  [/엔엠알|엔엠아르/gi, 'NMR'],
+  [/아이에이치디/gi, 'IHD'],
+  [/브이에스이피알|브이스퍼/gi, 'VSEPR'],
+  [/전자음성도|전기음성두|전기음선도/g, '전기음성도'],
+  [/친핵채|친핵제/g, '친핵체'],
+  [/친전자채|친전자제/g, '친전자체'],
+  [/이성질채|이성질제/g, '이성질체'],
+  [/마르코니코프|마르코프니코프|마르코브니코브|마르코니코브/g, '마르코브니코프'],
+  [/그리냐드|그리야르|그리나르|그리냐르드/g, '그리냐르'],
+  [/자이체프|세이체프|자이쩨프|자이체브/g, 'Zaitsev'],
+  [/카보양이온|카르보카티온|탄소양이온/g, '카르보양이온'],
+  [/공명구죠|공명구저|공명구조/g, '공명 구조'],
+  [/옥탯|옥태트|옥텟규칙/g, '옥텟 규칙'],
+  [/루이스구죠|루이스구조|루이스점/g, '루이스 구조'],
+  [/형식전아|형식전화/g, '형식전하'],
+  [/에스테르/g, '에스터'],
+  [/알데히드/g, '알데하이드'],
+  [/카르복실산/g, '카복실산'],
+  [/하이드로보레이션|하이드로보래이션/g, '하이드로붕소화'],
+  [/사이클로핵산|싸이클로헥산|시클로헥산|사이클로핵세인/g, '사이클로헥세인'],
+  [/벤젠구리|벤잰/g, '벤젠'],
+  [/수득율|수득률/g, '수득률'],
+  [/몰농두|몰농도/g, '몰농도'],
+  [/산하수|산화수/g, '산화수'],
+  [/분자간힘|분자간인력/g, '분자간 힘'],
+  [/혼성아|혼성화/g, '혼성화'],
+  [/방향족선|방향족성/g, '방향족성'],
+  [/활성화에너쥐|활성화에너지/g, '활성화 에너지'],
+  [/르샤틀리애|르샤틀리에/g, '르샤틀리에'],
+  [/헨더슨하셀바흐|헨더슨\s*하셀바흐/g, '헨더슨-하셀바흐'],
+  [/휘켈규칙|휘캘|휴켈|휘켈/g, '휘켈'],
+];
+
+const _CHEM_DICT_KO = [
+  '전기음성도', '공유결합', '이온결합', '수소결합', '분산력', '쌍극자', '형식전하', '산화수',
+  '몰농도', '수득률', '한계반응물', '옥텟규칙', '친핵체', '친전자체', '이성질체', '카르보양이온',
+  '방향족성', '반방향족성', '혼성화', '공명구조', '활성화에너지', '분자오비탈', '원자가전자', '주기율표',
+  '완충용액', '르샤틀리에', '동위원소', '아레니우스', '브뢴스테드', '마르코브니코프', '그리냐르',
+  '사이클로헥세인', '거울상이성질체', '부분입체이성질체', '입체화학', '하이드로붕소화', '알돌축합',
+  '클라이젠', '에스터화', '해먼드', '엔탈피', '엔트로피', '자발성', '평형상수', '속도결정단계'
+];
+const _CHEM_DICT_EN = [
+  'electronegativity', 'hybridization', 'aromaticity', 'nucleophile', 'electrophile',
+  'stereoisomer', 'enantiomer', 'diastereomer', 'resonance', 'carbocation',
+  'stoichiometry', 'thermodynamics', 'kinetics', 'equilibrium', 'markovnikov',
+  'grignard', 'cyclohexane', 'huckel', 'hammond', 'enthalpy', 'entropy', 'molarity',
+  'oxidation', 'reduction', 'formal', 'lewis', 'vsepr', 'intermolecular', 'hydrogen'
+];
+
+function _damerauLev(a, b) {
+  const m = a.length, n = b.length;
+  if (Math.abs(m - n) > 2) return 99;
+  const d = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) d[i][0] = i;
+  for (let j = 0; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+    }
+  }
+  return d[m][n];
+}
+
+function normalizeChemQuery(rawQ) {
+  if (!rawQ || typeof rawQ !== 'string') return { q: rawQ, fixes: [] };
+  // Never run fuzzy correction on clearly off-topic queries
+  if (_OFFTOPIC_BLOCK.test(rawQ)) return { q: rawQ, fixes: [] };
+  let q = rawQ;
+  const fixes = [];
+
+  for (const [re, rep] of _TYPO_PHONETIC) {
+    if (re.test(q)) {
+      const before = q;
+      q = q.replace(re, rep);
+      if (q !== before) fixes.push(rep);
+    }
+  }
+
+  // Bounded Damerau-Levenshtein fuzzy correction on individual Korean/English tokens (skip SMILES/formulas)
+  const parts = q.split(/(\s+)/);
+  const KO_PARTICLES = /(은|는|이|가|을|를|의|에|에서|로|으로|와|과|랑|이랑|도|만|부터|까지|처럼|보다|야|이야|인가|인지|뭐야)$/;
+  for (let idx = 0; idx < parts.length; idx++) {
+    const tok = parts[idx];
+    if (!tok || /^\s+$/.test(tok)) continue;
+    // Skip SMILES or chemical formulas
+    if (/[()=#\[\]0-9]/.test(tok)) continue;
+
+    // Korean fuzzy token (>= 3 hangul chars after stripping particle)
+    if (/^[가-힣]{3,12}$/.test(tok)) {
+      const mP = tok.match(KO_PARTICLES);
+      const stem = mP && tok.length - mP[1].length >= 3 ? tok.slice(0, -mP[1].length) : tok;
+      const suf = mP && tok.length - mP[1].length >= 3 ? mP[1] : '';
+      if (_CHEM_DICT_KO.includes(stem)) continue;
+      const maxD = stem.length >= 5 ? 2 : 1;
+      let best = null, bestD = 99;
+      for (const cand of _CHEM_DICT_KO) {
+        const d = _damerauLev(stem, cand);
+        if (d > 0 && d <= maxD && d < bestD) { best = cand; bestD = d; }
+      }
+      if (best) {
+        parts[idx] = best + suf;
+        fixes.push(stem + '→' + best);
+      }
+    } else if (/^[a-z]{5,20}$/i.test(tok)) {
+      const low = tok.toLowerCase();
+      if (_CHEM_DICT_EN.includes(low)) continue;
+      const maxD = low.length >= 8 ? 2 : 1;
+      let best = null, bestD = 99;
+      for (const cand of _CHEM_DICT_EN) {
+        const d = _damerauLev(low, cand);
+        if (d > 0 && d <= maxD && d < bestD) { best = cand; bestD = d; }
+      }
+      if (best) {
+        parts[idx] = best;
+        fixes.push(tok + '→' + best);
+      }
+    }
+  }
+  return { q: parts.join(''), fixes: [...new Set(fixes)] };
+}
+
+// ============================================================================
+// Phase 16 Breakthrough C: First-Principles Hückel π-MO Eigenvalue Solver (Jacobi)
+// ============================================================================
+function _jacobiEigen(mat) {
+  const n = mat.length;
+  const A = mat.map(r => r.slice());
+  for (let iter = 0; iter < 120 * n; iter++) {
+    let p = 0, q = 1, maxVal = 0;
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const v = Math.abs(A[i][j]);
+        if (v > maxVal) { maxVal = v; p = i; q = j; }
+      }
+    }
+    if (maxVal < 1e-9) break;
+    const app = A[p][p], aqq = A[q][q], apq = A[p][q];
+    const tau = (aqq - app) / (2 * apq);
+    const t = tau >= 0 ? 1 / (tau + Math.sqrt(1 + tau * tau)) : -1 / (-tau + Math.sqrt(1 + tau * tau));
+    const c = 1 / Math.sqrt(1 + t * t), s = t * c;
+    A[p][p] = app - t * apq;
+    A[q][q] = aqq + t * apq;
+    A[p][q] = A[q][p] = 0;
+    for (let k = 0; k < n; k++) {
+      if (k === p || k === q) continue;
+      const akp = A[k][p], akq = A[k][q];
+      A[k][p] = A[p][k] = c * akp - s * akq;
+      A[k][q] = A[q][k] = s * akp + c * akq;
+    }
+  }
+  const eig = [];
+  for (let i = 0; i < n; i++) eig.push(+A[i][i].toFixed(3));
+  eig.sort((x, y) => y - x); // highest λ = lowest energy (since β < 0)
+  return eig;
+}
+
+function computeHuckelMO(m) {
+  const ar = m.arom();
+  const piNodes = [];
+  const piSet = new Set();
+  for (let i = 0; i < m.a.length; i++) {
+    const a = m.a[i];
+    const hasPi = [...a.n.values()].some(o => o >= 2) || ar.has(i);
+    const isRingHetero = (a.e === 'N' || a.e === 'O' || a.e === 'S') && a.n.size >= 2;
+    if (hasPi || (isRingHetero && [...a.n.keys()].some(j => [...m.a[j].n.values()].some(o => o >= 2) || ar.has(j)))) {
+      piNodes.push(i);
+      piSet.add(i);
+    }
+  }
+  const n = piNodes.length;
+  if (n < 3 || n > 24) return null;
+  const idxMap = new Map(piNodes.map((u, k) => [u, k]));
+  const H = Array.from({ length: n }, () => new Array(n).fill(0));
+  let nPiElectrons = 0;
+  for (let k = 0; k < n; k++) {
+    const u = piNodes[k];
+    const a = m.a[u];
+    const hasDouble = [...a.n.values()].some(o => o >= 2);
+    // Heteroatom Coulomb parameter h_X
+    if (a.e === 'N') { H[k][k] = hasDouble ? 0.5 : 1.5; nPiElectrons += hasDouble ? 1 : 2; }
+    else if (a.e === 'O') { H[k][k] = hasDouble ? 1.0 : 2.0; nPiElectrons += hasDouble ? 1 : 2; }
+    else if (a.e === 'S') { H[k][k] = 1.0; nPiElectrons += hasDouble ? 1 : 2; }
+    else { nPiElectrons += 1 - (a.q || 0); }
+    for (const [v] of a.n) {
+      if (idxMap.has(v)) {
+        const l = idxMap.get(v);
+        if (l > k) {
+          const kv = (a.e === 'C' && m.a[v].e === 'C') ? 1.0 : 0.8;
+          H[k][l] = H[l][k] = kv;
+        }
+      }
+    }
+  }
+  const eig = _jacobiEigen(H);
+  // Fill electrons into lowest energy MOs (largest λ first, 2 per orbital)
+  let rem = Math.max(0, Math.round(nPiElectrons));
+  let ePi = 0, homoIdx = -1, lumoIdx = -1;
+  for (let k = 0; k < n; k++) {
+    if (rem >= 2) { ePi += 2 * eig[k]; rem -= 2; homoIdx = k; }
+    else if (rem === 1) { ePi += eig[k]; rem = 0; homoIdx = k; }
+    else if (lumoIdx === -1) { lumoIdx = k; }
+  }
+  if (lumoIdx === -1 && homoIdx + 1 < n) lumoIdx = homoIdx + 1;
+  // Detect degenerate non-bonding level (e.g., cyclobutadiene [2, 0, 0, -2] with 4 pi electrons -> diradical gap = 0)
+  if (homoIdx >= 0 && homoIdx + 1 < n && Math.abs(eig[homoIdx] - eig[homoIdx + 1]) < 1e-3 && nPiElectrons % 4 === 0) {
+    lumoIdx = homoIdx + 1;
+  }
+  const homo = homoIdx >= 0 ? eig[homoIdx] : 0;
+  const lumo = lumoIdx >= 0 ? eig[lumoIdx] : 0;
+  const gap = +(homo - lumo).toFixed(3);
+  const re = +(ePi - nPiElectrons).toFixed(2); // vs localized ethylene (1.0 β per π electron)
+  // Check if the pi subgraph contains a cycle (edges >= nodes in a connected component)
+  let piEdges = 0;
+  for (let r = 0; r < n; r++) for (let c = r + 1; c < n; c++) if (H[r][c] > 0) piEdges++;
+  const isCyclic = piEdges >= n || ar.size > 0;
+  let aromVerdict = '비고리 공액 π계';
+  if (isCyclic) {
+    if (gap > 0.1 && nPiElectrons % 4 === 2 && re > 0.3) aromVerdict = '방향족(Aromatic, 4n+2 π 전자, 닫힌 껍질 안정화)';
+    else if (nPiElectrons % 4 === 0 && gap <= 0.15) aromVerdict = '반방향족(Antiaromatic, 4n π 전자, HOMO-LUMO 갭 ≈ 0, 불안정)';
+    else aromVerdict = '비방향족/부분 공액 고리계';
+  }
+  return { n, nPiElectrons, eig, ePi: +ePi.toFixed(2), re, homo, lumo, gap, aromVerdict };
+}
+
+// ============================================================================
+// Phase 16 Breakthrough B: General Chemistry Foundation Layer + Calculators
+// ============================================================================
+const _GENCHEM_TUTOR = [
+  {
+    id: 'gc_periodic_octet',
+    title: '주기율표·원자가전자·옥텟 규칙과 예외',
+    re: /(?:옥텟|octet).*(?:규칙|예외|뭐야|설명|원리)|원자가\s*전자.*(?:구하|뭐야|주기율표|개수)|주기율표.*(?:유기|원자가|족)/i,
+    a: '원자가 전자(최외각 전자) 수는 주기율표의 족(1~2족, 13~18족의 끝자리)으로 바로 압니다(C=4, N=5, O=6, 할로젠=7). **옥텟 규칙(Octet Rule)**은 2주기 원소(C, N, O, F)가 최외각 전자 8개를 채워 안정해지려는 원리입니다. **핵심 예외:** ① 전자 부족 옥텟: B(BF₃, 6개), Be(4개), Al(AlCl₃, 6개) → 강한 루이스 산 ② 확장 옥텟: 3주기 이후 원소(PCl₅ 10개, SF₆ 12개, 황산/인산의 S·P)는 빈 오비탈을 활용해 8개 초과 결합이 가능합니다. (단, 2주기 C·N·O는 절대 8개를 넘길 수 없어 5결합 탄소는 불가능합니다!)'
+  },
+  {
+    id: 'gc_en_bonding',
+    title: '전기음성도·공유결합·이온결합·쌍극자 모멘트',
+    re: /전기음성도.*(?:뭐야|차이|순서|극성|결합|설명|알려)|(?:극성|무극성)\s*공유\s*결합|이온\s*결합.*공유\s*결합|쌍극자\s*모멘트/i,
+    a: '**전기음성도(Electronegativity)**는 공유결합에서 원자가 결합 전자쌍을 끌어당기는 힘입니다(주기율표 오른쪽 위로 갈수록 커짐: **F(4.0) > O(3.4) > Cl(3.2) ≈ N(3.0) > Br(3.0) > I(2.7) ≈ C(2.5) > H(2.2)**). ① ΔEN < 0.5: 무극성 공유결합(C–C, C–H) ② 0.5 ≤ ΔEN ≤ 1.7: 극성 공유결합(C–O, C–Cl, O–H → δ⁺/δ⁻ 형성, 유기반응의 공격 자리가 됨!) ③ ΔEN > 1.7: 이온결합(NaCl, NaOH). 분자 전체의 **쌍극자 모멘트(μ)**는 개별 결합 쌍극자의 벡터 합이므로 CO₂나 CCl₄처럼 대칭이면 극성 결합이 있어도 무극성 분자가 됩니다.'
+  },
+  {
+    id: 'gc_lewis_fc',
+    title: '루이스 구조 그리기 & 형식전하(Formal Charge)',
+    re: /루이스\s*구조.*(?:그리|방법|어떻게|뭐야|설명)|형식\s*전하.*(?:공식|계산|구하|뭐야|어떻게|설명)|formal\s*charge/i,
+    a: '**형식전하(Formal Charge) 공식:** FC = 원자가 전자 수(V) − 비공유 전자 수(N) − 결합선 수(B) (또는 V − N − 공유전자/2). 유기화학 필수 패턴만 외우면 1초 만에 판단됩니다: ① 탄소(V=4): 결합 4개면 0, 결합 3개+비공유 0이면 **+1(카르보양이온)**, 결합 3개+비공유 1쌍이면 **−1(탄소음이온)** ② 산소(V=6): 결합 2개+비공유 2쌍=0, 결합 3개+1쌍=**+1(H₃O⁺)**, 결합 1개+3쌍=**−1(OH⁻)** ③ 질소(V=5): 결합 3개+1쌍=0, 결합 4개=**+1(NH₄⁺)**, 결합 2개+2쌍=**−1**.'
+  },
+  {
+    id: 'gc_vsepr',
+    title: 'VSEPR 분자 기하구조와 결합각',
+    re: /VSEPR|분자\s*(?:기하|모양|구조|입체).*(?:각도|결합각|예측|뭐야|설명)|결합각.*(?:109\.5|107|104\.5|120|180)/i,
+    a: '**VSEPR(원자가 껍질 전자쌍 반발) 이론**은 중심 원자 주위의 전자 영역(결합 + 비공유 전자쌍)이 서로 가장 멀리 떨어지려 한다는 원리입니다(반발력: 비공유-비공유 > 비공유-결합 > 결합-결합): ① **2영역(sp):** 직선형, **180°** (CO₂, 알카인) ② **3영역(sp²):** 평면 삼각형, **120°** (알켄, 카보닐, BF₃) ③ **4영역(sp³):** 비공유 0쌍=사면체 **109.5°**(CH₄) / 비공유 1쌍=삼각뿔 **107°**(NH₃) / 비공유 2쌍=굽은형 **104.5°**(H₂O, 알코올).'
+  },
+  {
+    id: 'gc_imf_bp',
+    title: '분자간 힘(IMF)과 끓는점·용해도',
+    re: /분자간\s*힘|수소\s*결합.*(?:끓는점|분산력|차이|왜|뭐야)|런던\s*분산력|반데르발스|끓는점.*(?:비교|높|순서|왜)|용해도.*(?:유사|극성|물에\s*녹)/i,
+    a: '**분자간 힘(IMF)의 세기 순서:** 이온결합 > **수소결합**(O–H, N–H, F–H) > **쌍극자-쌍극자 인력**(극성 분자: 케톤, 에스터, 할로알케인) > **런던 분산력**(모든 분자, 분자량이 크고 사슬이 길수록 커지며 가지가 많을수록 표면적이 줄어 약해짐). ① **끓는점:** 분자간 힘이 강할수록 높습니다(예: 카복실산 > 알코올 > 알데하이드/케톤 > 에터 > 알케인). ② **용해도(유사 용해 법칙, Like dissolves like):** 극성·수소결합 분자는 물 같은 극성 용매에, 무극성 탄화수소는 헥세인 같은 무극성 용매에 잘 녹습니다.'
+  },
+  {
+    id: 'gc_acid_base_theories',
+    title: '산-염기 이론(아레니우스·브뢴스테드-로우리·루이스)과 pKa/pH',
+    re: /(?:루이스|브뢴스테드|아레니우스)\s*산|산.*염기.*(?:이론|정의|차이|개념)|pKa.*pH.*(?:차이|관계)|Ka.*pKa/i,
+    a: '유기화학의 산-염기 3대 정의입니다: ① **아레니우스:** 물에서 H⁺ 내놓으면 산, OH⁻ 내놓으면 염기 ② **브뢴스테드-로우리:** **양성자(H⁺) 주개 = 산**, **H⁺ 받개 = 염기** ③ **루이스(유기반응의 핵심!):** **전자쌍 받개 = 루이스 산(친전자체, BF₃, AlCl₃, H⁺)**, **전자쌍 주개 = 루이스 염기(친핵체, NH₃, OH⁻, π결합)**. **pKa와 pH:** pKa = −log Ka이므로 **pKa가 작을수록 더 강한 산**입니다. 산-염기 평형은 항상 **강한 산(작은 pKa) → 약한 산(큰 pKa)** 방향으로 진행합니다.'
+  },
+  {
+    id: 'gc_thermo_kinetics',
+    title: '열역학(ΔG, ΔH, ΔS, K) vs 속도론(Ea, 촉매, RDS)',
+    re: /열역학.*속도론|속도론.*열역학|깁스\s*자유\s*에너지|ΔG.*ΔH|활성화\s*에너지.*(?:촉매|뭐야|속도|차이)|속도\s*결정\s*단계|\bRDS\b/i,
+    a: '**열역학(얼마나 많이 가나)**과 **속도론(얼마나 빨리 가나)**은 별개입니다: ① **열역학:** ΔG° = ΔH° − TΔS° = −RT ln K. ΔG° < 0이면 자발적(생성물 우세, K > 1). ② **속도론:** 반응 속도는 반응물과 전이상태 사이의 에너지 장벽인 **활성화 에너지($E_a$)**가 결정합니다($E_a$가 작을수록 빠름). ③ **촉매:** ΔG°나 평형(K)은 절대 바꾸지 않고 **다른 경로로 $E_a$만 낮춰** 속도만 빠르게 합니다. ④ **속도결정단계(RDS):** 다단계 반응에서 가장 $E_a$가 높은 가장 느린 단계가 전체 반응 속도를 지배합니다.'
+  },
+  {
+    id: 'gc_oxidation_state',
+    title: '산화수(Oxidation State) 계산 & 유기 산화·환원',
+    re: /산화수.*(?:계산|구하|규칙|뭐야|어떻게)|유기.*(?:산화|환원).*(?:구분|판별|차이|기준)/i,
+    a: '**산화수 기본 규칙:** 홑원소=0, H=+1(금속수소화물은 −1), O=−2(과산화물은 −1), 할로젠=−1, 분자 전체 산화수 합=총 전하. **유기화학 빠른 산화·환원 판별법:** 탄소 기준으로 ① **C–O / C–N / C–X 결합이 늘어나거나 C–H 결합이 줄어들면 산화(Oxidation)** (알케인 → 알코올 → 알데하이드/케톤 → 카복실산 → CO₂) ② **C–H 결합이 늘어나거나 C–O 결합이 줄어들면 환원(Reduction)**입니다.'
+  },
+  {
+    id: 'gc_stoich_yield',
+    title: '몰(mol)·몰농도(M)·한계반응물·수득률(%)',
+    re: /(?:몰\s*농도|한계\s*반응물|수득률|이론\s*수득량|당량|몰질량).*(?:뭐야|공식|구하|계산|설명|차이|개념|알려)/i,
+    a: '실험·유기합성의 핵심 양론 공식 4가지입니다: ① **몰 수(mol)** = 질량(g) ÷ 분자량(g/mol) ② **몰농도(M)** = 용질 몰 수(mol) ÷ 용액 부피(L), 희석 공식 M₁V₁ = M₂V₂ ③ **한계반응물(Limiting reagent):** 반응에서 가장 먼저 소진되어 최대 생성량(이론 수득량)을 결정하는 반응물 ④ **수득률(Percent yield)** = (실제 얻은 양 ÷ 이론 수득량) × 100%.'
+  },
+  {
+    id: 'gc_mo_theory',
+    title: '분자오비탈(MO) 기초와 결합차수',
+    re: /분자\s*오비탈|결합\s*차수|bond\s*order|결합성.*반결합성|σ\*|π\*/i,
+    a: '**분자오비탈(MO) 이론**에서는 두 원자오비탈이 겹쳐 에너지가 낮은 **결합성 오비탈(σ, π)**과 에너지가 높은 **반결합성 오비탈(σ*, π*)**을 만듭니다. **결합차수(Bond Order)** = (결합성 전자 수 − 반결합성 전자 수) / 2 (0이면 결합 불가, 클수록 결합이 짧고 강함). 유기화학에서는 전자가 채워진 가장 높은 오비탈인 **HOMO(친핵체)**에서 비어 있는 가장 낮은 오비탈인 **LUMO(친전자체, 주로 σ* 또는 π*)**로 전자가 이동하며 반응이 일어납니다!'
+  },
+  {
+    id: 'gc_electron_config',
+    title: '전자배치(1s 2s 2p)·오비탈·파울리·훈트 규칙',
+    re: /전자\s*배치|파울리\s*배타|훈트\s*규칙|쌓음\s*원리|오비탈.*(?:모양|s\s*p|채우)/i,
+    a: '전자는 세 원리에 따라 오비탈에 채워집니다: ① **쌓음 원리(Aufbau):** 에너지가 낮은 오비탈부터 채움(1s < 2s < 2p < 3s < 3p < 4s < 3d) ② **파울리 배타 원리:** 한 오비탈에 전자는 최대 2개, 스핀은 반대(↑↓) ③ **훈트 규칙:** 에너지가 같은 축퇴 오비탈(예: 2p 3칸)에는 짝짓기 전에 홀전자로 하나씩 먼저 채웁니다. 탄소(원자번호 6)의 바닥상태는 1s² 2s² 2p²이며, 결합 시 2s와 2p가 섞여 sp³/sp²/sp 혼성 오비탈을 만듭니다.'
+  },
+  {
+    id: 'gc_buffer_hh',
+    title: '완충용액(Buffer) & 헨더슨-하셀바흐 식',
+    re: /완충\s*용액|버퍼|헨더슨|Henderson/i,
+    a: '**완충용액(Buffer)**은 약산(HA)과 그 짝염기(A⁻)가 공존해 소량의 산·염기를 넣어도 pH가 급변하지 않게 유지하는 용액입니다. **헨더슨-하셀바흐 식:** pH = pKa + log([A⁻]/[HA]). ① pH = pKa일 때 [A⁻] = [HA] (50:50) ② pH > pKa이면 염기형(A⁻, 탈양성자화)이 우세 ③ pH < pKa이면 산형(HA, 양성자화)이 우세합니다(아미노산·의약품 이온화 상태 예측의 핵심!).'
+  },
+  {
+    id: 'gc_le_chatelier',
+    title: '르샤틀리에 원리(Le Chatelier)와 평형 이동',
+    re: /르샤틀리에|Le\s*Chatelier|평형\s*이동/i,
+    a: '**르샤틀리에 원리**는 평형 상태의 계에 농도·압력·온도 변화를 주면 그 변화를 **상쇄하는 방향**으로 평형이 이동한다는 원리입니다. 유기화학 대표 응용: 피셔 에스터화(RCOOH + R′OH ⇌ RCOOR′ + H₂O)에서 반응물 알코올을 과량 넣거나 **Dean-Stark 장치로 물(H₂O)을 계속 제거**하면 정반응(에스터 생성) 쪽으로 평형이 강하게 밀립니다.'
+  },
+  {
+    id: 'gc_isotope_mw',
+    title: '동위원소·원자번호·질량수·분자량',
+    re: /동위원소.*(?:뭐야|차이|질량|설명)|원자번호.*질량수/i,
+    a: '**원자번호(Z)**는 양성자 수(원소의 정체), **질량수(A)**는 양성자+중성자 수입니다. **동위원소(Isotope)**는 양성자 수는 같지만 중성자 수가 다른 원자(예: ¹²C vs ¹³C, ¹H vs ²H(중수소 D), ⁷⁹Br vs ⁸¹Br)입니다. 유기화학에서 ¹³C·¹H는 NMR 분석에, ³⁵Cl/³⁷Cl(3:1)과 ⁷⁹Br/⁸¹Br(1:1)은 질량분석(MS) M+2 피크 판별에, 중수소(D)는 반응 메커니즘 속도 동위원소 효과(KIE) 규명에 쓰입니다.'
+  }
+];
+
+function genChemSolve(q) {
+  if (_OFFTOPIC_BLOCK.test(q)) return null;
+
+  // 1) Percent Yield Calculator
+  if (/수득률|percent\s*yield/i.test(q)) {
+    const nums = q.match(/\d+(?:\.\d+)?/g);
+    if (nums && nums.length >= 2) {
+      const a = parseFloat(nums[0]), b = parseFloat(nums[1]);
+      // Identify theoretical vs actual by keywords or smaller/larger heuristic
+      let actual, theo;
+      const mTheo = q.match(/(?:이론(?:적|상)?\s*(?:수득량|수율|값)?|theoretical)[^\d]{0,12}(\d+(?:\.\d+)?)/i);
+      const mAct = q.match(/(?:실제\s*(?:수득량|얻은|생성|값)?|actual)[^\d]{0,12}(\d+(?:\.\d+)?)/i);
+      if (mTheo && mAct) { theo = parseFloat(mTheo[1]); actual = parseFloat(mAct[1]); }
+      else { theo = Math.max(a, b); actual = Math.min(a, b); }
+      if (theo > 0) {
+        const pct = +((actual / theo) * 100).toFixed(2);
+        return {
+          answered: true, method: '일반화학 계산기(수득률)',
+          answer: '수득률(Percent yield) = (실제 수득량 ' + actual + ' ÷ 이론 수득량 ' + theo + ') × 100% = **' + pct + '%**입니다.',
+          why: ['수득률 공식: (실제 수득량 / 이론 수득량) × 100% 적용'],
+          decisive_cause: pct + '%', ignored_words: []
+        };
+      }
+    }
+  }
+
+  // 2) Gibbs Free Energy Calculator: ΔG = ΔH - TΔS
+  if (/(?:ΔG|깁스|자발적|자발성)/i.test(q) && /ΔH|엔탈피/i.test(q) && /ΔS|엔트로피/i.test(q)) {
+    const mH = q.match(/(?:ΔH|엔탈피)[^-\d+]{0,10}([+-]?\d+(?:\.\d+)?)/i);
+    const mS = q.match(/(?:ΔS|엔트로피)[^-\d+]{0,10}([+-]?\d+(?:\.\d+)?)/i);
+    const mT = q.match(/(?:T\s*=|온도)[^\d]{0,8}(\d+(?:\.\d+)?)\s*(K|°C|C)?/i) || q.match(/(\d+(?:\.\d+)?)\s*K\b/);
+    if (mH && mS) {
+      const dH = parseFloat(mH[1]);
+      let dS = parseFloat(mS[1]);
+      if (/J\/(?:mol|K)/i.test(q) && !/kJ\/(?:mol|K)/i.test(q)) dS = dS / 1000; // convert J to kJ
+      let T = 298.15;
+      if (mT) { T = parseFloat(mT[1]); if (mT[2] && /C/i.test(mT[2])) T += 273.15; }
+      const dG = +(dH - T * dS).toFixed(2);
+      const spont = dG < 0 ? 'ΔG < 0이므로 **자발적(정반응 우세)**입니다.' : dG > 0 ? 'ΔG > 0이므로 **비자발적(역반응 우세)**입니다.' : 'ΔG = 0 (평형 상태)입니다.';
+      return {
+        answered: true, method: '일반화학 계산기(깁스 자유에너지)',
+        answer: 'ΔG = ΔH − TΔS = ' + dH + ' − (' + T + ' K × ' + dS + ' kJ/mol·K) = **' + (dG > 0 ? '+' : '') + dG + ' kJ/mol**. ' + spont,
+        why: ['열역학 기본식 ΔG = ΔH − TΔS (단위 통일: kJ/mol, K) 계산'],
+        decisive_cause: dG + ' kJ/mol', ignored_words: []
+      };
+    }
+  }
+
+  // 3) Formal Charge Calculator when V, N, B numbers are explicitly given
+  if (/형식\s*전하|formal\s*charge/i.test(q)) {
+    const mV = q.match(/(?:원자가\s*전자|V\s*=)[^\d]{0,8}(\d+)/i);
+    const mN = q.match(/(?:비공유\s*전자|N\s*=)[^\d]{0,8}(\d+)/i);
+    const mB = q.match(/(?:결합(?:선|수)|B\s*=)[^\d]{0,8}(\d+)/i);
+    if (mV && mN && mB) {
+      const V = parseInt(mV[1], 10), N = parseInt(mN[1], 10), B = parseInt(mB[1], 10);
+      const fc = V - N - B;
+      return {
+        answered: true, method: '일반화학 계산기(형식전하)',
+        answer: '형식전하(FC) = V(' + V + ') − 비공유전자(' + N + ') − 결합선(' + B + ') = **' + (fc > 0 ? '+' : '') + fc + '**입니다.',
+        why: ['공식 FC = V − N − B 적용'],
+        decisive_cause: 'FC=' + fc, ignored_words: []
+      };
+    }
+  }
+
+  // 4) General Chemistry Foundation Tutor entries
+  for (const item of _GENCHEM_TUTOR) {
+    if (item.re.test(q)) {
+      return {
+        answered: true,
+        method: '일반화학 기저 튜터',
+        answer: item.a,
+        why: ['유기화학의 기저가 되는 일반화학 핵심 원리: ' + item.title],
+        decisive_cause: item.title,
+        ignored_words: []
+      };
+    }
+  }
+  return null;
+}
+
 function firstPrinciplesSolve(q) {
   if (_OFFTOPIC_BLOCK.test(q)) return null;
 
@@ -2801,7 +3226,7 @@ function firstPrinciplesSolve(q) {
   }
 
   // 2) First-Principles Electronic & Reactive Site Analysis (Gasteiger-Marsili + FMO + HSAB 1,2/1,4)
-  if (/(?:부분\s*전하|partial\s*charge|친전자성\s*자리|친전자\s*자리|친핵성\s*자리|반응성\s*자리|어디를?\s*공격|가장\s*극성.*결합|electrophilic\s*site|nucleophilic\s*site|reactive\s*site|Gasteiger|LUMO|HOMO|δ\+|δ-|delta\+)/i.test(q)) {
+  if (!/휘켈|Huckel|Hückel|반방향족|HOMO[\s-]*LUMO\s*갭/i.test(q) && /(?:부분\s*전하|partial\s*charge|친전자성\s*자리|친전자\s*자리|친핵성\s*자리|반응성\s*자리|어디를?\s*공격|가장\s*극성.*결합|electrophilic\s*site|nucleophilic\s*site|reactive\s*site|Gasteiger|LUMO|HOMO|δ\+|δ-|delta\+)/i.test(q)) {
     const cands = _extractMolCandidates(q);
     if (cands.length >= 1) {
       const { label, m } = cands[0];
@@ -2854,6 +3279,25 @@ function firstPrinciplesSolve(q) {
           answer: cands[0].label + '에서 가장 산성인 자리는 **' + a1.label + '** (' + a1.el + '#' + a1.idx + ')이며, 추정 **pKa ≈ ' + a1.pka + '**입니다. 근거: ' + a1.factor + indNote + '.',
           why: ['분자 그래프에서 모든 이온화 가능 H를 탐색해 ARIO + Taft 유도 거리 감쇠로 pKa를 추정했습니다.'],
           decisive_cause: 'pKa≈' + a1.pka,
+          ignored_words: []
+        };
+      }
+    }
+  }
+
+  // 4) First-Principles Hückel π-MO Eigenvalue & Aromaticity Solver (Jacobi Diagonalization)
+  if (/(?:휘켈|Huckel|Hückel|π\s*오비탈|파이\s*오비탈|공명\s*에너지|비편재화\s*에너지|HOMO[\s-]*LUMO\s*갭|반방향족|방향족성\s*계산|aromaticity)/i.test(q)) {
+    const cands = _extractMolCandidates(q);
+    if (cands.length >= 1) {
+      const { label, m } = cands[0];
+      const hm = computeHuckelMO(m);
+      if (hm) {
+        return {
+          answered: true,
+          method: '제1원리 양자화학(Hückel π-MO)',
+          answer: label + '의 Hückel π-분자오비탈 행렬 고유값 분석 — π 원자 ' + hm.n + '개, π 전자 **' + hm.nPiElectrons + '개** | 에너지 준위(α + λβ): [' + hm.eig.join(', ') + '] | 총 π 에너지 Eπ = **' + hm.ePi + 'β**, 비편재화(공명) 에너지 RE ≈ **' + hm.re + '|β|** | HOMO = α + (' + hm.homo + ')β, LUMO = α + (' + hm.lumo + ')β (**HOMO–LUMO 갭 = ' + hm.gap + '|β|**) | 판정: **' + hm.aromVerdict + '**.',
+          why: ['분자 그래프의 공액 π-인접 행렬을 구성해 Jacobi 고유값 대각화로 직접 산출했습니다.'],
+          decisive_cause: hm.aromVerdict,
           ignored_words: []
         };
       }
