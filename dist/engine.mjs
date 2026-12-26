@@ -2157,6 +2157,8 @@ const _attachFixes = (res) => {
   if (qc) return _attachFixes(qc);
   const sp = spectroscopyDiagnosticSolve(qN);
   if (sp) return _attachFixes(sp);
+  const ht = howToGuideSolve(qN);
+  if (ht) return _attachFixes(ht);
 }
 // === Phase 15/16 First-Principles Physical Organic Chemistry Solvers ===
 {
@@ -2918,15 +2920,20 @@ function normalizeChemQuery(rawQ) {
     // Skip SMILES or chemical formulas
     if (/[()=#\[\]0-9]/.test(tok)) continue;
 
-    // Korean fuzzy token (>= 3 hangul chars after stripping particle)
-    if (/^[가-힣]{3,12}$/.test(tok)) {
+    // Korean fuzzy token: strip particles safely, require stem >= 4 chars, protect verb/compound words
+    if (/^[가-힣]{4,14}$/.test(tok)) {
+      if (/(?:하는|되는|있는|없는|같은|다른|높은|낮은|한다|된다|해줘|알려|설명|비교|구분|결정|읽는|그리|짓는|푸는|찾는|맞추)$/.test(tok)) continue;
       const mP = tok.match(KO_PARTICLES);
-      const stem = mP && tok.length - mP[1].length >= 3 ? tok.slice(0, -mP[1].length) : tok;
-      const suf = mP && tok.length - mP[1].length >= 3 ? mP[1] : '';
+      const stem = mP && tok.length - mP[1].length >= 2 ? tok.slice(0, -mP[1].length) : tok;
+      const suf = mP && tok.length - mP[1].length >= 2 ? mP[1] : '';
+      if (stem.length < 4) continue;
       if (_CHEM_DICT_KO.includes(stem)) continue;
-      const maxD = stem.length >= 5 ? 2 : 1;
+      // Never truncate valid compound words that already contain a full dictionary word (e.g., 입체이성질체, 구조이성질체)
+      if (_CHEM_DICT_KO.some(w => w.length >= 3 && stem.includes(w))) continue;
+      const maxD = stem.length >= 6 ? 2 : 1;
       let best = null, bestD = 99;
       for (const cand of _CHEM_DICT_KO) {
+        if (Math.abs(stem.length - cand.length) > 1) continue;
         const d = _damerauLev(stem, cand);
         if (d > 0 && d <= maxD && d < bestD) { best = cand; bestD = d; }
       }
@@ -3806,7 +3813,7 @@ const _ONTO_NODES_P21 = [
   { id:'negishi', type:'RXN', tags:['cross_coupling','cc_bond'], ko:'네기시 짝지음', en:'Negishi Coupling', alias:['Negishi'], formula:'R¹–X + R²–ZnX + Pd(0)(또는 Ni) → R¹–R²', polarity:'유기아연 시약 사용 (2010 노벨화학상)', reactivity:'유기아연의 높은 반응성으로 sp²–sp²뿐만 아니라 sp²–sp³ 짝지음도 상온에서 빠르며 에스터·나이트릴과 양립', reactions:['아릴/알킬 교차 짝지음'] },
   { id:'buchwald_hartwig', type:'RXN', tags:['cross_coupling'], ko:'부흐발트-하트위그 아민화', en:'Buchwald-Hartwig Amination', alias:['Buchwald-Hartwig'], formula:'Ar–X + HNR₂ + Pd(0)/포스핀 리간드, 강염기(NaOtBu) → Ar–NR₂', polarity:'Pd 촉매 C–N 결합 형성', reactivity:'SNAr이 안 되는 비활성화 아릴 할라이드에도 아민을 직접 결합시켜 아릴 아민을 합성하는 현대 표준법', reactions:['아릴 아민(C–N) 합성'] },
   { id:'grubbs_metathesis', type:'RXN', tags:['cc_bond','catalysis'], ko:'올레핀 복분해 (Grubbs)', en:'Olefin Metathesis', alias:['그럽스','Grubbs','RCM','복분해'], formula:'2 RCH=CH₂ + Ru=CHR′ (Grubbs 촉매) → RCH=CHR + CH₂=CH₂↑', polarity:'[2+2] 고리첨가 → 메탈라사이클로뷰테인 → 역-[2+2] (Chauvin 메커니즘)', reactivity:'에틸렌 기체 방출이 구동력; 고리닫힘 복분해(RCM)로 중·대고리 알켄 합성 혁신(2005 노벨화학상)', reactions:['고리닫힘 복분해(RCM)','교차 복분해(CM)','개환 복분해 중합(ROMP)'] },
-  { id:'fischer_ester', type:'RXN', tags:['carbonyl','acid_deriv'], ko:'피셔 에스터화', en:'Fischer Esterification', alias:['피셔','에스터화'], formula:'RCOOH + R′OH ⇌(H₂SO₄, Δ) RCOOR′ + H₂O', polarity:'산 촉매 가역 친핵성 아실 치환', reactivity:'르 샤틀리에 원리에 따라 과량 알코올 사용 또는 물 제거(Dean-Stark)로 정반응 유도', reactions:['카복실산 + 알코올 → 에스터'] },
+  { id:'fischer_ester', type:'RXN', tags:['carbonyl','acid_deriv'], ko:'피셔 에스터화', en:'Fischer Esterification', alias:['피셔 에스터화','에스터화'], formula:'RCOOH + R′OH ⇌(H₂SO₄, Δ) RCOOR′ + H₂O', polarity:'산 촉매 가역 친핵성 아실 치환', reactivity:'르 샤틀리에 원리에 따라 과량 알코올 사용 또는 물 제거(Dean-Stark)로 정반응 유도', reactions:['카복실산 + 알코올 → 에스터'] },
   { id:'saponification', type:'RXN', tags:['carbonyl','acid_deriv','bio'], ko:'비누화 반응', en:'Saponification', alias:['염기 촉매 에스터 가수분해'], formula:'RCOOR′ + NaOH/H₂O, Δ → RCOO⁻Na⁺ + R′OH', polarity:'비가역적 친핵성 아실 치환', reactivity:'마지막 단계에서 생성된 카복실산이 강염기(RO⁻/OH⁻)에 의해 카복실레이트(RCOO⁻)로 완전히 탈양성자화되므로 **비가역(완결)**', reactions:['지방(트라이글리세라이드) → 비누(지방산염) + 글리세롤'] },
 
   // --- C. Reagents & Solvents Ontology (35 nodes) ---
@@ -4231,6 +4238,7 @@ function _taxonomySolve(q) {
       const ko = (v.ko || v.ko2 || '').trim();
       const en = (v.en || k || '').trim();
       const def = (v.d3 || v.d || v.d2 || '').trim();
+      if (/커리큘럼\s*내|문항에서\s*다루는/.test(def)) continue;
       if (!ko || ko.length < 2 || !def) continue;
       const kLow = ko.toLowerCase();
       const eLow = en.toLowerCase();
@@ -4739,6 +4747,143 @@ const _CAUSAL_GRAPH_P22 = [
     lead: '고리 원자의 고립전자쌍이 6π 방향족성에 참여하는지 여부가 염기도와 반응성을 결정합니다:'
   });
 })();
+
+
+// ============================================================================
+// PHASE 23: INTENT-AWARE STEP-BY-STEP HOW-TO GUIDES & PRECISION REFINEMENT
+// ============================================================================
+const _HOWTO_GUIDES = [
+  { re: /(?:공명|resonance).*(?:왜|이유|안정)/i,
+    title: '공명(Resonance)이 분자와 이온을 안정화하는 이유',
+    a: '**공명(Resonance)이 분자를 안정하게 만드는 2가지 근본 원리**\n' +
+       '① **전자 비편재화(Delocalization):** 전자가 한 원자나 결합에 갇히지 않고 인접한 여러 p 오비탈에 걸쳐 더 넓은 공간으로 퍼지면, 양자역학적으로 전자의 운동 에너지(상자 속 입자 에너지 $E \propto 1/L^2$)가 크게 낮아집니다.\n' +
+       '② **전하 분산:** 카복실레이트(RCOO⁻)나 알릴 양이온처럼 국소화된 양전하/음전하가 여러 원자에 나뉘어 분산되면 정전기적 반발이 줄어들어 바닥상태 에너지가 크게 내려갑니다(공명 안정화 에너지).' },
+
+  { re: /(?:분자\s*이름|유기\s*화합물.*이름|화학식\s*읽|IUPAC\s*명명|명명법).*(?:읽|짓|법|방법|규칙|알려|정리|어떻게)|^IUPAC\s*명명법/i,
+    title: '유기 분자 이름 읽고 짓는 법 (IUPAC 명명법 5단계)',
+    a: '**유기 분자 이름(IUPAC)을 읽고 짓는 5단계 규칙**\n' +
+       '① **가장 긴 주사슬(Parent chain) 찾기:** 최우선 작용기(또는 다중결합)를 포함하는 가장 긴 탄소 사슬을 찾습니다. (탄소 수: 1 **meth-**, 2 **eth-**, 3 **prop-**, 4 **but-**, 5 **pent-**, 6 **hex-**, 7 **hept-**, 8 **oct-**, 9 **non-**, 10 **dec-**)\n' +
+       '② **어미(Suffix) 결정 (최우선 작용기 순위):** 카복실산(**-oic acid**) > 에스터(**-oate**) > 아마이드(**-amide**) > 나이트릴(**-nitrile**) > 알데하이드(**-al**) > 케톤(**-one**) > 알코올(**-ol**) > 아민(**-amine**) > 알켄(**-ene**) / 알카인(**-yne**) > 알케인(**-ane**)\n' +
+       '③ **번호 매기기:** 최우선 작용기가 **가장 작은 번호**를 받도록 끝에서부터 번호를 붙입니다(없으면 치환기 첫 분기점이 작은 쪽).\n' +
+       '④ **치환기(Prefix) 정리:** 위치번호-치환기명 형태로 쓰고, 같은 기가 여러 개면 **di-/tri-/tetra-**를 붙입니다(알파벳 순 배열, di-/tri-/sec-/tert-는 알파벳 순에서 제외, iso-/cyclo-는 포함).\n' +
+       '⑤ **입체화학 접두사:** 카이랄 중심 **(R)/(S)**, 이중결합 **(E)/(Z)**를 맨 앞에 붙입니다. (예: *(2R)-2-chlorobutane* = 4탄소 사슬 2번에 Cl이 붙은 R 배치 분자)' },
+  { re: /(?:구조식|골격식|선결합식|루이스\s*구조).*(?:그리|읽|법|방법|어떻게)/i,
+    title: '유기 구조식·골격식(Line-angle) 그리는 법',
+    a: '**유기 구조식·골격식(선결합 구조) 그리는 4단계**\n' +
+       '① **지그재그 탄소 골격:** 꼭짓점과 선의 끝이 모두 탄소(C)이며, sp³·sp² 사슬은 120° 지그재그로, sp 삼중결합(C≡C)은 반드시 **직선(180°)**으로 그립니다.\n' +
+       '② **탄소의 수소(H) 생략:** 탄소는 항상 결합 4개를 채우므로, 그려진 결합선 수만큼 4에서 뺀 개수의 H가 암묵적으로 붙어 있습니다.\n' +
+       '③ **헤테로원자(O, N, S, X)의 H는 반드시 표기:** `–OH`, `–NH₂`, `–SH`처럼 탄소가 아닌 원자에 붙은 수소는 생략하지 않고 직접 씁니다.\n' +
+       '④ **형식전하·입체 표기:** 중성 원자가(C 4, N 3, O 2, X 1)와 다르면 `+`/`−` 형식전하를 표기하고, 3D 입체는 쐐기(wedge, 앞)와 점선(dash, 뒤)으로 나타냅니다.' },
+  { re: /(?:R\s*[\/,\s]\s*S|절대\s*배치).*(?:결정|구분|찾|구하|법|방법|어떻게)/i,
+    title: '카이랄 중심 R / S 절대배치 결정하는 법 (CIP 4단계)',
+    a: '**R / S 절대배치 결정 4단계 (CIP 규칙)**\n' +
+       '① **우선순위 1→4 배정:** 카이랄 탄소에 직접 붙은 원자의 **원자번호(Z)가 클수록 높은 순위** (I > Br > Cl > S > F > O > N > C > D > H). 동률이면 다음 결합 원자를 비교하고, 이중/삼중결합은 같은 원자에 2번/3번 결합한 것으로 전개합니다.\n' +
+       '② **4순위(가장 낮은 순위)를 뒤쪽(점선, dash)에 배치**합니다.\n' +
+       '③ **1 → 2 → 3 회전 방향 확인:** 시계방향이면 **R (Rectus)**, 반시계방향이면 **S (Sinister)**입니다.\n' +
+       '④ **빠른 요령:** 만약 4순위가 **앞쪽(쐐기, wedge)**에 나와 있다면, 그대로 1→2→3을 읽은 뒤 **결과만 반대로 뒤집으면(R↔S)** 정확히 일치합니다!' },
+  { re: /(?:E\s*[\/,\s]\s*Z|기하\s*이성질체).*(?:결정|구분|찾|구하|법|방법|어떻게)/i,
+    title: '알켄 E / Z 이성질체 구분하는 법',
+    a: '**알켄 E / Z 구분 3단계 (CIP 우선순위 규칙)**\n' +
+       '① 이중결합(C=C)의 **왼쪽 탄소**에 붙은 두 기 중 원자번호(Z) 기준으로 높은 순위(1순위)를 고릅니다.\n' +
+       '② **오른쪽 탄소**에 붙은 두 기 중에서도 높은 순위(1순위)를 고릅니다.\n' +
+       '③ 두 개의 1순위 기가 이중결합 축을 기준으로 **같은 쪽이면 Z (Zusammen, 같은 쪽)**, **반대쪽이면 E (Entgegen, 반대쪽)**입니다. (단, cis/trans는 같은 치환기가 있을 때만 쓰지만 E/Z는 모든 4치환 알켄에 보편 적용됩니다.)' },
+  { re: /(?:산\s*염기|산도|산성도|염기도).*(?:세기|비교|구분|판별).*(?:법|방법|어떻게)/i,
+    title: '산·염기 세기 비교하는 법 (ARIO 4단계 전략)',
+    a: '**산·염기 세기 비교 4단계 (ARIO 법칙 — 짝염기 A⁻가 안정할수록 강한 산!)**\n' +
+       '① **A (Atom, 원자):** 음전하가 놓인 원자를 비교합니다. 같은 주기(오른쪽일수록 전기음성도↑ → 안정: `C < N < O < F`), 같은 족(아래일수록 원자 반지름↑ → 전하 분산: `F⁻ < Cl⁻ < Br⁻ < I⁻`, `RO⁻ < RS⁻`).\n' +
+       '② **R (Resonance, 공명):** 짝염기의 음전하가 여러 원자(특히 O/N)에 공명 분산될수록 훨씬 강한 산입니다(예: 카복실산 pKa 5 > 페놀 10 > 알코올 16).\n' +
+       '③ **I (Induction, 유도 효과):** 가까운 위치에 전기음성도 큰 원자(F, Cl, NO₂ 등)가 많을수록 전자 끌기로 짝염기가 안정화됩니다(예: CF₃COOH pKa 0.2 > CH₃COOH 4.8).\n' +
+       '④ **O (Orbital, 오비탈):** s-성격이 클수록 음전하가 핵에 가까워 안정합니다(**sp 50% > sp² 33% > sp³ 25%**, 예: 말단 알카인 pKa 25 > 알켄 44 > 알케인 50).' },
+  { re: /(?:SN1.*SN2|E1.*E2).*(?:구분|판별|고르|결정).*(?:법|방법|어떻게)/i,
+    title: 'SN1 / SN2 / E1 / E2 4대 반응 완벽 구분법',
+    a: '**SN1 · SN2 · E1 · E2 4단계 의사결정 트리**\n' +
+       '① **시약 분류 (친핵성 vs 염기도):**\n' +
+       '   • 강염기 + 강친핵체 (`NaOH, NaOMe, NaOEt`): 1차→**SN2**, 2차→**E2 주(SN2 부)**, 3차→**E2**\n' +
+       '   • 부피 큰 강염기 (`t-BuOK, LDA, DBU`): 1·2·3차 모두 **E2 (호프만 알켄)**\n' +
+       '   • 약염기 + 강친핵체 (`I⁻, Br⁻, RS⁻, CN⁻, N₃⁻`): 1·2차→**SN2** (극성 비양성자성 용매 DMSO/DMF에서 가속)\n' +
+       '   • 약염기 + 약친핵체 (`H₂O, MeOH, EtOH`): 3차(또는 알릴/벤질)→**SN1 + E1** (가열 Δ 시 **E1** 우세)\n' +
+       '② **기질 구조 절대 규칙:** 메틸/1차는 **SN1·E1 불가**, 3차는 **SN2 불가**, 2차는 시약·용매·온도로 갈립니다.' },
+  { re: /(?:IR|적외선).*(?:스펙트럼|피크).*(?:읽|해석|보는).*(?:법|방법|어떻게)/i,
+    title: 'IR 스펙트럼 읽는 법 (3구역 빠른 판독)',
+    a: '**IR 스펙트럼 3단계 빠른 판독법**\n' +
+       '① **3200–3600 cm⁻¹ (X–H 구역):** 넓고 둥글면 **알코올 O–H**, 2500–3300까지 아주 넓으면 **카복실산 O–H**, 뾰족한 2개(1° 아민) 또는 1개(2° 아민)는 **N–H**, 3300 뾰족은 말단 알카인 `≡C–H`.\n' +
+       '② **2100–2260 cm⁻¹ (삼중결합 구역):** **나이트릴(C≡N, ~2250)** 또는 **알카인(C≡C)**.\n' +
+       '③ **1630–1850 cm⁻¹ (이중결합·카보닐 구역):** 강한 **C=O** 피크 위치로 작용기를 가릅니다 — 산염화물(~1800) > 무수물(1810 & 1760 두 개) > 에스터(~1740) > 알데하이드(~1725, +2720/2820 이중선) > 케톤(~1715) > 카복실산(~1710) > 아마이드(~1670). (1500 이하는 지문 영역으로 분자 고유 패턴 대조용)' },
+  { re: /(?:합성|역합성)\s*(?:문제)?.*(?:푸는|풀|접근|전략|법|방법|어떻게)/i,
+    title: '유기 합성·역합성(Retrosynthesis) 문제 푸는 4단계',
+    a: '**유기 합성·역합성 문제 푸는 4단계 전략**\n' +
+       '① **탄소 골격 변화 확인:** 출발물과 목표물의 **탄소 개수**를 먼저 셉니다. 탄소가 늘었으면 C–C 결합 반응(그리냐르, 알카인 음이온, NaCN, 알돌/클라이젠, Wittig, 스즈키/길만), 줄었으면 오존분해·할로폼·호프만 자리옮김을 떠올립니다.\n' +
+       '② **작용기 위치·산화 상태 비교:** 작용기가 같은 탄소에 있으면 단순 **작용기 변환(FGI)**, 인접 탄소로 옮겨졌으면 **제거(E2) → 첨가** 2단계(위치 이동)를 씁니다.\n' +
+       '③ **역합성(거꾸로 1단계씩 풀기):** 목표 분자에서 마지막 결합을 끊어(disconnection) 한 단계 전 전구체(synthon)를 역추적합니다.\n' +
+       '④ **순서와 보호기 점검:** 방향족 치환은 o,p/meta 지향 순서를 지키고, 그리냐르·강염기 전에 민감한 `–OH`(TBSCl)나 `C=O`(아세탈)를 보호합니다.' },
+  { re: /(?:방향족성|방향족).*(?:판별|구분|조건|확인).*(?:법|방법|어떻게)/i,
+    title: '방향족성(Aromaticity) 판별 4가지 필수 조건',
+    a: '**방향족(Aromatic) · 반방향족(Antiaromatic) · 비방향족 판별 4조건**\n' +
+       '① **고리형(Cyclic)**일 것\n' +
+       '② **완전 공액(Fully conjugated)**일 것 (고리의 모든 원자가 p 오비탈 보유 — sp³ 탄소가 하나라도 끊으면 즉시 비방향족!)\n' +
+       '③ **평면(Planar)**일 것 (모든 p 오비탈이 나란히 겹침)\n' +
+       '④ **Hückel π 전자 수 판정:** 위 1~3을 모두 만족할 때, π 전자가 **4n+2개(2, 6, 10, 14...)**이면 **방향족(매우 안정)**, **4n개(4, 8, 12...)**이면 **반방향족(극도로 불안정)**입니다. (헤테로원자 고립쌍은 최대 1쌍만 고리 π계에 참여 가능!)' },
+  { re: /(?:피셔\s*투영|Fischer\s*projection).*(?:읽|그리|R\s*S|변환|법|방법|어떻게|뭐야)/i,
+    title: '피셔 투영식(Fischer Projection) 읽는 법 & R/S 판별',
+    a: '**피셔 투영식(Fischer Projection) 읽는 법 (나비넥타이 규칙)**\n' +
+       '① **입체 의미:** **가로선(─)은 내 쪽으로 튀어나온 쐐기(wedge)**, **세로선(│)은 종이 뒤로 들어간 점선(dash)**입니다. (탄소 주사슬은 세로로, 가장 산화된 탄소 C1을 맨 위에 배치)\n' +
+       '② **회전 규칙:** 평면에서 **180° 회전은 허용**(같은 분자), **90° 회전은 금지**(거울상이성질체로 바뀜!), 치환기 2개를 1번 맞바꾸면 반대 배치(R↔S)가 됩니다.\n' +
+       '③ **초고속 R/S 판별:** 4순위 기가 **세로선(뒤)**에 있으면 1→2→3 그대로(시계=R, 반시계=S), **가로선(앞)**에 있으면 1→2→3 결과를 **반대로 뒤집으면** 됩니다!' },
+  { re: /(?:뉴먼\s*투영|Newman\s*projection).*(?:읽|그리|법|방법|어떻게|뭐야)/i,
+    title: '뉴먼 투영식(Newman Projection) 그리는 법 & 해석',
+    a: '**뉴먼 투영식(Newman Projection) 그리는 3단계**\n' +
+       '① 특정 C–C 단일결합 축을 따라 정면으로 바라봅니다: **앞 탄소는 중심 점(Y자 3결합)**, **뒤 탄소는 큰 원(원 테두리에서 뻗은 3결합)**으로 그립니다.\n' +
+       '② **이면각(dihedral angle)에 따른 안정도:** **anti(180°, 가장 안정)** > **gauche(60°, 입체 반발 약간)** > **가림(eclipsed, 0°/120°, 비틀림+입체 반발로 가장 불안정)**.\n' +
+       '③ **활용:** E2 제거 반응의 **anti-periplanar(180°)** 기하와 입체생성물(E vs Z)을 예측할 때 가장 강력한 도구입니다.' },
+  { re: /(?:극성|무극성).*(?:구분|판별|차이|법|방법|어떻게)/i,
+    title: '극성 분자 vs 무극성 분자 구분하는 법',
+    a: '**극성 분자 vs 무극성 분자 2단계 판별법**\n' +
+       '① **결합의 극성 확인:** 두 원자의 전기음성도 차이($\\Delta\\text{EN}$)가 약 0.4 이상이면 극성 공유결합(예: C–O, C=O, O–H, N–H, C–X), 미만이면 무극성 결합(C–C, C–H).\n' +
+       '② **분자 대칭성(쌍극자 벡터 합) 확인:** 극성 결합이 있더라도 분자가 완벽히 대칭이어서 쌍극자 모멘트 합이 **0으로 상쇄되면 무극성**입니다(예: `CO₂` 직선형, `CCl₄` 정사면체, `BF₃` 평면삼각형). 반면 비공유 전자쌍이나 비대칭 치환으로 상쇄되지 않으면 **극성 분자**(예: `H₂O`, `NH₃`, `CHCl₃`, `아세톤`)입니다.' },
+  { re: /(?:산화|환원).*(?:구분|판별|차이|법|방법|어떻게)/i,
+    title: '산화 vs 환원 구분하는 법 (일반화학 & 유기화학 기준)',
+    a: '**산화(Oxidation) vs 환원(Reduction) 2가지 판별 기준**\n' +
+       '① **일반화학 기준 (전자 & 산화수):** 전자를 **잃고 산화수가 증가**하면 **산화**, 전자를 **얻고 산화수가 감소**하면 **환원**입니다.\n' +
+       '② **유기화학 실전 기준 (O/X 결합 vs H 결합):** 탄소에 **산소·할로젠·질소 결합이 늘거나(또는 C–H가 줄면) 산화**(`알케인 → 알코올 → 알데하이드/케톤 → 카복실산 → CO₂`), **C–H 결합이 늘거나 C–O 결합이 줄면 환원**(`카복실산/에스터 → 알코올`, `알켄 → 알케인`)입니다.' },
+  { re: /(?:입체\s*이성질체).*(?:구조\s*이성질체)|(?:구조\s*이성질체).*(?:입체\s*이성질체)/i,
+    title: '구조이성질체 vs 입체이성질체 완벽 구분',
+    a: '**이성질체(분자식은 같지만 다른 화합물) 2대 분류**\n' +
+       '① **구조이성질체 (Constitutional isomers):** 원자들의 **연결 순서(결합 관계) 자체가 다릅니다** (예: 에탄올 `CH₃CH₂OH` vs 다이메틸 에터 `CH₃OCH₃`). 물리·화학적 성질이 완전히 다릅니다.\n' +
+       '② **입체이성질체 (Stereoisomers):** 연결 순서는 100% 같지만 **3차원 공간 배치만 다릅니다**.\n' +
+       '   • **거울상이성질체(Enantiomers):** 서로 거울상(겹치지 않음), 모든 카이랄 중심이 반대(R↔S), 광회전 방향 외 물리적 성질 동일.\n' +
+       '   • **부분입체이성질체(Diastereomers):** 거울상이 아닌 입체이성질체(cis/trans, E/Z, 일부 중심만 반대), 녹는점·끓는점·극성이 달라 분리 가능.' },
+  { re: /(?:화학\s*반응식).*(?:맞추|균형|계수|법|방법|어떻게)/i,
+    title: '화학 반응식 계수 맞추는 법 (질량 보존 4단계)',
+    a: '**화학 반응식 계수 맞추는 4단계 전략**\n' +
+       '① **가장 복잡한 화합물(원자 종류가 많은 분자)**의 계수를 1로 임시 고정합니다.\n' +
+       '② **한 번만 등장하는 원소(보통 탄소 C, 금속 원소)**부터 양변 원자 수를 맞춥니다.\n' +
+       '③ **수소(H) → 마지막에 산소(O) 및 홑원소 기체(O₂, H₂)** 순서로 계수를 채웁니다.\n' +
+       '④ 분수 계수(예: $\\frac{7}{2}\\text{O}_2$)가 나오면 양변 전체에 분모를 곱해 **가장 작은 정수비**로 정리합니다. (산화-환원 반응은 반쪽 반응법으로 전자 수까지 맞춥니다.)' },
+  { re: /(?:혼성화|혼성\s*오비탈).*(?:빨리|찾|구하|판별|법|방법|어떻게)/i,
+    title: '원자 혼성화(sp³ / sp² / sp) 1초 판별법',
+    a: '**원자 혼성화 1초 판별법 (입체수 = 시그마 결합 수 + 비공유 전자쌍 수)**\n' +
+       '• **입체수 4 → sp³** (정사면체 109.5°, 단일결합만 있는 C/O/N)\n' +
+       '• **입체수 3 → sp²** (평면삼각형 120°, 이중결합 1개 C=C, C=O)\n' +
+       '• **입체수 2 → sp** (직선형 180°, 삼중결합 C≡C, C≡N 또는 누적 이중결합 C=C=C)\n' +
+       '• **중요 예외 (공명 참여 비공유 전자쌍):** 비공유 전자쌍이 인접 π 결합이나 빈 p 오비탈과 **공명**할 수 있으면(예: 아마이드 N, 페놀 O, 아닐린 N, 피롤 N) p 오비탈을 쓰기 위해 **sp³가 아니라 sp² 혼성**이 됩니다!' }
+];
+
+function howToGuideSolve(q) {
+  if (_OFFTOPIC_BLOCK.test(q)) return null;
+  for (const g of _HOWTO_GUIDES) {
+    if (g.re.test(q)) {
+      return {
+        answered: true,
+        method: '화학 온톨로지 추론(단계별 풀이 가이드)',
+        answer: g.a,
+        why: ['질문의 실행 의도(~하는 법/판별 전략)를 감지해 단계별 표준 절차를 구성했습니다: ' + g.title],
+        decisive_cause: g.title,
+        ignored_words: []
+      };
+    }
+  }
+  return null;
+}
 
 function coreOntologyExtraSolve(q) {
   if (_OFFTOPIC_BLOCK.test(q)) return null;
