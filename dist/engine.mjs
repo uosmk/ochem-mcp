@@ -2133,8 +2133,15 @@ if(/\bIR\b|NMR|cm-1|스펙트럼|피크/i.test(q)&&!/질량\s*스펙트럼|M\+2/
   }
 }
 
+
+// === Phase 14 Layer 1.5: Beginner-to-Exam Core OChem Concept & Comparison Tutor ===
+{
+  const ta = tutorSearch(q);
+  if (ta) return ta;
+}
+
 const r=Brain.ask(q);
-if(r.src!=='멈춤')return{answered:true,method:r.src,answer:r.t,why:r.why||[],decisive_cause:r.key||null,ignored_words:r.skip||[]};
+if(r.src!=='멈춤'){let ansT=r.t||'';if(/아래와 같아요|다음과 같아요/.test(ansT)&&r.why&&r.why.length)ansT+=' '+r.why.join(' ');return{answered:true,method:r.src,answer:ansT,why:r.why||[],decisive_cause:r.key||null,ignored_words:r.skip||[]};}
 
 const KO_EN=[
   [/디엘스[\s-]*알더|Diels[\s-]*Alder/i,'Diels-Alder'],
@@ -2222,7 +2229,7 @@ const _STOP = new Set([
 ]);
 const _KO_JOSA = /(에서는|으로는|에서는|에게는|에서|으로|에게|까지|부터|처럼|보다|라고|이나|든지|라도|마저|조차|밖에|은|는|이|가|을|를|의|에|로|와|과|도|만|요)$/;
 const _OFFTOPIC_BLOCK = /운동|헬스|먹어야|다이어트|칼로리|맛집|요리|김치찌개|날씨|주가|주식|월드컵|축구|야구|농구|영화|드라마|노래|피아노|여행|부동산|양도소득세|헌법|대통령|전쟁|파이썬|자바스크립트|퀵소트|SQL|아이폰|배터리|롤에서|미드\s*라이너|capital of|leaking|kitchen sink|joke|puppy|nba|sci-fi|espresso|population of/i;
-const _OCHEM_ANCHOR = /alkane|alkene|alkyne|cyclo|arene|aryl|benzyl|allyl|vinyl|phenyl|methyl|ethyl|propyl|butyl|pentyl|hexyl|heptyl|octyl|methane|ethane|propane|butane|pentane|hexane|heptane|octane|methanol|ethanol|propanol|butanol|isopropyl|tert-butyl|benzene|toluene|phenol|aniline|pyridine|pyrrole|furan|thiophene|indole|naphthalene|anthracene|carbonyl|aldehyde|ketone|carboxyl|ester|amide|amine|imine|enamine|nitrile|alcohol|ether|epoxide|oxirane|thiol|sulfide|disulfide|sulfoxide|sulfone|halide|alkoxide|enol|enolate|acetal|hemiacetal|ketal|lactone|lactam|anhydride|acyl|urea|urethane|isocyanate|quinone|hydroquinone|diazonium|azide|hydrazine|hydrazone|oxime|cyanohydrin|borane|organoborane|enyne|diene|triene|grignard|organolithium|gilman|wittig|diels|alder|aldol|claisen|michael|robinson|stork|friedel|crafts|sandmeyer|gabriel|hofmann|curtius|clemmensen|wolff|kishner|swern|jones|pcc|mcpba|oso4|nabh4|lialh4|dibal|bh3|nbs|lda|dcc|grubbs|suzuki|heck|sonogashira|chiral|achiral|enantio|diastereo|meso|racem|stereoisomer|conformer|conformation|configuration|newman|fischer|haworth|chair|boat|axial|equatorial|staggered|eclipsed|gauche|anti|syn|cis|trans|zaitsev|markovnikov|hammond|huckel|hückel|baeyer|ring-?flip|decalin|allene|cumulene|conjugated|pericyclic|electrocyclic|sigmatropic|cope|carbocation|carbanion|radical|carbene|nucleophil|electrophil|leaving\s*group|sn1|sn2|e1|e2|e1cb|snar|eas|pka|pkb|\bpH\b|acid|base|buffer|henderson|hasselbalch|resonance|inductive|hyperconjugat|steric|hybrid|sp3|sp2|\bsp\b|orbital|sigma|pi\s*bond|double\s*bond|triple\s*bond|single\s*bond|covalent|functional\s*group|major\s+(?:organic\s+)?product|predict\s+the\s+major|enone|basicity|acidity|cycloheptane|rank\s+by|π|σ|valence|octet|formal\s*charge|dipole|hydrogen\s*bond|van\s*der\s*waals|london|boiling\s*point|boil\s+higher|\bbp\s+\d|melting\s*point|solubility|unsaturation|ihd|iupac|skeletal|condensed|lewis|tautomer|mutarotation|anomer|epimer|pyranose|furanose|aldose|ketose|monosaccharide|disaccharide|polysaccharide|carbohydrate|sugar|glucose|fructose|sucrose|-ose\b|amino\s*acid|serine|glycine|alanine|valine|leucine|cysteine|proline|peptide|zwitterion|isoelectric|lipid|fatty\s*acid|triglyceride|steroid|terpene|alkaloid|nucleotide|nucleoside|dna|rna|purine|pyrimidine|glycolysis|atp|polymer|monomer|nmr|ppm|hertz|coupling|splitting|proton|multiplet|singlet|doublet|triplet|quartet|ir\s*spec|wavenumber|cm-1|cm⁻¹|mass\s*spec|m\/z|m\+2|uv-?vis|λmax|optical\s*rotation|polarimeter|specific\s*rotation|Δg|Δh|Δs|Δen|keq|exergonic|endergonic|exothermic|endothermic|activation\s*energy|transition\s*state|rate[-\s]*determining|catalyst|enzyme|nad\+|nadh|cofactor|carbon|hydrogen|oxygen|nitrogen|sulfur|halogen|atom|유기|탄소|수소|산소|질소|황|할로젠|할로겐|플루오린|염소|브로민|아이오딘|붕소|규소|결합|오비탈|혼성|공명|형식\s*전하|원자가|옥텟|팔전자|극성|쌍극자|수소\s*결합|끓는점|녹는점|비점|용해도|산성|염기성|짝산|짝염기|친핵|친전자|이탈기|치환|제거|첨가|산화|환원|축합|가수분해|이성질|입체|카이랄|키랄|거울상|부분입체|메소|라세미|의자|고리|방향족|반방향족|비방향족|알케인|알칸|알켄|알카인|알킨|벤젠|알코올|페놀|에터|에테르|에폭사이드|싸이올|티올|알데하이드|알데히드|케톤|카복실|카르복실|에스터|에스테르|아마이드|아미드|아민|이민|엔아민|나이트릴|니트릴|엔올|에놀|아세탈|헤미아세탈|무수물|산염화물|스펙트럼|분광|불포화|명명|작용기|시약|주생성물|생성물|반응물|강산|강염기|약산|약염기|이\s*변환|두\s*구조|이\s*자료|기질|메커니즘|전이\s*상태|활성화\s*에너지|속도\s*결정|평형|열역학|엔탈피|엔트로피|자유\s*에너지|당류|단당류|이당류|다당류|탄수화물|포도당|아미노산|펩타이드|단백질\s*(?:구조|접힘|3차|2차|1차|결합|변성|구성|아미노산)|지질|지방산|핵산|고분자|중합|효소|토토머|자리옮김|라디칼|배위|투영|쐐기|골격|뼈대|구조식|분자식|시성식|실험식|단일\s*결합|이중\s*결합|삼중\s*결합|비공유|전자쌍|전기음성도|유도\s*효과|입체\s*장애|공액|고리화|개환|탈수|탈탄산|에폭시|설폰|다이아조|아실|알킬|아릴|벤질|알릴|바이닐|페닐|메틸|에틸|프로필|뷰틸|사이클로|시클로|선광도|편광|분자|원자|전자|양성자|이온|전하|반응|화합물|촉매|용매|산\b|염기/i;
+const _OCHEM_ANCHOR = /alkane|alkene|alkyne|cyclo|arene|aryl|benzyl|allyl|vinyl|phenyl|methyl|ethyl|propyl|butyl|pentyl|hexyl|heptyl|octyl|methane|ethane|propane|butane|pentane|hexane|heptane|octane|methanol|ethanol|propanol|butanol|isopropyl|tert-butyl|benzene|toluene|phenol|aniline|pyridine|pyrrole|furan|thiophene|indole|naphthalene|anthracene|carbonyl|aldehyde|ketone|carboxyl|ester|amide|amine|imine|enamine|nitrile|alcohol|ether|epoxide|oxirane|thiol|sulfide|disulfide|sulfoxide|sulfone|halide|alkoxide|enol|enolate|acetal|hemiacetal|ketal|lactone|lactam|anhydride|acyl|urea|urethane|isocyanate|quinone|hydroquinone|diazonium|azide|hydrazine|hydrazone|oxime|cyanohydrin|borane|organoborane|enyne|diene|triene|grignard|organolithium|gilman|wittig|diels|alder|aldol|claisen|michael|robinson|stork|friedel|crafts|sandmeyer|gabriel|hofmann|curtius|clemmensen|wolff|kishner|swern|jones|pcc|mcpba|oso4|nabh4|lialh4|dibal|bh3|nbs|lda|dcc|grubbs|suzuki|heck|sonogashira|chiral|achiral|enantio|diastereo|meso|racem|stereoisomer|conformer|conformation|configuration|newman|fischer|haworth|chair|boat|axial|equatorial|staggered|eclipsed|gauche|anti|syn|cis|trans|zaitsev|markovnikov|hammond|huckel|hückel|baeyer|ring-?flip|decalin|allene|cumulene|conjugated|pericyclic|electrocyclic|sigmatropic|cope|carbocation|carbanion|radical|carbene|nucleophil|electrophil|leaving\s*group|sn1|sn2|e1|e2|e1cb|snar|eas|pka|pkb|\bpH\b|acid|base|buffer|henderson|hasselbalch|resonance|inductive|hyperconjugat|steric|hybrid|sp3|sp2|\bsp\b|orbital|sigma|pi\s*bond|double\s*bond|triple\s*bond|single\s*bond|covalent|functional\s*group|major\s+(?:organic\s+)?product|predict\s+the\s+major|curved\s*arrow|R\/S|E\/Z|enone|basicity|acidity|cycloheptane|rank\s+by|π|σ|valence|octet|formal\s*charge|dipole|hydrogen\s*bond|van\s*der\s*waals|london|boiling\s*point|boil\s+higher|\bbp\s+\d|melting\s*point|solubility|unsaturation|ihd|iupac|skeletal|condensed|lewis|tautomer|mutarotation|anomer|epimer|pyranose|furanose|aldose|ketose|monosaccharide|disaccharide|polysaccharide|carbohydrate|sugar|glucose|fructose|sucrose|-ose\b|amino\s*acid|serine|glycine|alanine|valine|leucine|cysteine|proline|peptide|zwitterion|isoelectric|lipid|fatty\s*acid|triglyceride|steroid|terpene|alkaloid|nucleotide|nucleoside|dna|rna|purine|pyrimidine|glycolysis|atp|polymer|monomer|nmr|ppm|hertz|coupling|splitting|proton|multiplet|singlet|doublet|triplet|quartet|ir\s*spec|wavenumber|cm-1|cm⁻¹|mass\s*spec|m\/z|m\+2|uv-?vis|λmax|optical\s*rotation|polarimeter|specific\s*rotation|Δg|Δh|Δs|Δen|keq|exergonic|endergonic|exothermic|endothermic|activation\s*energy|transition\s*state|rate[-\s]*determining|catalyst|enzyme|nad\+|nadh|cofactor|carbon|hydrogen|oxygen|nitrogen|sulfur|halogen|atom|유기|탄소|수소|산소|질소|황|할로젠|할로겐|플루오린|염소|브로민|아이오딘|붕소|규소|결합|오비탈|혼성|공명|형식\s*전하|원자가|옥텟|팔전자|극성|쌍극자|수소\s*결합|끓는점|녹는점|비점|용해도|산성|염기성|짝산|짝염기|친핵|친전자|이탈기|치환|제거|첨가|산화|환원|축합|가수분해|이성질|입체|카이랄|키랄|거울상|부분입체|메소|라세미|의자|고리|방향족|반방향족|비방향족|알케인|알칸|알켄|알카인|알킨|벤젠|알코올|페놀|에터|에테르|에폭사이드|싸이올|티올|알데하이드|알데히드|케톤|카복실|카르복실|에스터|에스테르|아마이드|아미드|아민|이민|엔아민|나이트릴|니트릴|엔올|에놀|아세탈|헤미아세탈|무수물|산염화물|스펙트럼|분광|불포화|명명|작용기|시약|주생성물|생성물|반응물|화살표|강산|강염기|약산|약염기|이\s*변환|두\s*구조|이\s*자료|기질|메커니즘|전이\s*상태|활성화\s*에너지|속도\s*결정|평형|열역학|엔탈피|엔트로피|자유\s*에너지|당류|단당류|이당류|다당류|탄수화물|포도당|아미노산|펩타이드|단백질\s*(?:구조|접힘|3차|2차|1차|결합|변성|구성|아미노산)|지질|지방산|핵산|고분자|중합|효소|토토머|자리옮김|라디칼|배위|투영|쐐기|골격|뼈대|구조식|분자식|시성식|실험식|단일\s*결합|이중\s*결합|삼중\s*결합|비공유|전자쌍|전기음성도|유도\s*효과|입체\s*장애|공액|고리화|개환|탈수|탈탄산|에폭시|설폰|다이아조|아실|알킬|아릴|벤질|알릴|바이닐|페닐|메틸|에틸|프로필|뷰틸|사이클로|시클로|선광도|편광|분자|원자|전자|양성자|이온|전하|반응|화합물|촉매|용매|산\b|염기/i;
 const _CHEM_FORM = /\b(?:C\d*H\d+[A-Za-z0-9]*|CH[234]|OH|NH[23]|COOH|CHO|CN|NO2|SO3H|H2O|HCl|HBr|HI|H2SO4|HNO3|NaOH|KOH|BF3|AlCl3|PBr3|SOCl2)\b/;
 
 function _tokKB(text) {
@@ -2321,6 +2328,159 @@ function _buildKB() {
 
   _KB = { docs, idf, inv, biMap };
   return _KB;
+}
+
+
+const _TUTOR = [
+  {
+    id: 'what_is_ochem',
+    title: '유기화학의 정의',
+    re: /^(?:유기\s*화학|organic\s*chemistry)(?:이|가|은|는)?\s*(?:뭐|무엇|어떤|알려|설명)/i,
+    a: '유기화학(Organic Chemistry)은 탄소(C)를 중심으로 이루어진 화합물의 구조·성질·반응을 다루는 화학 분야입니다. 탄소는 결합을 4개 만들며 긴 사슬과 고리를 자유롭게 형성할 수 있어 의약품·플라스틱·생체분자(단백질·DNA·당) 등 수많은 물질의 뼈대가 됩니다.'
+  },
+  {
+    id: 'carbon_4_bonds',
+    title: '탄소가 결합을 4개 만드는 이유 (HONC 1234)',
+    re: /탄소.*(?:손|결합|팔).*(?:4개|네\s*개)|why.*carbon.*4\s*bonds/i,
+    a: '탄소(C)는 주기율표 14족으로 원자가 전자가 4개입니다. 가장 안정한 옥텟(전자 8개)을 채우려면 전자 4개를 더 공유해야 하므로 중성 분자에서 항상 공유결합을 4개 만듭니다. (암기 팁 HONC 1234: H·할로젠 1개, O 2개, N 3개, C 4개)'
+  },
+  {
+    id: 'curved_arrow',
+    title: '곡선 화살표(Curved Arrow) 그리는 법',
+    re: /(?:화살표|curved\s*arrow).*(?:어디서|어떻게|그리|방향|규칙|뜻)|전자쌍\s*이동.*화살표/i,
+    a: '유기화학 반응 메커니즘의 곡선 화살표는 항상 **전자가 움직이는 방향**(전자 풍부 → 전자 부족)을 나타냅니다. ① 시작점(꼬리): 비공유 전자쌍, 음전하(⁻), 또는 π/σ 결합선 ② 끝점(머리): 전자가 부족한 원자(양전하⁺, δ⁺ 탄소, 산성 H)나 새 결합 자리. (양전하나 원자가 움직이는 방향이 아니라 반드시 전자가 출발합니다!)'
+  },
+  {
+    id: 'hybrid_compare',
+    title: 'sp³ vs sp² vs sp 혼성 오비탈 비교',
+    re: /(?:sp3|sp³).*(?:sp2|sp²)|(?:sp2|sp²).*(?:sp3|sp³)|혼성.*(?:차이|비교|구분|쉽게)/i,
+    a: '탄소의 혼성은 연결된 원자(또는 전자영역) 수로 바로 구분합니다: ① sp³(단일결합 4개): 사면체, 109.5°, 결합이 가장 길고 약함 ② sp²(이중결합 1개 + 단일 2개): 평면 삼각형, 120°, π 결합 1개 포함 ③ sp(삼중결합 1개 + 단일 1개): 직선형, 180°, π 결합 2개 포함, s-성격이 50%로 가장 커서 결합이 가장 짧고 강하며 산성도도 가장 높습니다.'
+  },
+  {
+    id: 'sn1_vs_sn2',
+    title: 'SN1 vs SN2 구분법',
+    re: /(?:SN1.*SN2|SN2.*SN1).*(?:구분|차이|비교|헷갈|정리|알려)|(?:SN1|SN2).*(?:어떻게\s*구분|차이)/i,
+    a: 'SN2와 SN1의 핵심 구분 5가지입니다: ① 단계: SN2는 1단계 동시 공격 / SN1은 2단계(탄소양이온 중간체 경유) ② 기질: SN2는 메틸·1차 > 2차(3차 불가) / SN1은 3차 > 2차(1차·메틸 불가) ③ 친핵체: SN2는 강한 친핵체 필수 / SN1은 약한 친핵체(용매)도 가능 ④ 용매: SN2는 극성 비양성자성(DMSO, DMF, 아세톤) / SN1은 극성 양성자성(물, 알코올) ⑤ 입체화학: SN2는 100% 반전(Walden inversion) / SN1은 라세미화(반전+유지 혼합).'
+  },
+  {
+    id: 'e1_vs_e2',
+    title: 'E1 vs E2 비교 정리',
+    re: /(?:E1.*E2|E2.*E1).*(?:차이|구분|비교|정리|알려)/i,
+    a: 'E2와 E1의 핵심 차이입니다: ① 단계: E2는 1단계 동시 제거(속도 = k[기질][염기]) / E1은 2단계 탄소양이온 경유(속도 = k[기질]) ② 염기: E2는 강한 염기(NaOEt, t-BuOK 등) 필요 / E1은 약한 염기(물·알코올 + 가열) ③ 입체조건: E2는 β-H와 이탈기가 anti-periplanar(180° 반대 평면) 필수 / E1은 입체 제약 없음 ④ 생성물: 작은 강염기(NaOEt)나 E1은 더 치환된 Zaitsev 알켄, 부피 큰 염기(t-BuOK)는 덜 치환된 Hofmann 알켄이 주생성물입니다.'
+  },
+  {
+    id: 'resonance_meaning',
+    title: '공명 구조(Resonance)의 진짜 의미와 중요성',
+    re: /공명.*(?:왔다갔다|왜\s*중요|진짜|의미|실제|뭐야)|resonance.*(?:oscillat|back\s*and\s*forth|meaning|why)/i,
+    a: '공명 구조들은 분자가 실제로 이리저리 왔다갔다(진동)하는 것이 아닙니다! 실제 분자는 모든 공명 구조가 섞인 **단 하나의 고정된 공명 혼성체(resonance hybrid)**이며, 전자가 여러 원자에 퍼져(비편재화) 에너지가 낮아지므로 훨씬 안정해집니다. 기여도 우선순위: ① 모든 원자가 옥텟을 만족하는 구조 ② 형식전하가 적은 구조 ③ 음전하(⁻)가 전기음성도가 큰 원자(O, N)에 있는 구조.'
+  },
+  {
+    id: 'rs_config',
+    title: 'R/S 입체배치 판별법 (CIP 규칙 & H 앞쪽일 때)',
+    re: /(?:R\/S|R과\s*S|R,\s*S|R\s*S).*(?:판별|구분|어떻게|방법|앞으로|쐐기|규칙)|H가\s*앞으로.*(?:어떡|R|S)/i,
+    a: 'R/S 판별 4단계(CIP 규칙): ① 카이랄 탄소에 붙은 4개 원자의 원자번호가 클수록 높은 순위(1→4, 예: I > Br > Cl > S > F > O > N > C > H). 같으면 다음 연결 원자로 비교(이중결합은 두 번 연결된 것으로 간주). ② 가장 낮은 4순위(보통 H)를 뒤쪽(점선, dash)으로 보냅니다. ③ 1 → 2 → 3 방향이 시계 방향이면 **R**, 반시계 방향이면 **S**. ④ 만약 4순위(H)가 **앞쪽(진한 쐐기, wedge)**에 나와 있다면, 그대로 1→2→3 방향을 읽은 뒤 **결과를 반대로 뒤집으면**(R↔S) 바로 정답입니다!'
+  },
+  {
+    id: 'cis_trans_vs_ez',
+    title: 'cis/trans vs E/Z 명명법 차이',
+    re: /(?:cis.*trans.*E\/?Z|E\/?Z.*cis.*trans|cis\s*trans.*달라|E\/Z.*차이)/i,
+    a: 'cis/trans는 이중결합 양쪽 탄소에 **똑같은 기(보통 H)**가 하나씩 있을 때만 쓸 수 있습니다(같은 쪽 cis, 반대쪽 trans). 반면 이중결합 탄소에 붙은 치환기가 3~4종류로 서로 다르면 cis/trans를 쓸 수 없어 **E/Z 명명법**을 씁니다. 각 탄소에서 CIP 우선순위가 높은 1순위 기 둘이 같은 쪽이면 **Z(Zusammen)**, 반대쪽이면 **E(Entgegen)**입니다.'
+  },
+  {
+    id: 'markovnikov_anti',
+    title: '마르코브니코프 vs 반마르코브니코프 법칙',
+    re: /(?:마르코브니코프|Markovnikov).*(?:반마르코브니코프|anti|언제|차이|뭐야)/i,
+    a: '① 마르코브니코프(Markovnikov) 법칙: 알켄에 H–X(HBr, HCl, H₂O/H⁺)가 첨가될 때 H는 수소가 이미 많은(덜 치환된) 탄소에, X(또는 OH)는 **더 많이 치환된 탄소**에 붙습니다(더 안정한 탄소양이온 중간체를 거치기 때문). ② 반마르코브니코프(Anti-Markovnikov)는 딱 두 가지 대표 조건에서 씁니다: **HBr + ROOR(과산화물, 라디칼 메커니즘)**로 Br을 덜 치환된 탄소에 붙일 때, 그리고 **1) BH₃·THF; 2) H₂O₂, NaOH(하이드로붕소화-산화)**로 OH를 덜 치환된 탄소에 붙일 때입니다.'
+  },
+  {
+    id: 'omp_directing',
+    title: '오쏘/파라 vs 메타 지향성 암기법',
+    re: /(?:오쏘|ortho).*(?:메타|meta).*(?:파라|para)|지향성.*(?:외우|암기|정리|규칙|법)/i,
+    a: '벤젠 치환기 지향성 초간단 암기법: ① **오쏘/파라 지향(활성화, 전자 주개)**: 벤젠에 직접 붙은 원자에 **비공유 전자쌍**이 있거나(–OH, –OR, –NH₂, –NHCOR) **알킬기(–R)**일 때. ② **메타 지향(비활성화, 전자 끌개)**: 벤젠에 직접 붙은 원자가 **부분 양전하(δ⁺) 또는 다중결합으로 전기음성도 큰 원자에 연결**된 경우(–NO₂, –CN, –SO₃H, –CHO, –COR, –COOH, –COOR, –CF₃, –NR₃⁺). ③ **유일한 예외(할로젠 –F, –Cl, –Br, –I)**: 유도효과로 반응 속도는 느리게(비활성화) 하지만, 비공유 전자쌍 공명으로 **오쏘/파라 지향**입니다!'
+  },
+  {
+    id: 'grignard_water',
+    title: '그리냐르 시약에 물(양성자성 용매)이 들어가면 안 되는 이유',
+    re: /(?:그리냐르|Grignard).*(?:물|H2O|수분|알코올|OH|망해|안\s*되|파괴|무수)/i,
+    a: '그리냐르 시약(R–MgBr)의 탄소는 음전하 성격이 매우 강한 초강염기(짝산 알케인의 pKa ≈ 50)입니다. 물(pKa 15.7)이나 알코올·카복실산·아민처럼 산성 수소(O–H, N–H)가 조금이라도 들어가면 카보닐기를 공격하기도 전에 순식간에 양성자를 빼앗아 **반응성 없는 알케인(R–H)으로 죽어버리기 때문에** 반드시 무수(anhydrous) 에터나 THF 용매에서 반응시켜야 합니다.'
+  },
+  {
+    id: 'ald_vs_ketone',
+    title: '알데하이드 vs 케톤 반응성 비교',
+    re: /(?:알데하이드|알데히드|aldehyde).*(?:케톤|ketone).*(?:반응성|누가|더|차이)/i,
+    a: '**알데하이드(R–CHO)가 케톤(R₂C=O)보다 친핵성 첨가 반응성이 훨씬 큽니다.** 이유는 두 가지입니다: ① **입체장애**: 알데하이드는 한쪽이 작은 수소(H)라 친핵체가 접근하기 쉽습니다. ② **전자 효과**: 알킬기(R)는 전자를 밀어주는 기(EDG)라서, 알킬기가 2개인 케톤은 카보닐 탄소의 δ⁺(친전자성)가 알데하이드보다 더 약해집니다.'
+  },
+  {
+    id: 'nmr_reading_guide',
+    title: '¹H NMR 스펙트럼 읽는 4단계 순서',
+    re: /NMR.*(?:어디부터|읽는\s*법|보는\s*법|해석|순서|그래프\s*볼\s*때)/i,
+    a: '¹H NMR 그래프는 항상 이 4단계 순서로 읽으세요: ① **신호(피크 묶음) 개수**: 화학적으로 다른 종류의 수소가 몇 가지인지(분자 대칭성 파악). ② **화학적 이동(δ, ppm)**: 주변 작용기 파악(알킬 0.9–1.8, C=O 옆 2.0–2.5, C–O/C–X 옆 3.3–4.5, 알켄 4.5–6.5, 벤젠 6.5–8.0, 알데하이드 9–10, 카복실산 10–12 ppm). ③ **적분비(넓이)**: 각 신호에 해당하는 수소 개수 비율(예: 3H = –CH₃, 2H = –CH₂–). ④ **갈라짐(n+1 규칙)**: 피크가 k개로 갈라졌으면 바로 옆 탄소에 동등한 수소가 (k−1)개 있습니다(예: 3H triplet + 2H quartet = 에틸기 –CH₂CH₃!).'
+  },
+  {
+    id: 'ir_must_know_peaks',
+    title: 'IR 스펙트럼 필수 암기 피크 6가지',
+    re: /IR.*(?:외워야|필수|핵심|대표|주요|피크\s*뭐야|정리)/i,
+    a: 'IR 스펙트럼에서 시험에 가장 많이 나오는 필수 피크 6가지입니다: ① **O–H (알코올)**: 3200–3600 cm⁻¹ 넓고 둥근 피크 (카복실산 O–H는 2500–3300 cm⁻¹ 매우 넓음) ② **N–H (아민/아마이드)**: 3300–3500 cm⁻¹ 중간 세기 (1차 아민은 2개 뾰족, 2차는 1개) ③ **C–H**: sp³ < 3000 (2850–2960), sp² > 3000 (3020–3100), sp ≈ 3300 cm⁻¹ ④ **C≡C / C≡N**: 2100–2260 cm⁻¹ (삼중결합 구역) ⑤ **C=O (카보닐)**: 1680–1750 cm⁻¹ 매우 강하고 날카로운 피크 (가장 먼저 확인!) ⑥ **C=C / 방향족**: 1600–1680 cm⁻¹.'
+  },
+  {
+    id: 'aromaticity_4_rules',
+    title: '방향족성(Hückel) 4가지 조건',
+    re: /방향족.*(?:조건|4가지|네\s*가지|규칙|휘켈|Huckel|Hückel)/i,
+    a: '화합물이 방향족(aromatic)이 되기 위한 휘켈(Hückel) 4대 조건입니다: ① **고리형(Cyclic)**일 것 ② 고리의 모든 원자가 p 오비탈을 가져 **완전 공액(Fully conjugated)**일 것 ③ 고리가 **평면형(Planar)**일 것 ④ 공액 π 전자 수가 **4n + 2개**(2, 6, 10, 14…)일 것. (①~③을 만족하는데 π 전자가 4n개면 매우 불안정한 반방향족(antiaromatic), ①~③ 중 하나라도 깨지면 비방향족(nonaromatic)입니다.)'
+  },
+  {
+    id: 'nucleophile_vs_base',
+    title: '친핵체(Nucleophile) vs 염기(Base) 차이',
+    re: /(?:친핵체.*염기|염기.*친핵체|nucleophile.*base|base.*nucleophile).*(?:차이|달라|구분|비교)/i,
+    a: '친핵체와 염기는 둘 다 전자쌍을 주는 종이지만 **공격 대상과 성질**이 다릅니다: ① **염기(Base)**는 **수소 이온(H⁺)**을 빼앗는 정도(열역학적 평형, pKa로 측정). ② **친핵체(Nucleophile)**는 **탄소(δ⁺)**를 공격하는 속도(속도론적, 입체장애에 매우 민감). 따라서 t-BuO⁻처럼 덩치가 크면 탄소에 못 다가가서 **강한 염기이지만 약한 친핵체**(E2 우세)가 되고, I⁻·RS⁻·CN⁻처럼 편극성이 크고 약염기인 종은 **강한 친핵체이지만 약한 염기**(SN2 우세)가 됩니다.'
+  },
+  {
+    id: 'alcohol_oxidation_pcc_cr',
+    title: '알코올 산화 & PCC vs 크롬산(Jones) 차이',
+    re: /(?:알코올.*산화.*(?:PCC|크롬|Cr|차이)|PCC.*(?:크롬|Jones|KMnO4|CrO3|차이))/i,
+    a: '알코올 산화 결과는 차수와 산화제에 따라 갈립니다: ① **1차 알코올(RCH₂OH)**: 약한 무수 산화제인 **PCC(또는 Swern, DMP)**를 쓰면 **알데하이드(RCHO)**에서 깔끔하게 멈추고, 강한 수계 산화제인 **크롬산(H₂CrO₄, Jones, Na₂Cr₂O₇/H₂SO₄, KMnO₄)**을 쓰면 물 때문에 수화물이 생겨 **카복실산(RCOOH)**까지 끝까지 산화됩니다. ② **2차 알코올**: PCC든 크롬산이든 모두 **케톤**이 됩니다. ③ **3차 알코올**: OH가 붙은 탄소에 수소가 없어 산화되지 않습니다.'
+  },
+  {
+    id: 'enol_vs_enolate',
+    title: '엔올(Enol) vs 엔올레이트(Enolate) 차이',
+    re: /(?:엔올|enol).*(?:엔올레이트|enolate)|(?:엔올레이트|enolate).*(?:엔올|enol)/i,
+    a: '① **엔올(Enol, C=C–OH)**은 중성 분자로, 케톤/알데하이드의 α-수소가 이동해 생긴 토토머입니다(산 촉매 조건에서 형성, 약한 친핵체). ② **엔올레이트(Enolate, C=C–O⁻ ↔ ⁻C–C=O)**는 염기가 α-수소를 떼어내 만든 **음이온**으로, 공명 안정화되어 있으며 α-탄소 쪽이 매우 강한 친핵체로 작용해 알킬화·알돌·클라이젠·Michael 반응을 일으킵니다.'
+  },
+  {
+    id: 'meso_compound',
+    title: '메소(Meso) 화합물의 정의와 비카이랄인 이유',
+    re: /(?:메소|meso).*(?:뭐야|비카이랄|카이랄|왜|조건|설명)/i,
+    a: '메소(meso) 화합물은 **카이랄 중심(입체중심)을 2개 이상 가지고 있으면서도, 분자 내부에 대칭면(σ)이 존재해 거울상과 완전히 겹쳐지는 비카이랄(achiral) 분자**입니다. 한쪽 반(예: R)과 대칭되는 다른 쪽 반(S)이 서로 광회전을 상쇄하므로 광학 활성이 0°입니다. (대표 예: (2R,3S)-tartaric acid, cis-1,2-dimethylcyclohexane)'
+  },
+  {
+    id: 'chair_axial_eq',
+    title: '의자형 Axial vs Equatorial 안정성',
+    re: /(?:의자형|chair).*(?:axial|equatorial|축|적도).*(?:안정|차이|왜)/i,
+    a: '사이클로헥세인 의자형에서는 **적도 방향(equatorial)이 축 방향(axial)보다 훨씬 안정**합니다. 축 방향 치환기는 같은 면에 수직으로 서 있는 3번·5번 탄소의 축 방향 수소들과 가까워져 **1,3-이축 상호작용(1,3-diaxial interaction, 입체장애)**을 일으키기 때문입니다. 치환기가 클수록(특히 t-Bu기) 적도 방향 선호도(A-value)가 압도적으로 커집니다.'
+  },
+  {
+    id: 'reducing_agents_compare',
+    title: 'NaBH₄ vs LiAlH₄ vs DIBAL-H 환원제 비교',
+    re: /(?:NaBH4.*LiAlH4|LiAlH4.*NaBH4|환원제.*(?:차이|비교|정리))/i,
+    a: '대표 환원제 3종 선택성 비교: ① **NaBH₄ (온화함)**: 알데하이드(→1차 알코올), 케톤(→2차 알코올), 산염화물만 환원하며 에스터·카복실산·아마이드는 건드리지 않습니다(물/메탄올 용매 가능). ② **LiAlH₄ (매우 강력함)**: 알데하이드·케톤뿐 아니라 에스터·카복실산(→1차 알코올), 아마이드·나이트릴(→아민)까지 거의 모든 카보닐을 환원합니다(무수 에터/THF 필수). ③ **DIBAL-H (-78 °C, 1당량)**: 에스터나 나이트릴을 알코올까지 가지 않고 **알데하이드**에서 멈춥니다.'
+  }
+];
+
+function tutorSearch(q) {
+  if (_OFFTOPIC_BLOCK.test(q)) return null;
+  for (const item of _TUTOR) {
+    if (item.re.test(q)) {
+      return {
+        answered: true,
+        method: '핵심 튜터',
+        answer: item.a,
+        why: ['유기화학 핵심 개념 정리: ' + item.title],
+        decisive_cause: item.title,
+        ignored_words: []
+      };
+    }
+  }
+  return null;
 }
 
 function kbSearch(q) {
