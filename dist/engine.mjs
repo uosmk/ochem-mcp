@@ -4900,6 +4900,437 @@ function howToGuideSolve(q) {
 
 
 
+
+// ============================================================================
+// PHASE 26: HYBRID RRF (BM25 + CHAR N-GRAM + KG ENTITY) & GLOBAL SYNTHESIS
+// ============================================================================
+
+const _P26_GLOBAL_COMPARISONS = [
+  {
+    id: 'sn1_sn2_e1_e2_matrix',
+    re: /(?:SN1|SN2|E1|E2).*(?:비교|차이|구분|정리|총정리|표|언제|어떻게\s*구분)|(?:치환|제거).*(?:총정리|비교|구분)/i,
+    title: 'SN1 · SN2 · E1 · E2 반응 4자 비교 총정리',
+    a: '**SN1 · SN2 · E1 · E2 핵심 결정 기준 (기질 → 시약 → 용매 순서로 판단):**\n'
+      + '• **SN2 (1단계, 이면공격):** 메틸·1°(·2°) 기질 + 강한 친핵체/약한 염기(I⁻, Br⁻, CN⁻, RS⁻, N₃⁻) + 극성 비양성자성 용매(DMSO, DMF, 아세톤) → 입체 반전(Walden inversion), 속도 $v=k[RX][Nu]$.\n'
+      + '• **E2 (1단계, 반평면 제거):** 2°·3° 기질(1°은 t-BuOK 같은 부피 큰 강염기) + 강염기(NaOEt, NaOH, t-BuOK, LDA) → 작은 염기는 Zaitsev(다치환 알켄), 부피 큰 염기는 Hofmann(소치환 알켄), 가열 시 우세.\n'
+      + '• **SN1 (2단계, 탄소양이온 경유):** 3°·알릴·벤질 기질 + 약한 친핵체/약한 염기(H₂O, ROH) + 극성 양성자성 용매 → 라세미화(약간의 반전 우세), 자리옮김 가능, 속도 $v=k[RX]$.\n'
+      + '• **E1 (2단계, 탄소양이온 경유):** 3° 기질 + 약한 염기(H₂O, ROH) + **가열(Δ)** → Zaitsev 알켄 주생성물 (SN1과 경쟁하며 온도가 높을수록 E1 우세).'
+  },
+  {
+    id: 'resonance_vs_tautomer',
+    re: /(?:공명|resonance).*(?:호변|tautomer|이성질체).*(?:차이|비교|구분|달라)|(?:호변|tautomer).*(?:공명|resonance).*(?:차이|비교|구분|달라)/i,
+    title: '공명 구조 vs 호변이성질체(Tautomer) 핵심 차이',
+    a: '**핵심 결론:** 공명은 **전자만** 이동한 단일 분자의 표현이고, 호변이성질체는 **원자(주로 H)와 σ 결합이 실제로 이동**해 서로 다른 두 분자가 평형을 이루는 것입니다.\n'
+      + '• **공명 (Resonance):** 원자핵 위치·σ 결합은 100% 고정, π 전자·비공유전자쌍만 비편재화. 실제로는 오가는 평형이 아니라 단 하나의 **공명 혼성체**로 존재 (양방향 화살표 ↔).\n'
+      + '• **호변이성질체 (Tautomerism):** 수소 원자(H⁺)와 이중결합 위치가 실제로 바뀌는 **구조 이성질체 간의 화학 평형** (평형 화살표 ⇌). 예: 케토(keto) ⇌ 엔올(enol) 형태.'
+  },
+  {
+    id: 'nuc_vs_base',
+    re: /(?:친핵성|친핵체|nucleophil).*(?:염기성|염기|basicit).*(?:차이|비교|구분|달라|관계)|(?:염기성|염기).*(?:친핵성|친핵체).*(?:차이|비교|구분|달라)/i,
+    title: '친핵성(Nucleophilicity) vs 염기성(Basicity)',
+    a: '**핵심 결론:** **염기성**은 양성자(H⁺)에 대한 **열역학적 친화도(pKa)**이고, **친핵성**은 친전자성 탄소(C)를 공격하는 **속도론적 반응 속도**입니다.\n'
+      + '• **입체장애 효과:** t-BuO⁻는 매우 강한 염기지만 부피가 커서 탄소를 공격하기 어려워 **약한 친핵체**(E2 우세). 반면 EtO⁻·CN⁻는 좋은 친핵체.\n'
+      + '• **용매 효과 (할로젠 음이온):** 극성 **양성자성(protic)** 용매(H₂O, MeOH)에서는 작은 F⁻가 수소결합 껍질에 갇혀 친핵성이 **I⁻ > Br⁻ > Cl⁻ > F⁻** 순(염기성과 반대!). 극성 **비양성자성(aprotic)** 용매(DMSO, DMF)에서는 용매화가 약해져 **F⁻ > Cl⁻ > Br⁻ > I⁻** (염기성과 동일).'
+  },
+  {
+    id: 'enantiomer_diastereomer_meso',
+    re: /(?:거울상|enantiomer).*(?:부분입체|diastereomer|메소|meso).*(?:차이|비교|구분|달라)|(?:부분입체|diastereomer).*(?:거울상|enantiomer).*(?:차이|비교|구분|달라)/i,
+    title: '거울상이성질체 · 부분입체이성질체 · 메소 화합물 비교',
+    a: '**입체이성질체 3대 관계 핵심 구분:**\n'
+      + '• **거울상이성질체 (Enantiomers):** 서로 거울상이나 겹치지 않음(모든 입체중심 R↔S 완전 반전). 끓는점·녹는점·용해도 등 물리적 성질 동일, 광학 회전 부호만 반대(+/−).\n'
+      + '• **부분입체이성질체 (Diastereomers):** 거울상 관계가 아닌 입체이성질체(일부 입체중심만 반전, 또는 cis/trans, E/Z). **물리적 성질(끓는점·용해도)이 달라** 재결정·크로마토그래피로 분리 가능.\n'
+      + '• **메소 화합물 (Meso):** 카이랄 중심을 2개 이상 갖지만 분자 내부에 **대칭면(σ)**이 있어 거울상과 완전히 겹침 → **비카이랄(광학 비활성, 0°)**.'
+  },
+  {
+    id: 'carbonyl_reactivity_global',
+    re: /(?:카보닐|카르보닐|카복실산\s*유도체|아실).*(?:반응성|총정리|순서|비교|차이)|(?:산염화물|무수물|에스터|아마이드).*(?:순서|비교|총정리)/i,
+    title: '카보닐 및 카복실산 유도체 반응성 순서 총정리',
+    a: '**친핵성 공격 반응성 순서 (높음 → 낮음):**\n'
+      + '**산염화물(RCOCl) > 산 무수물(RCOOCOR) > 알데하이드(RCHO) > 케톤(R₂CO) > 에스터(RCOOR\') ≈ 카복실산(RCOOH) > 아마이드(RCONR₂)**\n'
+      + '• **이탈기 능력 (카복실산 유도체):** 짝산 pKa가 낮을수록 좋은 이탈기 (Cl⁻ pKa −7 ≫ RCOO⁻ 4.8 ≫ RO⁻ 16 ≫ R₂N⁻ 38).\n'
+      + '• **공명 안정화:** 아마이드의 N 비공유전자쌍은 C=O로 강하게 공명 전자 제공 → 카보닐 탄소의 친전자성이 크게 감소해 가장 느림.\n'
+      + '• **알데하이드 > 케톤:** 알데하이드는 알킬 전자제공기(유도효과)가 적고 입체장애도 작아 케톤보다 반응성이 높음.'
+  },
+  {
+    id: 'inductive_vs_resonance',
+    re: /(?:유도\s*효과|inductive).*(?:공명\s*효과|resonance|메조메릭).*(?:차이|비교|구분|달라)|(?:공명\s*효과|메조메릭).*(?:유도\s*효과).*(?:차이|비교|구분)/i,
+    title: '유도효과(I) vs 공명효과(R/M) 비교 및 할로젠 패러독스',
+    a: '**유도효과 vs 공명효과 핵심 구분:**\n'
+      + '• **유도효과 (Inductive, σ 결합):** 전기음성도 차이로 σ 결합을 따라 전자를 끌거나(−I: −F, −NO₂, −CF₃) 미는(+I: 알킬기) 효과. 거리가 멀어지면 3~4결합 이내에 급격히 감쇠.\n'
+      + '• **공명효과 (Resonance/Mesomeric, π 결합):** 공액 π 계 전체를 통해 비공유전자쌍을 주거나(+R: −OH, −OR, −NH₂) 끌어당기는(−R: −NO₂, −CN, −C=O) 효과. 거리 감쇠가 거의 없음.\n'
+      + '• **시험 핵심 (할로젠 −F, −Cl, −Br, −I):** 전기음성도가 커서 **유도효과(−I)가 우세 → 고리 비활성화(반응 속도 느림)**이지만, 치환 위치 결정 시 중간체 카보양이온을 비공유전자쌍 **공명(+R)으로 안정화 → o,p-지향성**!'
+  },
+  {
+    id: 'aromatic_anti_non',
+    re: /(?:방향족|aromatic).*(?:반방향족|비방향족|antiaromatic|nonaromatic).*(?:차이|비교|구분|달라|정리)/i,
+    title: '방향족 · 반방향족 · 비방향족 3자 구분',
+    a: '**휘켈(Hückel) 규칙 기반 3자 판별:**\n'
+      + '• **방향족 (Aromatic — 매우 안정):** ① 고리형 + ② 완전 공액(모든 고리 원자 p 오비탈) + ③ 평면 + ④ **4n+2 (2, 6, 10, 14) π 전자** (예: 벤젠, 피리딘, 피롤, 퓨란, 사이클로펜타다이엔일 음이온).\n'
+      + '• **반방향족 (Antiaromatic — 매우 불안정):** ①~③ 조건을 모두 만족하면서 **4n (4, 8, 12) π 전자** (예: 사이클로부타다이엔 4π).\n'
+      + '• **비방향족 (Nonaromatic — 일반 알켄 수준):** 고리가 아니거나, sp³ 탄소로 공액이 끊겼거나, 반방향족을 피하기 위해 평면을 포기해 휘어진 경우 (예: 사이클로옥타테트라엔 COT는 욕조형으로 휘어져 비방향족).'
+  },
+  {
+    id: 'thermo_vs_kinetic',
+    re: /(?:열역학|thermodynamic).*(?:속도론|kinetic).*(?:차이|비교|구분|지배|달라)|(?:속도론|kinetic).*(?:열역학|thermodynamic).*(?:차이|비교|구분|지배)/i,
+    title: '속도론적 지배(Kinetic) vs 열역학적 지배(Thermodynamic)',
+    a: '**핵심 결론:** **속도론적 생성물**은 활성화 에너지($E_a$)가 가장 낮아 **가장 빨리** 생기는 생성물이고, **열역학적 생성물**은 자유에너지($G$)가 가장 낮아 **가장 안정한** 생성물입니다.\n'
+      + '• **속도론적 지배 조건:** 낮은 온도(예: −78°C), 짧은 시간, 비가역 조건 (예: 공액 다이엔 HBr 1,2-첨가 / 비대칭 케톤 + **LDA, THF, −78°C** → 덜 치환된 속도론적 엔올레이트).\n'
+      + '• **열역학적 지배 조건:** 높은 온도(예: 40°C~가열), 충분한 시간, 가역 평형 조건 (예: 1,4-첨가 다치환 알켄 / **NaOEt, EtOH, 실온** → 더 치환된 안정한 열역학적 엔올레이트).'
+  },
+  {
+    id: 'markov_vs_anti',
+    re: /(?:마르?코[브프니]?니?코프|markovnikov).*(?:반|안티|anti).*(?:차이|비교|구분|정리|시약)/i,
+    title: '마르코프니코프 vs 반-마르코프니코프 첨가 비교',
+    a: '**알켄 첨가 위치선택성 핵심 비교:**\n'
+      + '• **마르코프니코프(Markovnikov) 첨가:** H가 H가 더 많은 탄소에, X/OH가 **더 치환된 탄소**에 결합 (더 안정한 3°/2° **탄소양이온 중간체** 경유). 대표 시약: HX, H₃O⁺, 옥시수은화-환원(Hg(OAc)₂/NaBH₄, 자리옮김 없음).\n'
+      + '• **반-마르코프니코프(Anti-Markovnikov) 첨가:** X/OH가 **덜 치환된 탄소**에 결합. 대표 시약 2가지: ① **HBr + ROOR(과산화물)** (Br· 라디칼이 덜 치환된 탄소에 먼저 붙어 더 안정한 탄소 라디칼 형성), ② **수소붕소화-산화(1. BH₃·THF, 2. H₂O₂/NaOH)** (입체장애 적은 쪽에 B가 syn 첨가).'
+  },
+  {
+    id: 'zaitsev_vs_hofmann',
+    re: /(?:자이체프|자이트세프|zaitsev|saytzeff).*(?:호프만|hofmann).*(?:차이|비교|구분|달라|조건)/i,
+    title: 'Zaitsev 제거 vs Hofmann 제거 비교',
+    a: '**E2 제거 반응의 위치선택성 결정 규칙:**\n'
+      + '• **Zaitsev 규칙 (다치환 알켄 우세):** 치환기가 많아 **열역학적으로 가장 안정한 내부 알켄**이 주생성물. 조건: 크기가 작은 강염기(NaOEt, NaOMe, NaOH) + 좋은 이탈기(Br⁻, I⁻, OTs⁻).\n'
+      + '• **Hofmann 규칙 (소치환 말단 알켄 우세):** 입체장애가 적어 접근하기 쉬운 말단 β-H를 떼어내 **덜 치환된 알켄**이 주생성물. 조건: ① **부피가 큰 염기**(t-BuOK, LDA, DBU) 사용 시, 또는 ② 이탈기가 매우 크거나 나쁠 때(−NR₃⁺, −F).'
+  },
+  {
+    id: 'sigma_vs_pi',
+    re: /(?:시그마|σ|sigma).*(?:파이|π|pi).*(?:차이|비교|구분|달라|강)/i,
+    title: '시그마(σ) 결합 vs 파이(π) 결합 비교',
+    a: '**시그마(σ) 결합 vs 파이(π) 결합 핵심 차이:**\n'
+      + '• **겹침 방식:** σ 결합은 두 원자핵 축을 따라 **정면 겹침(head-on)**, π 결합은 평행한 p 오비탈의 **측면 겹침(side-by-side)**.\n'
+      + '• **결합 세기 & 반응성:** σ 결합이 겹침 면적이 커서 **더 강하고 안정**하며, π 결합은 상대적으로 약하고 전자밀도가 핵 축 위아래로 노출되어 있어 친전자체 공격을 잘 받음(알켄·알카인 첨가반응의 출발점).\n'
+      + '• **자유 회전:** 단일 σ 결합은 축 회전이 자유롭지만, π 결합은 회전 시 p 오비탈 겹침이 깨지므로 **회전 불가** → cis/trans(E/Z) 기하이성질체 발생.'
+  },
+  {
+    id: 'protic_vs_aprotic',
+    re: /(?:양성자성|protic).*(?:비양성자성|aprotic).*(?:차이|비교|구분|용매|달라)/i,
+    title: '극성 양성자성(Protic) vs 극성 비양성자성(Aprotic) 용매',
+    a: '**용매 분류 및 SN1/SN2 영향 핵심 정리:**\n'
+      + '• **극성 양성자성 (Polar Protic):** O–H 또는 N–H 결합이 있어 **수소결합 주개** 가능 (예: H₂O, MeOH, EtOH, AcOH). 양이온과 음이온(이탈기)을 모두 안정화해 **SN1/E1을 촉진**하지만, 작은 음이온 친핵체를 둘러싸 SN2를 방해.\n'
+      + '• **극성 비양성자성 (Polar Aprotic):** 쌍극자는 크지만 O–H/N–H가 없음 (예: **DMSO, DMF, 아세톤, CH₃CN, HMPA**). 양이온만 용매화하고 음이온 친핵체를 “벌거벗은(naked)” 고반응성 상태로 남겨 **SN2 속도를 수천 배 가속**.'
+  },
+  {
+    id: 'lewis_vs_bronsted',
+    re: /(?:루이스|lewis).*(?:브뢴스테드|브렌스테드|bronsted|아레니우스).*(?:차이|비교|구분|달라)/i,
+    title: '루이스 산·염기 vs 브뢴스테드-로리 산·염기 비교',
+    a: '**산·염기 정의 범위 비교 (루이스 ⊃ 브뢴스테드-로리 ⊃ 아레니우스):**\n'
+      + '• **브뢴스테드-로리 (H⁺ 기준):** 산 = 양성자(H⁺) 주개, 염기 = 양성자(H⁺) 받개 (예: HCl, AcOH, NH₃). 반드시 이동할 H가 필요.\n'
+      + '• **루이스 (전자쌍 기준):** 산 = **전자쌍 받개**(친전자체; 빈 오비탈 보유 — 예: BF₃, AlCl₃, FeBr₃, H⁺), 염기 = **전자쌍 주개**(친핵체; 비공유전자쌍 보유 — 예: NH₃, R₂O, Cl⁻). H⁺가 없는 프리델-크래프츠 촉매 반응까지 모두 설명.'
+  },
+  {
+    id: 'alcohol_phenol_carboxylic_acidity',
+    re: /(?:알코올|alcohol).*(?:페놀|phenol).*(?:카복실산|카르복실산|carboxylic)?.*(?:산성|pKa|비교|순서|왜)|(?:페놀|phenol).*(?:알코올|alcohol).*(?:산성|pKa|비교|왜)/i,
+    title: '알코올 · 페놀 · 카복실산 산성도(pKa) 비교',
+    a: '**산성도 순서: 카복실산 (pKa ≈ 4.8) ≫ 페놀 (pKa ≈ 10) ≫ 알코올 (pKa ≈ 16)**\n'
+      + '• **카복실산(RCOOH):** 짝염기(RCOO⁻)의 음전하가 **전기음성도가 큰 두 산소(O) 원자에 동등하게 공명 비편재화**되어 가장 안정 → 가장 강한 산.\n'
+      + '• **페놀(ArOH):** 짝염기(ArO⁻)의 음전하가 벤젠 고리(o, p 탄소)로 공명 비편재화되어 알코올보다 약 $10^6$배 강한 산 (단, 음전하가 산소가 아닌 탄소에 분산되므로 카복실산보다는 약함).\n'
+      + '• **알코올(ROH):** 짝염기(RO⁻)가 공명 안정화 없이 산소 한 곳에 음전하가 국한되어 가장 약한 산.'
+  }
+];
+
+function _p26GlobalComparisonSolve(q) {
+  for (const item of _P26_GLOBAL_COMPARISONS) {
+    if (item.re.test(q)) {
+      return {
+        answered: true,
+        method: '통합 비교·개념 종합 (Global Synthesis)',
+        answer: item.a,
+        why: [`핵심 개념 통합 비교 그래프(${item.title})에서 구조화해 정리했습니다.`],
+        decisive_cause: item.title,
+        ignored_words: []
+      };
+    }
+  }
+  return null;
+}
+
+function _p26MetaPedagogicalSolve(rawQ, prevState) {
+  const q = String(rawQ || '').trim();
+  if (q.length > 28) return null;
+  const full = prevState.lastAnswerFull || prevState.lastAnswerHead || '';
+  const ent = prevState.primaryEntity || '';
+
+  // 1) "핵심만 요약해줘", "한 줄 요약", "짧게 요약"
+  if (/^(?:핵심만?|한\s*줄|짧게|간단히|쉽게)\s*(?:요약|정리|설명)(?:해\s*줘|해줘|좀)?[?？!.]*$/.test(q) && full) {
+    const firstSentence = full.split(/\n/)[0].replace(/\*\*/g, '').trim();
+    const bullets = full.split(/\n/).filter(l => /^[•\-\d]/.test(l.trim())).slice(0, 2);
+    const out = `**핵심 1줄 요약:** ${firstSentence}` + (bullets.length ? '\n' + bullets.join('\n') : '');
+    return {
+      answered: true,
+      method: '대화 맥락 요약 (Meta-Pedagogical)',
+      answer: out,
+      why: [`직전 답변('${prevState.lastQuestion}')의 핵심 결론과 주요 포인트만 압축했습니다.`],
+      decisive_cause: '요약',
+      ignored_words: []
+    };
+  }
+
+  // 2) "시험 포인트는?", "시험에 뭐가 나와?", "주의할 점은?"
+  if (/^(?:시험\s*포인트|시험에\s*뭐|출제\s*포인트|주의할\s*점|실수\s*포인트|함정)(?:은|는|이|가)?\s*(?:뭐야|알려줘)?[?？!.]*$/.test(q)) {
+    const intent = prevState.activeIntent || '';
+    const tips = {
+      octet_hypervalency: '**시험 핵심 포인트 (옥텟·초원자가):** ① 2주기(C, N, O, F)는 **절대 8전자 초과 불가**(N의 5결합은 오답!), ② 3주기 이상(S, P, Cl, Xe)의 확장 옥텟은 d 오비탈보다 **3중심-4전자(3c-4e) 결합 + 이온성 공명**이 현대 표준 설명, ③ 붕소(B)·베릴륨(Be)은 6/4전자 불완전 옥텟으로 강한 루이스 산.',
+      sn_e_mech: '**시험 핵심 포인트 (치환·제거):** ① 2° 기질에서 강한 염기(NaOEt) + 가열이면 E2 우세, ② 부피 큰 염기(t-BuOK)는 1°에서도 E2 Hofmann 주생성물, ③ 극성 비양성자성 용매(DMSO/DMF)는 SN2 가속 및 할로젠 친핵성 순서(F⁻ > I⁻) 역전!',
+      acid_base: '**시험 핵심 포인트 (산·염기):** ARIO 우선순위(**A**tom → **R**esonance → **I**nductive → **O**rbital)로 짝염기 안정성을 비교하되, 페놀(pKa 10) vs 카복실산(pKa 4.8) 차이와 sp > sp² > sp³ 궤도 효과(말단 알카인 pKa 25)가 단골 출제됩니다.',
+      spectroscopy: '**시험 핵심 포인트 (분광학):** ① IR에서 O–H(넓음 3300) vs 카복실산 O–H(매우 넓음 2500–3300) + C=O(1710 vs 공액 1680 vs 에스터 1735), ② ¹H NMR은 적분비·화학적 이동·n+1 갈라짐으로 조각을 조립하고 불포화도(IHD)로 고리/이중결합 수를 먼저 확인하세요.',
+      stereochem: '**시험 핵심 포인트 (입체화학):** ① CIP 우선순위는 원자량(질량)이 아니라 **원자번호(Z)** 기준, ② 4번 치환기가 쐐기(앞쪽)에 있으면 시계/반시계 판정을 반대로 뒤집기, ③ 카이랄 중심이 2개라도 내부 대칭면이 있으면 메소(비카이랄)!'
+    };
+    const tip = tips[intent] || (ent ? `**${ent} 관련 시험 체크포인트:** 구조·작용기 판별, 공명/유도 효과에 따른 전자밀도 변화, 그리고 입체·위치선택성 예외 조건을 함께 확인하세요.` : null);
+    if (tip) {
+      return {
+        answered: true,
+        method: '시험 포인트 가이드 (Meta-Pedagogical)',
+        answer: tip,
+        why: [`현재 대화 주제(${intent || ent || prevState.lastQuestion})의 빈출 시험 함정을 정리했습니다.`],
+        decisive_cause: '시험 포인트',
+        ignored_words: []
+      };
+    }
+  }
+  return null;
+}
+
+// --- Phase 26 Hybrid RRF (BM25 + Char N-gram + KG Entity) Indexer & Ranker ---
+let _P26_RRF_INDEX = null;
+
+const _P26_SYNONYMS = {
+  '팔전자': '옥텟', '초원자가': '확장옥텟', '비편재화': '공명', '입체장애': '입체방해',
+  '뉴클레오파일': '친핵체', '리빙그룹': '이탈기', '아로마틱': '방향족', '비점': '끓는점',
+  '혼성오비탈': '혼성화', '산화상태': '산화수', '카르복실산': '카복실산', '카르보닐': '카보닐',
+  '알칸': '알케인', '알켄': '알켄', '알킨': '알카인', '벤젠고리': '방향족',
+  '불소': '플루오린', '브롬': '브로민', '요오드': '아이오딘', '크세논': '제논'
+};
+
+const _P26_STOP = new Set([
+  '만들기','만들','번호','빨리','추천','방법','생기는','좋은','나쁜','높은','낮은','쉬운','어려운',
+  '알려줘','설명해줘','뭐야','무엇','어때','어떻게','가장','제일','차이','비교','구분','이유','원인',
+  '정의','개념','종류','예시','특징','성질','위치','시간','가격','주가','날씨','레시피','맛집','노래',
+  '웹사이트','로또','감기','낫는','싸게','사는','투자','식단','줄거리','우승국','신작','수명','산책'
+]);
+
+function _p26Tokenize(txt) {
+  const s = String(txt || '').toLowerCase().replace(/[^a-z0-9가-힣+\-]/g, ' ');
+  const raw = s.split(/\s+/).filter(Boolean);
+  const out = [];
+  for (let w of raw) {
+    w = w.replace(/(에서는|에서|에게|으로|로|은|는|이|가|을|를|의|에|와|과|도|만|랑|이란|란|인가요|인가|예요|이에요|이야|야|해요|하는|되는|되는지|인지|할까|일까)$/,'');
+    if (w.length < 2 || _P26_STOP.has(w)) continue;
+    out.push(w);
+    if (_P26_SYNONYMS[w]) out.push(_P26_SYNONYMS[w]);
+  }
+  return out;
+}
+
+function _p26CharNgrams(txt) {
+  const s = String(txt || '').toLowerCase().replace(/[^a-z0-9가-힣]/g, '');
+  const map = new Map();
+  for (const n of [2, 3]) {
+    for (let i = 0; i <= s.length - n; i++) {
+      const g = s.slice(i, i + n);
+      map.set(g, (map.get(g) || 0) + 1);
+    }
+  }
+  let norm = 0;
+  for (const v of map.values()) norm += v * v;
+  return { map, norm: Math.sqrt(norm) || 1 };
+}
+
+function _p26BuildRRFIndex() {
+  if (_P26_RRF_INDEX) return _P26_RRF_INDEX;
+  const docs = [];
+  const addDoc = (id, title, aliases, body, kind, entities) => {
+    if (!body || body.length < 25) return;
+    const textForIdx = [title, ...(aliases || []), body.slice(0, 260)].join(' ');
+    const toks = _p26Tokenize(textForIdx);
+    const tf = new Map();
+    for (const t of toks) tf.set(t, (tf.get(t) || 0) + 1);
+    const titleToks = new Set(_p26Tokenize([title, ...(aliases || [])].join(' ')));
+    docs.push({
+      id, title, body, kind,
+      entities: new Set((entities || []).map(x => String(x).toLowerCase())),
+      tf, len: toks.length || 1, titleToks,
+      ng: _p26CharNgrams([title, ...(aliases || []), body.slice(0, 140)].join(' '))
+    });
+  };
+
+  // 1) Ontology nodes (Tier-1 + P21 + P22)
+  const allOnto = []
+    .concat(typeof _ONTO_NODES !== 'undefined' ? _ONTO_NODES : [])
+    .concat(typeof _ONTO_NODES_P21 !== 'undefined' ? _ONTO_NODES_P21 : [])
+    .concat(typeof _ONTO_NODES_P22 !== 'undefined' ? _ONTO_NODES_P22 : []);
+  for (const n of allOnto) {
+    if (!n || !n.ko) continue;
+    const parts = [];
+    if (n.formula) parts.push(`구조/식: ${n.formula}`);
+    if (n.hyb) parts.push(`혼성화: ${n.hyb}`);
+    if (n.pka != null) parts.push(`pKa ≈ ${n.pka}`);
+    if (n.ir) parts.push(`IR: ${n.ir}`);
+    if (n.nmr) parts.push(`NMR: ${n.nmr}`);
+    if (n.polarity) parts.push(`극성/인력: ${n.polarity}`);
+    if (n.react || n.rxn) parts.push(`대표 반응: ${n.react || n.rxn}`);
+    if (n.desc || n.def || n.summary) parts.push(n.desc || n.def || n.summary);
+    if (!parts.length) continue;
+    const body = `**${n.ko}${n.en ? ' (' + n.en + ')' : ''}**\n• ` + parts.join('\n• ');
+    addDoc('onto_' + (n.id || n.ko), `${n.ko} ${n.en || ''}`, n.alias || [], body, '온톨로지 RRF', [n.ko, n.en, ...(n.alias || [])]);
+  }
+
+  // 2) Core Concepts + Causal Graphs + How-To Guides + Tutor
+  const groups = [
+    [typeof _ONTO_CORE_CONCEPTS !== 'undefined' ? _ONTO_CORE_CONCEPTS : [], '핵심개념 RRF'],
+    [typeof _CAUSAL_GRAPH !== 'undefined' ? _CAUSAL_GRAPH : [], '인과추론 RRF'],
+    [typeof _CAUSAL_GRAPH_P21 !== 'undefined' ? _CAUSAL_GRAPH_P21 : [], '인과추론 RRF'],
+    [typeof _CAUSAL_GRAPH_P22 !== 'undefined' ? _CAUSAL_GRAPH_P22 : [], '인과추론 RRF'],
+    [typeof _HOWTO_GUIDES !== 'undefined' ? _HOWTO_GUIDES : [], '단계별 가이드 RRF'],
+    [typeof _TUTOR !== 'undefined' ? _TUTOR : [], '유기화학 튜터 RRF'],
+    [typeof _GENCHEM_TUTOR !== 'undefined' ? _GENCHEM_TUTOR : [], '일반화학 튜터 RRF']
+  ];
+  let idx = 0;
+  for (const [arr, kind] of groups) {
+    for (const item of arr) {
+      if (!item) continue;
+      const body = item.a || item.answer || item.guide || '';
+      const title = item.title || item.id || ('concept_' + (++idx));
+      addDoc('doc_' + (++idx), title, item.keywords || [], body, kind, [title]);
+    }
+  }
+
+  // Compute IDF & avgdl for BM25
+  const df = new Map();
+  let totalLen = 0;
+  for (const d of docs) {
+    totalLen += d.len;
+    for (const t of d.tf.keys()) df.set(t, (df.get(t) || 0) + 1);
+  }
+  const N = docs.length || 1;
+  const avgdl = totalLen / N;
+  const idf = new Map();
+  for (const [t, c] of df.entries()) {
+    idf.set(t, Math.log(1 + (N - c + 0.5) / (c + 0.5)));
+  }
+
+  _P26_RRF_INDEX = { docs, idf, avgdl };
+  return _P26_RRF_INDEX;
+}
+
+function _p26HybridRRFSolve(q, dstCtx) {
+  if (!q || q.length < 2) return null;
+  if (typeof _OFFTOPIC_BLOCK !== 'undefined' && _OFFTOPIC_BLOCK.test(q)) return null;
+
+  const index = _p26BuildRRFIndex();
+  const qToks = _p26Tokenize(q);
+  if (!qToks.length) return null;
+  const qNg = _p26CharNgrams(q);
+  const excluded = new Set((dstCtx && dstCtx.excluded ? dstCtx.excluded : []).map(x => String(x).toLowerCase()));
+  const qEnts = _p25ExtractEntities(q);
+  const reqElSyms = qEnts.els.map(e => e.sym.toLowerCase()).concat(qEnts.els.map(e => e.ko.toLowerCase()));
+
+  const k1 = 1.5, b = 0.75;
+  const bm25Scores = [];
+  const ngScores = [];
+  const kgScores = [];
+
+  for (let i = 0; i < index.docs.length; i++) {
+    const d = index.docs[i];
+    // Hard exclusion filter
+    let blocked = false;
+    for (const ex of excluded) {
+      if (ex.length >= 2 && d.title.toLowerCase().includes(ex) && !q.toLowerCase().includes(ex)) {
+        blocked = true; break;
+      }
+    }
+    if (blocked) continue;
+
+    // Ranker 1: BM25
+    let bm25 = 0;
+    let tokMatches = 0;
+    for (const t of qToks) {
+      const f = d.tf.get(t) || 0;
+      if (f > 0) {
+        tokMatches++;
+        const idfVal = index.idf.get(t) || 1.0;
+        bm25 += idfVal * (f * (k1 + 1)) / (f + k1 * (1 - b + b * (d.len / index.avgdl)));
+      }
+    }
+
+    // Ranker 2: Character N-gram Cosine Similarity
+    let dot = 0;
+    for (const [g, v] of qNg.map.entries()) {
+      const dv = d.ng.map.get(g);
+      if (dv) dot += v * dv;
+    }
+    const ngCos = dot / (qNg.norm * d.ng.norm);
+
+    // Ranker 3: KG Title/Entity Alignment
+    let kg = 0;
+    for (const t of qToks) {
+      if (d.titleToks.has(t)) kg += 2.0;
+    }
+    if (reqElSyms.length) {
+      const hasReq = reqElSyms.some(s => d.title.toLowerCase().includes(s) || d.body.toLowerCase().includes(s));
+      if (hasReq) kg += 3.0;
+      else kg -= 2.0;
+    }
+
+    if (bm25 > 0 || ngCos > 0.14 || kg > 0) {
+      bm25Scores.push([i, bm25, tokMatches]);
+      ngScores.push([i, ngCos]);
+      kgScores.push([i, kg]);
+    }
+  }
+
+  if (!bm25Scores.length) return null;
+
+  bm25Scores.sort((a, c) => c[1] - a[1]);
+  ngScores.sort((a, c) => c[1] - a[1]);
+  kgScores.sort((a, c) => c[1] - a[1]);
+
+  const RRF_K = 60;
+  const rrfMap = new Map();
+  const metaMap = new Map();
+
+  bm25Scores.slice(0, 25).forEach(([id, sc, tm], rank) => {
+    if (sc > 0) {
+      rrfMap.set(id, (rrfMap.get(id) || 0) + 1.2 / (RRF_K + rank + 1));
+      metaMap.set(id, { bm25: sc, tm, ng: 0, kg: 0 });
+    }
+  });
+  ngScores.slice(0, 25).forEach(([id, sc], rank) => {
+    if (sc > 0.14) {
+      rrfMap.set(id, (rrfMap.get(id) || 0) + 1.0 / (RRF_K + rank + 1));
+      const m = metaMap.get(id) || { bm25: 0, tm: 0, ng: 0, kg: 0 };
+      m.ng = sc; metaMap.set(id, m);
+    }
+  });
+  kgScores.slice(0, 25).forEach(([id, sc], rank) => {
+    if (sc > 0) {
+      rrfMap.set(id, (rrfMap.get(id) || 0) + 1.1 / (RRF_K + rank + 1));
+      const m = metaMap.get(id) || { bm25: 0, tm: 0, ng: 0, kg: 0 };
+      m.kg = sc; metaMap.set(id, m);
+    }
+  });
+
+  const ranked = [...rrfMap.entries()].sort((a, c) => c[1] - a[1]);
+  if (!ranked.length) return null;
+
+  const [bestId, bestRrf] = ranked[0];
+  const bestMeta = metaMap.get(bestId) || { bm25: 0, tm: 0, ng: 0, kg: 0 };
+  const bestDoc = index.docs[bestId];
+
+  // Strict Anti-Hallucination Calibration: require genuine chemistry overlap (not random noise)
+  const strongMatch = bestMeta.tm >= 1 && ((bestMeta.bm25 >= 4.2) || (bestMeta.ng >= 0.28 && bestMeta.bm25 >= 2.2) || (bestMeta.kg >= 2.0 && bestMeta.ng >= 0.22));
+  if (!strongMatch || bestRrf < 0.025) return null;
+
+  return {
+    answered: true,
+    method: `하이브리드 RRF 검색 (${bestDoc.kind})`,
+    answer: bestDoc.body,
+    why: [`BM25 + 문자 N-gram + 화학 온톨로지 RRF 융합 검색으로 '${bestDoc.title}' 개념을 매칭했습니다.`],
+    decisive_cause: bestDoc.title,
+    ignored_words: []
+  };
+}
+
 // ============================================================================
 // PHASE 25: SERVER-SIDE CHEMICAL DST, MULTI-TURN CQR, MULTI-HOP & VERIFY GATE
 // ============================================================================
@@ -5243,10 +5674,18 @@ function _p25AskOfflineEntry(a, runCoreFn) {
   const dstCtx = _p25RewriteWithDST(cleaned.q, prevState);
   const effectiveQ = dstCtx.q;
 
-  // Step 3: Multi-Hop Compound Query Decomposer (when >= 2 chained tools needed)
+  // Step 2.5: Phase 26 Meta-Pedagogical Multi-Turn Follow-ups (요약/쉽게/시험포인트/관련개념)
   let res = null;
-  if (!dstCtx.isOffTopic) {
+  if (!dstCtx.isOffTopic && prevState && prevState.lastQuestion) {
+    res = _p26MetaPedagogicalSolve(rawQ, prevState);
+  }
+
+  // Step 3: Multi-Hop Compound Query Decomposer & Phase 26 Global Comparison Synthesis
+  if (!res && !dstCtx.isOffTopic) {
     res = _p25MultiHopSolve(effectiveQ);
+  }
+  if (!res && !dstCtx.isOffTopic) {
+    res = _p26GlobalComparisonSolve(effectiveQ);
   }
 
   // Step 4: Core Deterministic Pipeline (Phases 1-24)
@@ -5256,6 +5695,12 @@ function _p25AskOfflineEntry(a, runCoreFn) {
 
   // Step 5: Deterministic Verification Gate (Subject & Exclusion Consistency)
   res = _p25VerifyGate(res, effectiveQ, dstCtx);
+
+  // Step 5.5: Phase 26 Hybrid RRF Retrieval (BM25 + Char N-gram + KG Entity Alignment)
+  if ((!res || !res.answered) && !dstCtx.isOffTopic) {
+    const rrfHit = _p26HybridRRFSolve(effectiveQ, dstCtx);
+    if (rrfHit) res = rrfHit;
+  }
 
   // Attach rewrite notes & misconception hint cleanly
   if (res && res.answered) {
@@ -5283,7 +5728,8 @@ function _p25AskOfflineEntry(a, runCoreFn) {
     activeIntent: curEnt.intent || dstCtx.carriedIntent || (prevState && !dstCtx.isOffTopic ? prevState.activeIntent : null),
     excludedEntities: dstCtx.excluded || [],
     lastQuestion: dstCtx.isOffTopic ? (prevState ? prevState.lastQuestion : '') : effectiveQ,
-    lastAnswerHead: res && res.answered ? String(res.answer || '').slice(0, 80) : (prevState ? prevState.lastAnswerHead : '')
+    lastAnswerHead: res && res.answered ? String(res.answer || '').slice(0, 80) : (prevState ? prevState.lastAnswerHead : ''),
+    lastAnswerFull: res && res.answered ? String(res.answer || '').slice(0, 700) : (prevState ? (prevState.lastAnswerFull || '') : '')
   };
 
   if (res && typeof res === 'object') {
