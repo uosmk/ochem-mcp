@@ -4904,6 +4904,600 @@ function howToGuideSolve(q) {
 
 
 
+
+// ============================================================================
+// PHASE 31: LAYER-0 FOUNDATION ENGINE (118-ELEMENT FIRST-PRINCIPLES + BASICS)
+// ============================================================================
+
+const _P31_METALLOIDS = new Set(['B','Si','Ge','As','Sb','Te']);
+const _P31_NONMETALS  = new Set(['H','C','N','O','F','P','S','Cl','Se','Br','I','He','Ne','Ar','Kr','Xe','Rn','Og']);
+const _P31_KO_ALIAS = {
+  '소듐':'Na', '나트륨':'Na', '포타슘':'K', '칼륨':'K', '불소':'F', '플루오린':'F', '플루오르':'F',
+  '브롬':'Br', '브로민':'Br', '요오드':'I', '아이오딘':'I', '옥소':'I', '유황':'S', '황':'S',
+  '인':'P', '염소':'Cl', '탄소':'C', '수소':'H', '산소':'O', '질소':'N', '규소':'Si', '실리콘':'Si',
+  '붕소':'B', '리튬':'Li', '베릴륨':'Be', '마그네슘':'Mg', '칼슘':'Ca', '알루미늄':'Al',
+  '헬륨':'He', '네온':'Ne', '아르곤':'Ar', '철':'Fe', '구리':'Cu', '은':'Ag', '금':'Au', '수은':'Hg', '아연':'Zn', '납':'Pb'
+};
+
+function _p31ElectronConfig(Z) {
+  const EXCEPT = {
+    24: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s¹ 3d⁵ (예외: 반채움 3d⁵ 안정화)',
+    29: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s¹ 3d¹⁰ (예외: 완전채움 3d¹⁰ 안정화)',
+    42: '[Kr] 5s¹ 4d⁵ (예외: 반채움 4d⁵ 안정화)',
+    47: '[Kr] 5s¹ 4d¹⁰ (예외: 완전채움 4d¹⁰ 안정화)',
+    79: '[Xe] 6s¹ 4f¹⁴ 5d¹⁰ (예외: 완전채움 5d¹⁰ 안정화)'
+  };
+  if (EXCEPT[Z]) return EXCEPT[Z];
+  const SUP = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+  const toSup = (n) => String(n).split('').map(c => SUP[c] || c).join('');
+  const order = [
+    ['1s',2],['2s',2],['2p',6],['3s',2],['3p',6],['4s',2],['3d',10],['4p',6],
+    ['5s',2],['4d',10],['5p',6],['6s',2],['4f',14],['5d',10],['6p',6],['7s',2],['5f',14],['6d',10],['7p',6]
+  ];
+  let rem = Z;
+  const parts = [];
+  for (const [orb, cap] of order) {
+    if (rem <= 0) break;
+    const take = Math.min(rem, cap);
+    parts.push(orb + toSup(take));
+    rem -= take;
+  }
+  return parts.join(' ');
+}
+
+function _p31ClassifyElement(el) {
+  const [Z, sym, ko, en, mass, grp, per] = el;
+  if (grp === 18) return '비활성 기체 (비금속, 18족)';
+  if (grp === 17) return '할로젠 (비금속, 17족)';
+  if (grp === 1 && Z > 1) return '알칼리 금속 (금속, 1족)';
+  if (grp === 2) return '알칼리 토금속 (금속, 2족)';
+  if (_P31_METALLOIDS.has(sym)) return '준금속 (Metalloid)';
+  if (_P31_NONMETALS.has(sym)) return '비금속 (Nonmetal)';
+  if (grp >= 3 && grp <= 12) return '전이금속 (Transition Metal)';
+  return '금속 (Metal)';
+}
+
+function _p31ValenceAndBonding(el) {
+  const [Z, sym, ko, en, mass, grp, per] = el;
+  if (sym === 'H')  return { ve: 1, bonds: 1, lp: 0, note: '수소는 1주기이므로 전자 2개(듀엣)로 안정화되어 보통 단일결합 1개를 형성합니다.' };
+  if (sym === 'He') return { ve: 2, bonds: 0, lp: 1, note: '헬륨은 1s² 껍질이 가득 차 화학 결합을 거의 하지 않는 비활성 기체입니다.' };
+  if (grp === 18)   return { ve: 8, bonds: 0, lp: 4, note: '최외각 전자 8개(옥텟 완성)로 매우 안정하여 결합을 거의 하지 않습니다.' };
+  if (grp === 1)    return { ve: 1, bonds: 1, lp: 0, note: '원자가 전자 1개를 잃고 +1가 양이온(M⁺)이 되어 주로 이온결합을 합니다.' };
+  if (grp === 2)    return { ve: 2, bonds: 2, lp: 0, note: '원자가 전자 2개를 잃고 +2가 양이온(M²⁺)이 되기 쉽습니다.' };
+  if (grp === 13)   return { ve: 3, bonds: 3, lp: 0, note: '중성 공유결합 시 보통 결합 3개, 비공유 전자쌍 0쌍을 갖습니다(B는 빈 p 오비탈을 가진 루이스 산).' };
+  if (grp === 14)   return { ve: 4, bonds: 4, lp: 0, note: '옥텟(8개)을 채우기 위해 중성 분자에서 보통 **결합 4개, 비공유 전자쌍 0쌍**을 형성합니다.' };
+  if (grp === 15)   return { ve: 5, bonds: 3, lp: 1, note: '옥텟을 채우기 위해 중성 분자에서 보통 **결합 3개, 비공유 전자쌍 1쌍**을 갖습니다(3주기 이상 P는 확장 옥텟 가능).' };
+  if (grp === 16)   return { ve: 6, bonds: 2, lp: 2, note: '옥텟을 채우기 위해 중성 분자에서 보통 **결합 2개, 비공유 전자쌍 2쌍**을 갖습니다(3주기 이상 S는 확장 옥텟 가능).' };
+  if (grp === 17)   return { ve: 7, bonds: 1, lp: 3, note: '옥텟을 채우기 위해 중성 분자에서 보통 **결합 1개, 비공유 전자쌍 3쌍**을 갖습니다.' };
+  return { ve: null, bonds: null, lp: null, note: '전이금속/란타넘족으로 산화 상태에 따라 다양한 배위결합을 형성합니다.' };
+}
+
+function _p31FindElements(q) {
+  if (typeof _PT === 'undefined' || !Array.isArray(_PT)) return [];
+  const found = [];
+  const seen = new Set();
+  const add = (el) => { if (el && !seen.has(el[0])) { seen.add(el[0]); found.push(el); } };
+
+  // Strip compound nouns that contain element substrings (e.g., 금속, 탄화수소, 이산화탄소, 수산화, 산소기체)
+  const koQ = q.replace(/(?:비금속|준금속|알칼리\s*금속|전이\s*금속|금속|탄화수소|수산화[가-힣]*|이산화탄소|일산화탄소|과산화수소|염화수소|탄산[가-힣]*|아세트산|황산|질산|염산|포도당|에탄올|메탄올)/g, ' ');
+
+  // 1) Korean alias / full name match (longest first; 1-char names require boundary)
+  const koSorted = Object.keys(_P31_KO_ALIAS).sort((a,b) => b.length - a.length);
+  for (const name of koSorted) {
+    if (name.length === 1) {
+      const re1 = new RegExp(`(?:^|\s)${name}(?:$|\s|은|는|이|가|의|을|를|과|와|랑|원소|기호|원자)`);
+      if (re1.test(koQ)) add(_PT.find(e => e[1] === _P31_KO_ALIAS[name]));
+    } else if (koQ.includes(name)) {
+      add(_PT.find(e => e[1] === _P31_KO_ALIAS[name]));
+    }
+  }
+  for (const el of _PT) {
+    if (el[2] && el[2].length >= 2 && koQ.includes(el[2])) add(el);
+  }
+
+  // 2) Exact symbol match (Unicode-aware: allow Korean particles right after symbol, e.g., "C는", "Na가", "O의")
+  // Avoid matching chemical formulas like H2O, CH4, CO2, NH3, NaCl, HCl, pH, pKa
+  const cleaned = q.replace(/\b(?:H2O|CH4|CO2|NH3|NaCl|HCl|H2SO4|NaOH|C2H5OH|C6H6|pH|pKa|pI|SN1|SN2|E1|E2|IR|NMR|PCC|LDA|THF|DMSO|DMF)\b/gi, ' ');
+  const symSorted = [..._PT].sort((a,b) => b[1].length - a[1].length);
+  for (const el of symSorted) {
+    const sym = el[1];
+    // Must not be preceded or followed by ASCII letter or digit
+    const re = new RegExp(`(?<![A-Za-z0-9])${sym}(?![A-Za-z0-9])`);
+    if (re.test(cleaned)) add(el);
+  }
+  return found;
+}
+
+const _P31_BASIC_MOLS = [
+  { names:['물','water','h2o'], formula:'H₂O', ko:'물', en:'Water', mw:'18.02 g/mol', shape:'굽은형 (104.5°, sp³)', polar:'**극성 분자** (산소의 전기음성도가 크고 비공유 전자쌍 2쌍 때문에 비대칭 굽은형이라 쌍극자 모멘트가 상쇄되지 않음 · 강한 수소결합 형성)', desc:'생명과 화학의 가장 기본적인 극성 양성자성 용매이자 양쪽성 물질(산·염기 모두 가능)입니다.' },
+  { names:['메테인','메탄','methane','ch4'], formula:'CH₄', ko:'메테인', en:'Methane', mw:'16.04 g/mol', shape:'정사면체형 (**109.5°**, sp³)', polar:'**무극성 분자** (4개의 C–H 결합이 정사면체 대칭을 이루어 쌍극자 모멘트가 0)', desc:'탄소 1개로 이루어진 가장 단순한 포화 탄화수소(알케인)입니다.' },
+  { names:['에테인','에탄','ethane','c2h6'], formula:'C₂H₆', ko:'에테인', en:'Ethane', mw:'30.07 g/mol', shape:'각 탄소 정사면체형 (109.5°, sp³)', polar:'**무극성 분자**', desc:'탄소 2개가 단일결합으로 이어진 알케인입니다.' },
+  { names:['에탄올','에틸알코올','ethanol','c2h5oh','ch3ch2oh'], formula:'C₂H₅OH (CH₃CH₂OH, 분자식 C₂H₆O)', ko:'에탄올', en:'Ethanol', mw:'46.07 g/mol', shape:'탄소 sp³, 산소 굽은형 (~104.5°)', polar:'**극성 분자** (−OH기가 물과 수소결합을 형성해 물에 잘 녹음)', desc:'하이드록시기(−OH)를 가진 대표적인 1차 알코올입니다.' },
+  { names:['메탄올','메틸알코올','methanol','ch3oh'], formula:'CH₃OH (분자식 CH₄O)', ko:'메탄올', en:'Methanol', mw:'32.04 g/mol', shape:'탄소 sp³, 산소 굽은형 (~104.5°)', polar:'**극성 분자** (수소결합 가능)', desc:'가장 단순한 1차 알코올입니다.' },
+  { names:['벤젠','benzene','c6h6'], formula:'C₆H₆', ko:'벤젠', en:'Benzene', mw:'78.11 g/mol', shape:'평면 정육각형 (120°, 모든 탄소 sp²)', polar:'**무극성 분자** (완전 대칭 평면 고리)', desc:'6개의 π 전자가 고리 전체에 비편재화된 대표적인 방향족 탄화수소(휘켈 규칙 4n+2, n=1)입니다.' },
+  { names:['암모니아','ammonia','nh3'], formula:'NH₃', ko:'암모니아', en:'Ammonia', mw:'17.03 g/mol', shape:'삼각뿔형 (**107°**, sp³, 비공유 전자쌍 1쌍)', polar:'**극성 분자** (삼각뿔 비대칭 + 강한 수소결합)', desc:'질소의 비공유 전자쌍으로 H⁺를 잘 받아들이는 대표적 약염기이자 친핵체입니다.' },
+  { names:['이산화탄소','carbon dioxide','co2'], formula:'CO₂ (O=C=O)', ko:'이산화탄소', en:'Carbon Dioxide', mw:'44.01 g/mol', shape:'직선형 (**180°**, sp)', polar:'**무극성 분자** (개별 C=O 결합은 극성이지만 180° 직선 대칭으로 쌍극자 모멘트가 완전히 상쇄됨)', desc:'직선형 무극성 분자이지만 중심 탄소가 δ⁺를 띠어 그리냐르 시약 등과 반응해 카복실산을 만듭니다.' },
+  { names:['아세트산','초산','acetic acid','ch3cooh'], formula:'CH₃COOH (분자식 C₂H₄O₂)', ko:'아세트산', en:'Acetic Acid', mw:'60.05 g/mol', shape:'카보닐 탄소 sp²(120°), 메틸 탄소 sp³(109.5°)', polar:'**극성 분자** (카복실기 −COOH로 강한 수소결합)', desc:'식초의 주성분인 대표적인 약산 카복실산(pKa ≈ 4.76)입니다.' },
+  { names:['포도당','글루코스','glucose','c6h12o6'], formula:'C₆H₁₂O₆', ko:'포도당 (글루코스)', en:'Glucose', mw:'180.16 g/mol', shape:'수용액에서 주로 6원자 피라노스 의자 형태', polar:'**강한 극성 분자** (−OH기 5개로 물에 매우 잘 녹음)', desc:'생명체의 기본 에너지원인 육탄당 알도스 단당류입니다.' },
+  { names:['염화나트륨','소금','nacl'], formula:'NaCl', ko:'염화나트륨', en:'Sodium Chloride', mw:'58.44 g/mol', shape:'이온 결정 격자 (면심입방)', polar:'**이온결합 화합물** (극성 용매인 물에 Na⁺, Cl⁻로 해리되어 잘 녹음)', desc:'Na⁺ 양이온과 Cl⁻ 음이온이 정전기적 인력으로 결합한 대표적 이온결합 물질입니다.' },
+  { names:['염산','염화수소','hcl'], formula:'HCl', ko:'염화수소 / 염산', en:'Hydrogen Chloride', mw:'36.46 g/mol', shape:'직선형 이원자 분자', polar:'**극성 분자** (수용액에서 완전 이온화하는 강산, pKa ≈ −7)', desc:'대표적인 강산이자 알켄 첨가 반응 등의 핵심 시약입니다.' },
+  { names:['황산','h2so4'], formula:'H₂SO₄', ko:'황산', en:'Sulfuric Acid', mw:'98.08 g/mol', shape:'황 중심 정사면체형', polar:'**강한 극성 · 강산**', desc:'2가 강산이자 유기 반응에서 산 촉매·탈수제로 널리 쓰입니다.' },
+  { names:['수산화나트륨','가성소다','naoh'], formula:'NaOH', ko:'수산화나트륨', en:'Sodium Hydroxide', mw:'40.00 g/mol', shape:'이온결합 (Na⁺, OH⁻)', polar:'**이온결합 강염기**', desc:'물에서 완전히 OH⁻를 내놓는 대표적인 강염기입니다.' },
+  { names:['아세톤','acetone','ch3coch3'], formula:'CH₃COCH₃ (분자식 C₃H₆O)', ko:'아세톤', en:'Acetone', mw:'58.08 g/mol', shape:'카보닐 탄소 평면 삼각형 (120°, sp²)', polar:'**극성 비양성자성 분자** (C=O 쌍극자 큼, O–H 없음)', desc:'가장 단순한 케톤이자 SN2 반응에 유리한 극성 비양성자성 용매입니다.' },
+];
+
+const _P31_FOUNDATION_CONCEPTS = [
+  {
+    re: /(?:원자\s*반지름|원자\s*크기|주기적\s*성질)/i,
+    title: '원자 반지름 및 주기적 성질 경향',
+    a: '**주기율표의 3대 주기적 성질 경향:**\n'
+      + '• **원자 반지름 (크기):** **왼쪽 아래로 갈수록 커짐** (같은 주기 오른쪽 → 유효핵전하 증가로 수축 / 같은 족 아래 → 전자껍질 수 증가로 팽창).\n'
+      + '• **이온화 에너지 (전자 떼는 에너지):** **오른쪽 위로 갈수록 커짐** (예외: 2족>13족, 15족>16족).\n'
+      + '• **전기음성도 (공유전자 끌어당기는 힘):** **오른쪽 위로 갈수록 커짐** (F = 3.98 최대, 비활성 기체 제외).'
+  },
+  {
+    re: /(?:이온화\s*에너지|ionization\s*energy)/i,
+    title: '이온화 에너지 (Ionization Energy)',
+    a: '**이온화 에너지 (IE):** 기체 상태의 중성 원자 1몰에서 **가장 바깥쪽 전자 1몰을 떼어내 +1가 양이온으로 만드는 데 필요한 최소 에너지**입니다($\\text{M}(g) \\rightarrow \\text{M}^+(g) + e^-$).\n'
+      + '• **경향:** 주기율표 **오른쪽 위로 갈수록 증가**(헬륨 He이 최대, 알칼리 금속이 최소).\n'
+      + '• **순차 이온화 에너지:** 원자가 전자를 모두 떼고 안쪽 껍질 전자를 뗄 때 에너지가 **급격히 뛰므로** 원자가 전자 수(족)를 판별할 수 있습니다.'
+  },
+  {
+    re: /(?:전자\s*친화도|electron\s*affinity)/i,
+    title: '전자 친화도 (Electron Affinity)',
+    a: '**전자 친화도 (EA):** 기체 상태의 중성 원자가 **전자 1개를 받아들여 음이온($-1$)이 될 때 방출하는 에너지**입니다.\n'
+      + '• **경향:** 대체로 오른쪽 위로 갈수록 커지며, **17족 할로젠(특히 Cl > F > Br > I)**이 가장 큽니다(F는 2p 오비탈이 너무 작아 전자 반발 때문에 Cl보다 약간 작음).'
+  },
+  {
+    re: /(?:유효\s*핵전하|effective\s*nuclear\s*charge|가리움\s*효과)/i,
+    title: '유효핵전하 (Z_eff)와 가리움 효과',
+    a: '**유효핵전하 ($Z_{\\text{eff}}$):** 원자핵의 실제 양전하($Z$)에서 안쪽 전자들이 막아주는 **가리움 효과($S$)**를 뺀, 최외각 전자가 실제로 느끼는 핵의 인력($Z_{\\text{eff}} = Z - S$)입니다.\n'
+      + '• **경향:** 같은 주기에서 오른쪽으로 갈수록 양성자 수가 늘어나는데 같은 껍질 전자의 가리움은 작아서 **$Z_{\\text{eff}}$가 커지고 원자 반지름이 작아집니다**.'
+  },
+  {
+    re: /(?:몰\s*농도|몰랄\s*농도|희석\s*공식|molarity)/i,
+    title: '몰 농도 (M) · 몰랄 농도 (m) · 희석 공식',
+    a: '**용액의 농도 핵심 공식:**\n'
+      + '• **몰 농도 ($M$, mol/L):** $M = \\frac{\\text{용질의 몰수 (mol)}}{\\text{용액의 부피 (L)}}$ (온도에 따라 부피가 변하므로 온도 의존적).\n'
+      + '• **몰랄 농도 ($m$, mol/kg):** $m = \\frac{\\text{용질의 몰수 (mol)}}{\\text{용매의 질량 (kg)}}$ (온도에 무관, 끓는점 오름·어는점 내림 계산에 사용).\n'
+      + '• **희석 공식:** 물을 더해도 용질의 총 몰수는 같으므로 **$M_1 V_1 = M_2 V_2$**.'
+  },
+  {
+    re: /(?:산화수|oxidation\s*(?:number|state))/i,
+    title: '산화수 (Oxidation Number) 결정 규칙',
+    a: '**산화수 (Oxidation Number) 결정 5대 규칙 (우선순위 순):**\n'
+      + '1. **홑원소 물질**($\\text{O}_2, \\text{Fe}, \\text{S}_8$) = **0**, 단원자 이온($\\text{Na}^+, \\text{Cl}^-$) = 이온 전하.\n'
+      + '2. 화합물에서 **F = −1** (항상), **1족 금속 = +1**, **2족 금속 = +2**.\n'
+      + '3. **수소(H) = +1** (금속 수소화물 $\\text{NaH}$ 등에서만 −1).\n'
+      + '4. **산소(O) = −2** (과산화물 $\\text{H}_2\\text{O}_2$에서 −1, $\\text{OF}_2$에서 +2).\n'
+      + '5. 화합물 전체 산화수 합 = **0** (다원자 이온은 이온의 전체 전하, 예: $\\text{KMnO}_4$의 Mn = +7, $\\text{CO}_2$의 C = +4).'
+  },
+  {
+    re: /(?:루이스\s*(?:구조|전자점식)|lewis\s*structure)/i,
+    title: '루이스 구조 (Lewis Structure) 그리기 4단계',
+    a: '**루이스 구조 (Lewis Structure) 작성 4단계:**\n'
+      + '1. **총 원자가 전자 수 합산:** 각 원자의 원자가 전자를 모두 더함(음이온은 전하만큼 더하고, 양이온은 뺌).\n'
+      + '2. **골격 연결:** 전기음성도가 작은 원자(보통 C, N, S, P; H·F는 항상 바깥)를 중심에 두고 단일결합(전자 2개씩) 연결.\n'
+      + '3. **주변 원자 옥텟 채우기:** 남은 전자를 바깥 원자부터 비공유 전자쌍으로 채우고(H는 2개), 남은 전자는 중심 원자에 배치.\n'
+      + '4. **다중결합 & 형식전하 점검:** 중심 원자가 8개 미만이면 주변 비공유 전자쌍을 끌어와 이중/삼중결합을 만들고 형식전하가 0에 가깝도록 조정합니다.'
+  },
+  {
+    re: /(?:VSEPR|전자쌍\s*반발|분자\s*(?:모양|기하\s*구조)\s*(?:표|정리|예측|종류))/i,
+    title: 'VSEPR 이론 (분자 모양 및 결합각 총정리)',
+    a: '**VSEPR 이론 (원자가 껍질 전자쌍 반발 이론):** 중심 원자 주변의 전자쌍(결합+비공유)이 서로 반발해 가장 멀리 떨어지려는 원리입니다(반발 세기: 비공유–비공유 > 비공유–결합 > 결합–결합).\n'
+      + '• **전자영역 2개 ($sp$):** 직선형 (**180°**, 예: $\\text{CO}_2, \\text{BeCl}_2$)\n'
+      + '• **전자영역 3개 ($sp^2$):** 평면 삼각형 (**120°**, $\\text{BF}_3$) / 비공유 1쌍 → 굽은형 (<120°)\n'
+      + '• **전자영역 4개 ($sp^3$):** 정사면체 (**109.5°**, $\\text{CH}_4$) / 비공유 1쌍 → 삼각뿔 (**107°**, $\\text{NH}_3$) / 비공유 2쌍 → 굽은형 (**104.5°**, $\\text{H}_2\\text{O}$)\n'
+      + '• **전자영역 5개 / 6개:** 삼각쌍뿔($\\text{PCl}_5$) / 정팔면체($\\text{SF}_6$, 90°).'
+  },
+  {
+    re: /(?:실험식|시성식|구조식|분자식.*차이|화학식\s*종류)/i,
+    title: '실험식 · 분자식 · 시성식 · 구조식 차이',
+    a: '**화학식 4가지 표현 방식 비교 (예: 아세트산):**\n'
+      + '• **실험식:** 구성 원자의 가장 간단한 정수비 ($\\text{CH}_2\\text{O}$)\n'
+      + '• **분자식:** 1분자를 이루는 실제 원자 종류와 개수 ($\\text{C}_2\\text{H}_4\\text{O}_2$)\n'
+      + '• **시성식:** 성질을 결정하는 **작용기**를 드러낸 식 ($\\text{CH}_3\\text{COOH}$)\n'
+      + '• **구조식:** 원자 사이의 결합선(단일·이중·삼중결합)까지 모두 그린 식.'
+  },
+  {
+    re: /(?:이상\s*기체|PV\s*=\s*nRT|보일.*샤를|기체\s*법칙|표준\s*상태|22\.4)/i,
+    title: '이상기체 상태방정식 (PV = nRT)과 기체 법칙',
+    a: '**이상기체 상태방정식 ($PV = nRT$):**\n'
+      + '• **기호:** $P$(압력, atm), $V$(부피, L), $n$(몰수, mol), $R$(기체상수 $0.082\\ \\text{L}\\cdot\\text{atm}/(\\text{mol}\\cdot\\text{K})$), $T$(절대온도, $\\text{K} = ^\\circ\\text{C} + 273.15$).\n'
+      + '• **세부 법칙:** **보일 법칙**($P \\propto 1/V$, 등온), **샤를 법칙**($V \\propto T$, 등압), **아보가드로 법칙**($V \\propto n$, 등온·등압).\n'
+      + '• **표준상태 (STP, 0 °C · 1 atm):** 모든 이상기체 **1몰의 부피 ≈ 22.4 L**.'
+  },
+  {
+    re: /(?:발열\s*반응|흡열\s*반응|엔탈피)/i,
+    title: '발열 반응 vs 흡열 반응 (ΔH)',
+    a: '**발열 반응 vs 흡열 반응 비교:**\n'
+      + '• **발열 반응 ($\\Delta H < 0$):** 반응물 에너지 > 생성물 에너지 → 여분의 열을 주위로 **방출**해 주변 온도가 올라갑니다(예: 연소, 중화반응).\n'
+      + '• **흡열 반응 ($\\Delta H > 0$):** 반응물 에너지 < 생성물 에너지 → 주위로부터 열을 **흡수**해 주변 온도가 내려갑니다(예: 광합성, 물의 전기분해, 냉찜질팩).'
+  },
+  {
+    re: /(?:^(?:촉매|정촉매|부촉매)(?:이|가|은|는|란|이란)?\s*(?:뭐|무엇|뜻|정의|역할|효과|원리|설명|알려|$|[?？.!]))/i,
+    title: '촉매 (Catalyst)의 역할과 원리',
+    a: '**촉매 (Catalyst):** 화학 반응에서 **자신은 소모되지 않으면서 반응 경로를 바꾸어 활성화 에너지($E_a$)를 변화시켜 반응 속도를 조절**하는 물질입니다.\n'
+      + '• **정촉매:** 활성화 에너지를 **낮춰** 정반응과 역반응 속도를 똑같이 빠르게 합니다(효소, Pd/C 등).\n'
+      + '• **핵심 함정 주의:** 촉매는 **반응열($\\Delta H$)이나 화학 평형 위치(수율)**는 절대 바꾸지 못하고, 평형에 도달하는 **시간만 단축**합니다.'
+  },
+  {
+    re: /(?:르\s*샤틀리에|화학\s*평형|평형\s*이동)/i,
+    title: '화학 평형과 르샤틀리에 원리',
+    a: '**화학 평형 (Chemical Equilibrium):** 가역 반응에서 **정반응 속도와 역반응 속도가 같아져** 겉보기에 반응물·생성물 농도가 일정하게 유지되는 동적 평형 상태입니다.\n'
+      + '**르샤틀리에 원리:** 평형 상태의 계에 외부 변화(스트레스)를 가하면, 그 변화를 **상쇄(완화)하는 방향**으로 평형이 이동합니다.\n'
+      + '• **농도 증가:** 추가된 물질을 소모하는 방향으로 이동.\n'
+      + '• **압력 증가(부피 감소):** 기체 분자(몰) 수가 **적어지는 방향**으로 이동.\n'
+      + '• **온도 상승:** 열을 흡수하는 **흡열 반응 방향**으로 이동(평형상수 $K$는 오직 **온도**에만 의존).'
+  },
+  {
+    re: /(?:금속\s*결합|배위\s*결합|극성\s*공유\s*결합|무극성\s*공유\s*결합)/i,
+    title: '화학 결합의 세부 종류 (극성/무극성 공유 · 금속 · 배위)',
+    a: '**주요 화학 결합 유형 정리:**\n'
+      + '• **무극성 공유결합:** 전기음성도 차가 거의 없는($\\Delta\\text{EN} < 0.4$) 두 원자가 전자를 균등 공유 (예: $\\text{H}_2, \\text{Cl}_2, \\text{C–H}$).\n'
+      + '• **극성 공유결합:** 전기음성도 차가 있는($0.4 \\le \\Delta\\text{EN} \\le 1.7$) 두 원자 사이에서 전자가 한쪽으로 치우쳐 $\\delta^+/\\delta^-$ 형성 (예: $\\text{O–H}, \\text{C=O}, \\text{H–Cl}$).\n'
+      + '• **배위 결합:** 한쪽 원자가 **비공유 전자쌍 2개를 일방적으로 제공**해 만드는 공유결합 (예: $\\text{NH}_4^+, \\text{H}_3\\text{O}^+, \\text{BF}_3\\text{–NH}_3$).\n'
+      + '• **금속 결합:** 금속 양이온들 사이를 **자유 전자**들이 자유롭게 돌아다니며 묶어주는 결합(전기·열전도성, 연성·전성의 원인).'
+  },
+  {
+    re: /(?:강산.*약산|강염기.*약염기|강산\s*(?:종류|목록|뭐)|전해질)/i,
+    title: '강산 · 강염기 · 약산 · 전해질 기초 정리',
+    a: '**전해질 및 대표 강산·강염기 필수 목록:**\n'
+      + '• **전해질:** 물에 녹아 이온으로 해리되어 전류가 통하는 물질(강전해질: 강산·강염기·수용성 염 / 비전해질: 포도당, 설탕, 에탄올).\n'
+      + '• **대표 6대 강산 (물에서 100% 이온화):** $\\text{HCl}, \\text{HBr}, \\text{HI}, \\text{HNO}_3, \\text{H}_2\\text{SO}_4, \\text{HClO}_4$ (유기산인 아세트산 $\\text{CH}_3\\text{COOH}$은 약산!).\n'
+      + '• **대표 강염기:** 1족 수산화물($\\text{LiOH}, \\text{NaOH}, \\text{KOH}$) 및 무거운 2족 수산화물($\\text{Ca(OH)}_2, \\text{Ba(OH)}_2$). 암모니아($\\text{NH}_3$)는 약염기.'
+  },
+  {
+    re: /(?:작용기\s*(?:종류|목록|정리|다\s*알려|표|요약)|기본\s*작용기)/i,
+    title: '유기화학 핵심 작용기 10종 총정리',
+    a: '**유기화학 필수 10대 작용기 (Functional Groups):**\n'
+      + '• **알코올:** $\\text{R–OH}$ (하이드록시기, 수소결합)\n'
+      + '• **에터:** $\\text{R–O–R′}$ (비활성 용매)\n'
+      + '• **알데하이드:** $\\text{R–CHO}$ (말단 카보닐, 산화 쉬움)\n'
+      + '• **케톤:** $\\text{R–CO–R′}$ (내부 카보닐)\n'
+      + '• **카복실산:** $\\text{R–COOH}$ (유기 약산, $\\text{p}K_a \\approx 4\\text{--}5$)\n'
+      + '• **에스터:** $\\text{R–COOR′}$ (과일향, 비누화·가수분해)\n'
+      + '• **아민:** $\\text{R–NH}_2$ (유기 약염기·친핵체)\n'
+      + '• **아마이드:** $\\text{R–CONH}_2$ (펩타이드 결합, 매우 안정)\n'
+      + '• **할로젠화 알킬:** $\\text{R–X}$ ($\\text{S}_\\text{N}1/\\text{S}_\\text{N}2/\\text{E}1/\\text{E}2$ 핵심 기질)\n'
+      + '• **나이트릴:** $\\text{R–C}\\equiv\\text{N}$ (가수분해 시 카복실산).'
+  },
+  {
+    re: /(?:원자(?:와|랑|하고|과)\s*분자|분자(?:와|랑|하고|과)\s*원자)/i,
+    title: '원자(Atom) vs 분자(Molecule) 차이',
+    a: '**원자(Atom) vs 분자(Molecule) 핵심 차이:**\n'
+      + '• **원자 (Atom):** 물질을 이루는 **가장 기본적인 입자**로, 중심의 원자핵(양성자+중성자)과 주변 전자로 구성됩니다(예: H, C, O 원자 1개).\n'
+      + '• **분자 (Molecule):** 2개 이상의 원자가 **공유결합**으로 묶여 **물질 고유의 성질을 나타내는 가장 작은 단위**입니다(예: 물 분자 $\\text{H}_2\\text{O}$, 산소 분자 $\\text{O}_2$, 메테인 $\\text{CH}_4$).\n'
+      + '• **비유:** 원자가 **레고 블록 1개**라면, 분자는 블록을 조립해 만든 **완성품(자동차·집)**입니다.'
+  },
+  {
+    re: /(?:원소(?:와|랑|하고|과)\s*화합물|화합물(?:와|랑|하고|과)\s*원소)/i,
+    title: '원소(Element) vs 화합물(Compound) 차이',
+    a: '**원소(Element) vs 화합물(Compound) 차이:**\n'
+      + '• **원소:** 같은 종류의 원자(양성자 수가 같은 원자)로만 이루어진 물질 또는 성분의 종류입니다(예: $\\text{O}_2$, $\\text{Fe}$, 탄소 흑연).\n'
+      + '• **화합물:** **2종류 이상의 다른 원소**가 일정한 비율로 화학 결합해 만들어진 새로운 순물질입니다(예: $\\text{H}_2\\text{O}$, $\\text{CO}_2$, $\\text{NaCl}$).'
+  },
+  {
+    re: /(?:양성자.*중성자.*전자|원자\s*구조|원자의?\s*구성\s*입자)/i,
+    title: '양성자 · 중성자 · 전자 비교',
+    a: '**원자를 구성하는 3대 기본 입자:**\n'
+      + '• **양성자 (Proton, $p^+$):** 원자핵 속에 위치, **전하 +1**, 상대 질량 ≈ 1. 양성자 수가 곧 **원자번호(Z)**이며 원소의 정체를 결정합니다.\n'
+      + '• **중성자 (Neutron, $n^0$):** 원자핵 속에 위치, **전하 0(중성)**, 상대 질량 ≈ 1. 양성자 수는 같고 중성자 수만 다르면 **동위원소**입니다.\n'
+      + '• **전자 (Electron, $e^-$):** 원자핵 바깥 오비탈에 분포, **전하 −1**, 질량은 양성자의 약 1/1836. 최외각 전자(원자가 전자)가 **모든 화학 결합과 반응**을 결정합니다.'
+  },
+  {
+    re: /(?:^(?:몰|1\s*몰|mol)(?:이|가|은|는|란|이란)?\s*(?:뭐|무엇|뜻|정의|설명|알려|$|[?？.!])|아보가드로\s*수)/i,
+    title: '몰 (mol)과 아보가드로 수',
+    a: '**몰 (Mole, mol)과 아보가드로 수 ($N_A$):**\n'
+      + '• **정의:** 원자·분자처럼 극도로 작은 입자를 묶어 세는 화학의 기본 묶음 단위입니다(연필 1다스 = 12자루처럼, **입자 1몰 = $6.022 \\times 10^{23}$개**).\n'
+      + '• **아보가드로 수 ($N_A$):** 정확히 **$6.02214076 \\times 10^{23}\\ \\text{mol}^{-1}$**.\n'
+      + '• **핵심 활용:** 어떤 물질의 원자량/분자량에 g을 붙이면 정확히 **1몰의 질량(몰질량, g/mol)**이 됩니다(예: 탄소 1몰 = 12.011 g, 물 $\\text{H}_2\\text{O}$ 1몰 = 18.02 g).'
+  },
+  {
+    re: /^(?:이온\s*결합|ionic\s*bond)(?:이|가|은|는|란|이란)?\s*(?:뭐|무엇|뜻|정의|원리|특징|설명|알려|$|[?？.!])/i,
+    title: '이온결합 (Ionic Bond)',
+    a: '**이온결합 (Ionic Bond):** **금속 원소**가 전자를 잃어 **양이온(+)**이 되고, **비금속 원소**가 전자를 얻어 **음이온(−)**이 된 뒤, 두 이온 사이의 강한 **정전기적 인력**으로 결합하는 방식입니다.\n'
+      + '• **대표 예:** $\\text{NaCl}$ ($\\text{Na}^+ + \\text{Cl}^-$), $\\text{MgO}$, $\\text{CaCl}_2$.\n'
+      + '• **공유결합과의 차이:** 공유결합은 비금속끼리 전자를 **공유**하지만, 이온결합은 전기음성도 차이가 큰(보통 $\\Delta\\text{EN} > 1.7$) 금속–비금속 사이에서 전자가 **완전히 이동**합니다.\n'
+      + '• **성질:** 녹는점·끓는점이 높고, 고체에서는 전류가 안 통하지만 수용액이나 용융 상태에서는 이온이 이동해 전류가 잘 통합니다.'
+  },
+  {
+    re: /^(?:pH|피에이치)(?:이|가|은|는|란|이란)?\s*(?:뭐|무엇|뜻|정의|원리|계산|설명|알려|$|[?？.!])/i,
+    title: 'pH (수소 이온 농도 지수)',
+    a: '**pH (수소 이온 농도 지수):** 수용액의 산성·염기성 정도를 나타내는 척도로, $\\text{pH} = -\\log_{10}[\\text{H}_3\\text{O}^+]$로 정의합니다(25 °C 기준).\n'
+      + '• **판별 기준:** **pH < 7 산성**($\\text{H}^+$ 많음), **pH = 7 중성**(순수한 물), **pH > 7 염기성**($\\text{OH}^-$ 많음).\n'
+      + '• **핵심 감각:** pH가 **1 낮아질수록 $\\text{H}^+$ 농도는 10배** 진해집니다(pH 3은 pH 5보다 100배 강한 산성).'
+  },
+  {
+    re: /(?:중화\s*반응|neutralization)/i,
+    title: '중화반응 (Neutralization)',
+    a: '**중화반응 (Neutralization):** **산($\\text{H}^+$)**과 **염기($\\text{OH}^-$)**가 만나 **물($\\text{H}_2\\text{O}$)과 염(Salt)**을 생성하며 서로의 성질을 없애는 반응입니다.\n'
+      + '• **알짜 이온 반응식:** $\\text{H}^+(aq) + \\text{OH}^-(aq) \\rightarrow \\text{H}_2\\text{O}(l)$ + 중화열(발열 반응).\n'
+      + '• **대표 예:** $\\text{HCl} + \\text{NaOH} \\rightarrow \\text{NaCl} + \\text{H}_2\\text{O}$.'
+  },
+  {
+    re: /(?:유기\s*화합물|유기물)(?:이|가|은|는|란|이란)?\s*(?:뭐|무엇|뜻|정의|특징|차이|설명|알려|$|[?？.!])/i,
+    title: '유기화합물 (Organic Compound)',
+    a: '**유기화합물 (Organic Compound):** **탄소(C)를 중심 골격**으로 하여 수소(H), 산소(O), 질소(N), 황(S), 할로젠 등이 **공유결합**으로 이루어진 화합물입니다.\n'
+      + '• **왜 탄소가 특별한가?** 탄소는 결합 4개를 만들 수 있고 탄소끼리 긴 사슬·가지·고리·다중결합을 자유롭게 형성해 수천만 종의 분자를 만듭니다.\n'
+      + '• **예외 (무기물 분류):** 탄소를 포함해도 $\\text{CO}_2$, $\\text{CO}$, 탄산염($\\text{CaCO}_3$), 사이안화물($\\text{NaCN}$) 등은 관례상 무기화합물로 분류합니다.'
+  },
+  {
+    re: /(?:탄소\s*1\s*(?:개)?\s*(?:~|-|부터|에서)\s*10|알케인\s*1\s*(?:~|-|부터)\s*10|탄소\s*개수별?\s*(?:이름|어근|명명))/i,
+    title: '탄소 1~10개 기본 IUPAC 어근 (알케인 이름)',
+    a: '**탄소 개수(1~10개) 기본 IUPAC 어근 및 알케인 이름:**\n'
+      + '• **1개 (C₁):** 메트- (meth-) → **메테인** ($\\text{CH}_4$)\n'
+      + '• **2개 (C₂):** 에트- (eth-) → **에테인** ($\\text{C}_2\\text{H}_6$)\n'
+      + '• **3개 (C₃):** 프로프- (prop-) → **프로페인** ($\\text{C}_3\\text{H}_8$)\n'
+      + '• **4개 (C₄):** 뷰트- (but-) → **뷰테인** ($\\text{C}_4\\text{H}_{10}$)\n'
+      + '• **5개 (C₅):** 펜트- (pent-) → **펜테인** ($\\text{C}_5\\text{H}_{12}$)\n'
+      + '• **6개 (C₆):** 헥스- (hex-) → **헥세인** ($\\text{C}_6\\text{H}_{14}$)\n'
+      + '• **7개 (C₇):** 헵트- (hept-) → **헵테인** ($\\text{C}_7\\text{H}_{16}$)\n'
+      + '• **8개 (C₈):** 옥트- (oct-) → **옥테인** ($\\text{C}_8\\text{H}_{18}$)\n'
+      + '• **9개 (C₉):** 노난- (non-) → **노네인** ($\\text{C}_9\\text{H}_{20}$)\n'
+      + '• **10개 (C₁₀):** 데크- (dec-) → **데케인** ($\\text{C}_{10}\\text{H}_{22}$)\n'
+      + '• **활용:** 어미만 바꾸면 이중결합(-엔, -ene), 삼중결합(-아인, -yne), 알코올(-올, -ol) 이름이 바로 만들어집니다.'
+  },
+  {
+    re: /(?:산화.*환원|산화\s*환원)/i,
+    title: '산화와 환원 (Oxidation & Reduction)',
+    a: '**산화(Oxidation)와 환원(Reduction) 3가지 기준:**\n'
+      + '• **전자 기준 (가장 본질적):** **산화 = 전자를 잃음**(산화수 증가), **환원 = 전자를 얻음**(산화수 감소). 항상 동시에 일어납니다.\n'
+      + '• **유기화학 실전 기준:**\n'
+      + '  - **산화:** 탄소에 **산소(C–O) 결합이 늘거나 수소(C–H) 결합이 줄어듦** (예: 알코올 → 알데하이드 → 카복실산).\n'
+      + '  - **환원:** 탄소에 **수소(C–H) 결합이 늘거나 산소(C–O) 결합이 줄어듦** (예: 케톤 → 알코올, 알켄 → 알케인).'
+  },
+  {
+    re: /(?:알케인.*알켄.*알카인|알칸.*알켄.*알킨)/i,
+    title: '알케인 · 알켄 · 알카인 핵심 비교',
+    a: '**탄화수소 3총사 (알케인 · 알켄 · 알카인) 비교:**\n'
+      + '• **알케인 (Alkane, $\\text{C}_n\\text{H}_{2n+2}$):** 모두 **단일결합(C–C)** · $sp^3$ 정사면체(109.5°) · 포화 탄화수소 · 반응성 낮음(연소, 라디칼 치환).\n'
+      + '• **알켄 (Alkene, $\\text{C}_n\\text{H}_{2n}$):** **이중결합(C=C)** 포함(σ 1 + π 1) · $sp^2$ 평면 삼각형(120°) · 불포화 · 친전자성 첨가 반응 활발.\n'
+      + '• **알카인 (Alkyne, $\\text{C}_n\\text{H}_{2n-2}$):** **삼중결합(C≡C)** 포함(σ 1 + π 2) · $sp$ 직선형(180°) · 불포화 · 말단 알카인 C–H는 약산성($\\text{p}K_a \\approx 25$).'
+  }
+];
+
+function _p31SolveFoundation(q, dstCtx) {
+  if (!q || (typeof _OFFTOPIC_BLOCK !== 'undefined' && _OFFTOPIC_BLOCK.test(q))) return null;
+  const s = q.trim();
+
+  // 0. Periodic table 1~20 or specific period/group listing
+  if (/주기율표\s*1\s*(?:~|-|부터)\s*20|1\s*(?:~|-|부터)\s*20\s*번\s*원소/.test(s) && typeof _PT !== 'undefined') {
+    const rows = _PT.slice(0, 20).map(e => `${e[0]}.${e[1]}(${e[2]})`).join(' · ');
+    return {
+      answered: true, method: '주기율표 1원리 조회',
+      answer: `**주기율표 1번~20번 원소 (필수 암기):**\n${rows}\n• **1주기:** H, He\n• **2주기:** Li, Be, B, C, N, O, F, Ne\n• **3주기:** Na, Mg, Al, Si, P, S, Cl, Ar\n• **4주기 시작:** K, Ca`,
+      why: ['주기율표 데이터에서 1~20번 원소를 주기별로 정리했습니다.'],
+      decisive_cause: '주기율표 1~20번', ignored_words: []
+    };
+  }
+
+
+  // 0b. Specific Period or Group listing ("2주기 원소", "3주기 원소", "14족 원소", "알칼리 금속", "알칼리 토금속")
+  const perM = s.match(/([1-7])\s*주기\s*원소/);
+  if (perM && typeof _PT !== 'undefined') {
+    const per = parseInt(perM[1], 10);
+    const list = _PT.filter(e => e[6] === per);
+    const body = list.map(e => `${e[0]}.${e[1]}(${e[2]})`).join(' · ');
+    return {
+      answered: true, method: '주기율표 주기별 조회',
+      answer: `**${per}주기 원소 (총 ${list.length}개):**\n${body}\n• **공통점:** 모두 전자껍질이 **${per}개**이며, 오른쪽으로 갈수록 유효핵전하가 커져 원자 반지름이 작아지고 전기음성도가 커집니다.`,
+      why: [`주기율표에서 ${per}주기 원소 ${list.length}개를 조회했습니다.`],
+      decisive_cause: `${per}주기 원소`, ignored_words: []
+    };
+  }
+  const grpM = s.match(/(\d{1,2})\s*족\s*원소/);
+  if (grpM && typeof _PT !== 'undefined') {
+    const grp = parseInt(grpM[1], 10);
+    if (grp >= 1 && grp <= 18) {
+      const list = _PT.filter(e => e[5] === grp);
+      const body = list.map(e => `${e[0]}.${e[1]}(${e[2]})`).join(' · ');
+      const veNote = grp <= 2 ? `${grp}개` : grp >= 13 ? `${grp - 10}개` : '전이금속(가변)';
+      return {
+        answered: true, method: '주기율표 족별 조회',
+        answer: `**${grp}족 원소 (${list.length}개):**\n${body}\n• **공통점:** 원자가 전자 수가 같아(**${veNote}**) 화학적 성질이 비슷하며, 아래로 갈수록 전자껍질이 늘어 원자 반지름이 커집니다.`,
+        why: [`주기율표에서 ${grp}족 원소를 조회했습니다.`],
+        decisive_cause: `${grp}족 원소`, ignored_words: []
+      };
+    }
+  }
+  if (/알칼리\s*토\s*금속/.test(s) && typeof _PT !== 'undefined') {
+    const list = _PT.filter(e => e[5] === 2);
+    return {
+      answered: true, method: '주기율표 족별 조회',
+      answer: `**2족 알칼리 토금속 (Alkaline Earth Metals):** ${list.map(e => `${e[1]}(${e[2]})`).join(', ')}\n• **성질:** 원자가 전자 2개를 잃고 **+2가 양이온($\\text{M}^{2+}$)**이 되기 쉬우며, 1족보다 단단하고 녹는점이 높습니다.`,
+      why: ['2족 알칼리 토금속 원소 목록과 성질입니다.'],
+      decisive_cause: '알칼리 토금속', ignored_words: []
+    };
+  }
+  if (/알칼리\s*금속/.test(s) && !/(?:나트륨|칼륨|리튬|\bNa\b|\bK\b|\bLi\b)/.test(s) && typeof _PT !== 'undefined') {
+    const list = _PT.filter(e => e[5] === 1 && e[0] > 1);
+    return {
+      answered: true, method: '주기율표 족별 조회',
+      answer: `**1족 알칼리 금속 (Alkali Metals, 수소 H 제외):** ${list.map(e => `${e[1]}(${e[2]})`).join(', ')}\n• **성질:** 원자가 전자 1개를 아주 쉽게 잃어 **+1가 양이온($\\text{M}^+$)**이 되며, 물과 격렬히 반응해 수소 기체($\\text{H}_2$)와 염기성 용액을 만듭니다.`,
+      why: ['1족 알칼리 금속(수소 제외) 목록과 성질입니다.'],
+      decisive_cause: '알칼리 금속', ignored_words: []
+    };
+  }
+
+  // 1. Reverse lookup by atomic number ("6번 원소 뭐야?", "17번 원소?", "원자번호 8번")
+  const numM = s.match(/(?:원자\s*번호\s*(\d{1,3})\s*번?|(\d{1,3})\s*번\s*원소)/);
+  if (numM && typeof _PT !== 'undefined') {
+    const Z = parseInt(numM[1] || numM[2], 10);
+    if (Z >= 1 && Z <= _PT.length) {
+      const el = _PT[Z - 1];
+      const [z, sym, ko, en, mass, grp, per] = el;
+      const enVal = (typeof _EN_BASE !== 'undefined' && _EN_BASE[sym]) ? `, 전기음성도 **${_EN_BASE[sym]}**` : '';
+      const cls = _p31ClassifyElement(el);
+      const cfg = _p31ElectronConfig(z);
+      return {
+        answered: true, method: '주기율표 1원리 조회',
+        answer: `원자번호 **${z}번** 원소는 **${ko} (${sym}, ${en})**입니다.\n`
+          + `• **위치·분류:** ${per}주기 ${grp}족 · ${cls}\n`
+          + `• **기본 수치:** 원자량 **${mass} g/mol**${enVal}\n`
+          + `• **전자배치:** ${cfg}`,
+        why: [`주기율표에서 Z=${z} 원소(${ko}, ${sym})의 기본 물성과 전자배치를 도출했습니다.`],
+        decisive_cause: `${z}번 원소 ${ko}(${sym})`, ignored_words: []
+      };
+    }
+  }
+
+  // 2. Layer-0 foundational concepts (check before element/mol fuzzy matches)
+  for (const item of _P31_FOUNDATION_CONCEPTS) {
+    if (item.re.test(s)) {
+      return {
+        answered: true, method: '기초 화학 핵심 개념',
+        answer: item.a,
+        why: [`기초 화학 개념 '${item.title}'을 핵심 원리 중심으로 정리했습니다.`],
+        decisive_cause: item.title, ignored_words: []
+      };
+    }
+  }
+
+  // 3. Basic molecule formula / polarity / shape / bond angle
+  const low = s.toLowerCase();
+  const isMolBasicQ = /(?:화학식|분자식|극성|무극성|결합각|모양|기하\s*구조|구조\s*어때)/.test(s);
+  if (isMolBasicQ) {
+    for (const m of _P31_BASIC_MOLS) {
+      if (m.names.some(n => {
+        if (/^[a-z0-9]+$/.test(n)) return new RegExp(`(?<![A-Za-z0-9])${n}(?![A-Za-z0-9])`, 'i').test(s);
+        if (n === '에탄' && low.includes('에탄올')) return false; if (n === '메탄' && low.includes('메탄올')) return false; return low.includes(n);
+      })) {
+        if (/화학식|분자식/.test(s)) {
+          return {
+            answered: true, method: '기초 분자 화학식',
+            answer: `**${m.ko} (${m.en})**의 화학식은 **${m.formula}**입니다.\n• **분자량:** ${m.mw} · **구조:** ${m.shape}\n• **특징:** ${m.desc}`,
+            why: [`기초 화합물 '${m.ko}'의 화학식과 구조 정보입니다.`],
+            decisive_cause: `${m.ko} 화학식`, ignored_words: []
+          };
+        }
+        if (/극성|무극성/.test(s)) {
+          return {
+            answered: true, method: '기초 분자 극성 판별',
+            answer: `**${m.ko} (${m.formula})**는 ${m.polar}입니다.\n• **분자 모양:** ${m.shape}\n• **핵심:** 분자의 극성은 ① 개별 결합의 전기음성도 차이와 ② 분자 전체의 대칭성(쌍극자 상쇄 여부)으로 결정됩니다.`,
+            why: [`'${m.ko}'의 분자 기하 구조와 쌍극자 대칭성으로 극성을 판별했습니다.`],
+            decisive_cause: `${m.ko} 극성`, ignored_words: []
+          };
+        }
+        if (/결합각|모양|기하/.test(s)) {
+          return {
+            answered: true, method: '기초 분자 기하·결합각 (VSEPR)',
+            answer: `**${m.ko} (${m.formula})**의 분자 모양과 결합각은 **${m.shape}**입니다.\n• **극성:** ${m.polar}`,
+            why: [`VSEPR 이론으로 '${m.ko}'의 입체 구조와 결합각을 도출했습니다.`],
+            decisive_cause: `${m.ko} 결합각`, ignored_words: []
+          };
+        }
+      }
+    }
+  }
+
+  // 4. 118-Element First-Principles Q&A (single element or 2-element comparison)
+  const els = _p31FindElements(s);
+  if (els.length >= 2 && /(?:누가|어느\s*쪽|중(?:에|에서)|비교|더\s*커|더\s*크|더\s*세|차이)/.test(s) && /전기\s*음성도/.test(s)) {
+    const [e1, e2] = els;
+    const en1 = (typeof _EN_BASE !== 'undefined' && _EN_BASE[e1[1]]) || null;
+    const en2 = (typeof _EN_BASE !== 'undefined' && _EN_BASE[e2[1]]) || null;
+    if (en1 && en2) {
+      const win = en1 >= en2 ? e1 : e2;
+      const lose = en1 >= en2 ? e2 : e1;
+      const wVal = Math.max(en1, en2), lVal = Math.min(en1, en2);
+      const diff = (wVal - lVal).toFixed(2);
+      return {
+        answered: true, method: '주기율표 1원리 비교',
+        answer: `**${win[2]}(${win[1]})**의 전기음성도가 더 큽니다 (**${win[1]} ${wVal}** > **${lose[1]} ${lVal}**, 차이 ΔEN = **${diff}**).\n`
+          + `• **이유:** 주기율표에서 **오른쪽 위로 갈수록** 유효핵전하가 커지고 원자 반지름이 작아져 결합 전자를 끌어당기는 힘이 강해집니다.\n`
+          + `• **결합 성격:** 두 원자가 결합하면 전자가 **${win[1]} 쪽(${win[1]} δ⁻)**으로 치우친 ${Number(diff) > 1.7 ? '이온결합' : Number(diff) >= 0.4 ? '극성 공유결합' : '무극성 공유결합'}을 형성합니다.`,
+        why: [`Pauling 전기음성도 수치 비교: ${win[1]}(${wVal}) vs ${lose[1]}(${lVal})`],
+        decisive_cause: `전기음성도 비교 (${win[1]} > ${lose[1]})`, ignored_words: []
+      };
+    }
+  }
+
+  if (els.length === 1) {
+    const el = els[0];
+    const [Z, sym, ko, en, mass, grp, per] = el;
+    const enVal = (typeof _EN_BASE !== 'undefined' && _EN_BASE[sym]) ? _EN_BASE[sym] : null;
+    const cls = _p31ClassifyElement(el);
+    const vb = _p31ValenceAndBonding(el);
+    const cfg = _p31ElectronConfig(Z);
+
+    // 4a. Atomic number ("C는 몇번?", "탄소 몇번?", "Na 원자번호?")
+    if (/(?:몇\s*번|원자\s*번호|양성자\s*(?:수|몇\s*개))/.test(s)) {
+      return {
+        answered: true, method: '주기율표 1원리 조회',
+        answer: `**${ko} (${sym}, ${en})**의 원자번호는 **${Z}번**입니다.\n`
+          + `• **의미:** 양성자 **${Z}개**(중성 원자 전자 ${Z}개)\n`
+          + `• **위치·분류:** ${per}주기 ${grp}족 · ${cls}\n`
+          + `• **원자량:** ${mass} g/mol` + (enVal ? ` · **전기음성도:** ${enVal}` : ''),
+        why: [`주기율표 118원소 테이블에서 ${ko}(${sym})의 원자번호 Z=${Z}를 직접 조회했습니다.`],
+        decisive_cause: `${ko}(${sym}) 원자번호 ${Z}번`, ignored_words: []
+      };
+    }
+
+    // 4b. Element symbol ("칼륨 기호 뭐야?", "나트륨 원소기호?")
+    if (/(?:원소\s*기호|기호)/.test(s)) {
+      return {
+        answered: true, method: '주기율표 1원리 조회',
+        answer: `**${ko} (${en})**의 원소기호는 **${sym}**입니다.\n• **기본 정보:** 원자번호 **${Z}번**, ${per}주기 ${grp}족, ${cls}, 원자량 ${mass} g/mol`,
+        why: [`주기율표에서 ${ko}의 원소기호 '${sym}'을 조회했습니다.`],
+        decisive_cause: `${ko} 원소기호 ${sym}`, ignored_words: []
+      };
+    }
+
+    // 4c. Electron configuration ("탄소 전자배치", "산소 전자배치")
+    if (/(?:전자\s*배치|오비탈\s*배치|electron\s*config)/i.test(s)) {
+      return {
+        answered: true, method: '오비탈 전자배치 계산 (Aufbau)',
+        answer: `**${ko} (${sym}, 원자번호 ${Z})**의 바닥상태 전자배치는 **${cfg}**입니다.\n`
+          + `• **원자가 전자:** ${vb.ve !== null ? `**${vb.ve}개** (${per}주기 ${grp}족)` : `${per}주기 ${grp}족`}\n`
+          + `• **원리:** 쌓음 원리(1s → 2s → 2p → 3s → 3p → 4s → 3d…), 파울리 배타 원리, 훈트 규칙에 따라 전자를 채웁니다.`,
+        why: [`원자번호 Z=${Z}로부터 쌓음 원리(Aufbau) 알고리즘으로 전자배치를 계산했습니다.`],
+        decisive_cause: `${ko}(${sym}) 전자배치`, ignored_words: []
+      };
+    }
+
+    // 4d. Bond count / lone pairs / valence electrons ("C는 결합 몇개 해?", "질소 비공유 전자쌍 몇개?", "산소 원자가 전자?")
+    if (/(?:결합\s*몇\s*개|팔\s*몇\s*개|비공유\s*전자쌍\s*몇|원자가\s*전자\s*몇|최외각\s*전자\s*몇)/.test(s)) {
+      const bondText = vb.bonds !== null
+        ? `**${ko} (${sym}, ${per}주기 ${grp}족)**은 중성 분자에서 보통 **원자가 전자 ${vb.ve}개**, **공유결합 ${vb.bonds}개**, **비공유 전자쌍 ${vb.lp}쌍**을 갖습니다.`
+        : `**${ko} (${sym}, ${per}주기 ${grp}족)**는 전이금속/내부전이원소로 산화수에 따라 결합 수가 달라집니다.`;
+      return {
+        answered: true, method: '원자가 전자·옥텟 1원리 도출',
+        answer: `${bondText}\n• **원리:** ${vb.note}\n• **전자배치:** ${cfg}`,
+        why: [`${grp}족 원자가 전자 수와 옥텟 규칙으로부터 결합 수 및 비공유 전자쌍 수를 도출했습니다.`],
+        decisive_cause: `${ko}(${sym}) 결합 수·비공유 전자쌍`, ignored_words: []
+      };
+    }
+
+    // 4e. Metal vs Nonmetal ("C는 금속이야 비금속이야?", "Na는 금속이야?")
+    if (/(?:금속|비금속|준금속)/.test(s)) {
+      return {
+        answered: true, method: '주기율표 원소 분류',
+        answer: `**${ko} (${sym}, 원자번호 ${Z})**는 **${cls}**입니다.\n`
+          + `• **위치:** ${per}주기 ${grp}족` + (enVal ? ` · **전기음성도:** ${enVal}` : '') + `\n`
+          + `• **특징:** ${vb.note}`,
+        why: [`주기율표 족·주기 위치로 ${ko}(${sym})의 금속/비금속 성질을 분류했습니다.`],
+        decisive_cause: `${ko}(${sym}) 분류: ${cls}`, ignored_words: []
+      };
+    }
+
+    // 4f. Short identity question ("Na가 뭐야?", "Cl이 뭐야?", "C가 뭐야?", "탄소가 뭐야?")
+    if (/^(?:[A-Za-z]{1,2}|[가-힣]{1,5})(?:이|가|은|는|란|이란)?\s*(?:뭐야|무엇|무엇인가|무엇인가요|어떤\s*원소|알려줘|설명해줘)[?？!.]*$/.test(s)) {
+      return {
+        answered: true, method: '주기율표 1원리 원소 프로필',
+        answer: `**${ko} (${sym}, ${en})** — 원자번호 **${Z}번** 원소 (${per}주기 ${grp}족, **${cls}**)\n`
+          + `• **기본 수치:** 원자량 **${mass} g/mol**` + (enVal ? ` · Pauling 전기음성도 **${enVal}**` : '') + `\n`
+          + `• **전자배치:** ${cfg}\n`
+          + `• **결합 성향:** ${vb.note}`,
+        why: [`원소 '${ko}(${sym})'의 기본 프로필을 주기율표 1원리로 생성했습니다.`],
+        decisive_cause: `${ko}(${sym}) 원소 소개`, ignored_words: []
+      };
+    }
+  }
+
+  return null;
+}
+
 // ============================================================================
 // PHASE 30: DEEP CONCEPTUAL KNOWLEDGE GRAPH & FULL-DB CONCEPT SYNTHESIZER
 // ============================================================================
@@ -6593,7 +7187,9 @@ function _p25AskOfflineEntry(a, runCoreFn) {
     res = _p28MicroCausalFrameSolve(effectiveQ);
   }
   if (!res && !dstCtx.isOffTopic) {
-    res = _p30DeepConceptSolve(effectiveQ);
+    const f31 = _p31SolveFoundation(effectiveQ, dstCtx);
+    if (f31) res = f31;
+    else res = _p30DeepConceptSolve(effectiveQ);
   }
 
   // Step 4: Core Deterministic Pipeline (Phases 1-24)
