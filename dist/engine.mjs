@@ -5007,8 +5007,46 @@ function _p28AnalyzeElectronicGraph(smiles) {
     }
   }
 
+  // Phase 29 Precision: Detect alpha,beta-unsaturated carbonyl (Michael acceptor 1,4-electrophilic beta-C)
+  for (let i = 0; i < m.a.length; i++) {
+    if (m.a[i].e !== 'C' || arom.has(i)) continue;
+    const nbs = m.nb(i);
+    const hasC2C = nbs.find(j => m.a[j].e === 'C' && m.bond(i, j) === 2 && !arom.has(j));
+    if (hasC2C != null) {
+      const alphaAdjCO = m.nb(hasC2C).some(k => k !== i && m.a[k].e === 'C' && m.nb(k).some(o => m.a[o].e === 'O' && m.bond(k, o) === 2));
+      if (alphaAdjCO) {
+        electrophiles.push(`C#${i+1} (α,β-불포화 카보닐의 β-탄소): **공액 1,4-첨가(마이클 수용체) δ⁺ 자리** (무른 친핵체·유기구리 R₂CuLi 공격)`);
+      }
+    }
+  }
+
+  // Phase 29 Precision: Aromatic ring substituent electronic directing analysis (+R/-R/-I)
   if (arom.size >= 6) {
-    nucleophiles.push('방향족 π 전자계(4n+2): 전자가 풍부하지만 방향족성 보존을 위해 첨가 대신 **친전자성 방향족 치환(EAS)** 수행');
+    const dirs = [];
+    for (const ci of arom) {
+      for (const sub of m.nb(ci)) {
+        if (arom.has(sub)) continue;
+        const se = m.a[sub].e;
+        const sNbs = m.nb(sub);
+        if (se === 'O' || se === 'N') {
+          const hasDoubleO = sNbs.some(k => m.a[k].e === 'O' && m.bond(sub, k) === 2);
+          if (se === 'N' && hasDoubleO) dirs.push('−NO₂ (강한 −R/−I 비활성화기 → **meta-지향성**)');
+          else dirs.push(`−${se} 치환기 (비공유전자쌍 +R 강한 활성화기 → **ortho/para-지향성**, EAS 매우 빠름)`);
+        } else if (/^(F|Cl|Br|I)$/.test(se)) {
+          dirs.push(`−${se} (할로젠: −I 비활성화이나 비공유전자쌍 +R로 **ortho/para-지향성**)`);
+        } else if (se === 'C') {
+          const hasCO = sNbs.some(k => m.a[k].e === 'O' && m.bond(sub, k) === 2);
+          const hasCN = sNbs.some(k => m.a[k].e === 'N' && m.bond(sub, k) === 3);
+          if (hasCO || hasCN) dirs.push('카보닐/나이트릴 치환기 (−R 비활성화기 → **meta-지향성**)');
+          else dirs.push('알킬 치환기 (+I 초공액 약한 활성화기 → **ortho/para-지향성**)');
+        }
+      }
+    }
+    if (dirs.length) {
+      nucleophiles.push('방향족 π 전자계(EAS 지향성 분석): ' + dirs.join('; '));
+    } else {
+      nucleophiles.push('방향족 π 전자계(4n+2): 전자가 풍부하지만 방향족성 보존을 위해 첨가 대신 **친전자성 방향족 치환(EAS)** 수행');
+    }
   }
 
   return { electrophiles, nucleophiles, acidicSites, leavingGroups, hasHBondDonor, hasHBondAcceptor, maxDeltaEN, aromSize: arom.size };
@@ -5519,8 +5557,14 @@ function _p26BuildRRFIndex() {
     const tf = new Map();
     for (const t of toks) tf.set(t, (tf.get(t) || 0) + 1);
     const titleToks = new Set(_p26Tokenize([title, ...(aliases || [])].join(' ')));
+    // Phase 29: Tier Prior Weight (alpha_tier) + Specificity Factor
+    const tierWeight = /핵심개념|인과추론|단계별 가이드/.test(kind) ? 1.35
+      : /유기화학 튜터|일반화학 튜터/.test(kind) ? 1.25
+      : /온톨로지/.test(kind) ? (body.length >= 120 ? 1.15 : 0.85)
+      : 0.70;
+    const specWeight = Math.min(1.45, Math.max(0.75, 0.85 + Math.min(titleToks.size, 4) * 0.14));
     docs.push({
-      id, title, body, kind,
+      id, title, body, kind, tierWeight, specWeight,
       entities: new Set((entities || []).map(x => String(x).toLowerCase())),
       tf, len: toks.length || 1, titleToks,
       ng: _p26CharNgrams([title, ...(aliases || []), body.slice(0, 140)].join(' '))
@@ -5586,7 +5630,7 @@ function _p26BuildRRFIndex() {
   return _P26_RRF_INDEX;
 }
 
-function _p26HybridRRFSolve(q, dstCtx) {
+function _p26HybridRRFSolve(q, dstCtx, prevState) {
   if (!q || q.length < 2) return null;
   if (typeof _OFFTOPIC_BLOCK !== 'undefined' && _OFFTOPIC_BLOCK.test(q)) return null;
 
@@ -5683,10 +5727,35 @@ function _p26HybridRRFSolve(q, dstCtx) {
     }
   });
 
-  const ranked = [...rrfMap.entries()].sort((a, c) => c[1] - a[1]);
-  if (!ranked.length) return null;
+  // Phase 29: 3-Factor Dynamic Node Weighting W(v|q,S_t) = alpha_tier * beta_spec * (1 + gamma * SpreadAct)
+  const activeEnt = prevState && prevState.primaryEntity ? String(prevState.primaryEntity).toLowerCase() : '';
+  const activeIntent = prevState && prevState.activeIntent ? String(prevState.activeIntent) : '';
+  const customWeights = (prevState && prevState.node_weights && typeof prevState.node_weights === 'object') ? prevState.node_weights : null;
 
-  const [bestId, bestRrf] = ranked[0];
+  const weighted = [...rrfMap.entries()].map(([id, rawRrf]) => {
+    const doc = index.docs[id];
+    let w = (doc.tierWeight || 1.0) * (doc.specWeight || 1.0);
+    // Spreading Activation from current dialogue state S_t (1-hop cluster boost)
+    let spread = 0;
+    if (activeEnt && (doc.title.toLowerCase().includes(activeEnt) || doc.body.toLowerCase().includes(activeEnt))) {
+      spread += 0.30;
+    }
+    if (activeIntent === 'sn_e_mech' && /sn1|sn2|e1|e2|친핵|이탈기|제거/i.test(doc.title)) spread += 0.20;
+    else if (activeIntent === 'acid_base' && /산|염기|pka|ario|공명/i.test(doc.title)) spread += 0.20;
+    else if (activeIntent === 'spectroscopy' && /ir|nmr|ms|분광/i.test(doc.title)) spread += 0.20;
+    else if (activeIntent === 'stereochem' && /입체|카이랄|거울상|메소|r\/s|e\/z/i.test(doc.title)) spread += 0.20;
+    // Optional explicit per-node or per-tier weight override
+    if (customWeights) {
+      if (typeof customWeights[doc.id] === 'number') w *= customWeights[doc.id];
+      if (typeof customWeights[doc.kind] === 'number') w *= customWeights[doc.kind];
+    }
+    const finalScore = rawRrf * w * (1 + spread);
+    return [id, finalScore, rawRrf, w, spread];
+  }).sort((a, c) => c[1] - a[1]);
+
+  if (!weighted.length) return null;
+
+  const [bestId, bestWeighted, bestRrf, bestW, bestSpread] = weighted[0];
   const bestMeta = metaMap.get(bestId) || { bm25: 0, tm: 0, ng: 0, kg: 0 };
   const bestDoc = index.docs[bestId];
 
@@ -5696,9 +5765,9 @@ function _p26HybridRRFSolve(q, dstCtx) {
 
   return {
     answered: true,
-    method: `하이브리드 RRF 검색 (${bestDoc.kind})`,
+    method: `가중 온톨로지 RRF (${bestDoc.kind})`,
     answer: bestDoc.body,
-    why: [`BM25 + 문자 N-gram + 화학 온톨로지 RRF 융합 검색으로 '${bestDoc.title}' 개념을 매칭했습니다.`],
+    why: [`BM25 + 문자 N-gram + 동적 노드 가중치(W=${bestW.toFixed(2)}${bestSpread > 0 ? `, 맥락활성화 +${Math.round(bestSpread*100)}%` : ''})로 '${bestDoc.title}' 노드를 선택했습니다.`],
     decisive_cause: bestDoc.title,
     ignored_words: []
   };
@@ -6087,7 +6156,7 @@ function _p25AskOfflineEntry(a, runCoreFn) {
 
   // Step 5.5: Phase 26 Hybrid RRF Retrieval (BM25 + Char N-gram + KG Entity Alignment)
   if ((!res || !res.answered) && !dstCtx.isOffTopic) {
-    const rrfHit = _p26HybridRRFSolve(effectiveQ, dstCtx);
+    const rrfHit = _p26HybridRRFSolve(effectiveQ, dstCtx, prevState);
     if (rrfHit) res = rrfHit;
   }
 
