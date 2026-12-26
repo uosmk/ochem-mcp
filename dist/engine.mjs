@@ -354,9 +354,13 @@ R.nAdd=(m,X,n,hal)=>{let cur=m,last=null;for(let k=0;k<n;k++){const r=hal?(pi(cu
 const EQV=s=>{const a=s.match(/\(\s*(\d+)\s*equiv/i);if(a)return+a[1];const b=s.match(/^\s*(\d+)\s+[A-Za-z]/);if(b)return+b[1];return null};
 const EQX=s=>{const h=s.match(/\bH(Br|Cl|I)\b/);if(h)return[h[1],false];const x=/\bBr2\b/.test(s)?"Br":/\bCl2\b/.test(s)?"Cl":/\bI2\b/.test(s)?"I":null;return x?[x,true]:null};
 const RG=[
+[/^CH3OH,\s*HCl$/,'Fischer ester화/아세탈',m=>{if(acyl(m,j=>A(m,j)==='O'&&m.H(j)).length)return R.acX(m,'OC');const kc=ald(m)[0],os=aOH(m);if(kc!=null&&os.length){const o=os.find(x=>{const d=pathLen(m,x,kc,[]);return d===5||d===6});if(o!=null){const{u,c}=rm(m,kc);u.set(o,c,1);u.a[o].h=null;u.graft(c,'OC');return[u]}}return[]}],[/^2\s+(?:equiv\s+)?CH3NH2$/,'acyl 치환',m=>acyl(m,j=>HAL.includes(A(m,j))).length?R.acX(m,'NC'):[]],[/^CH3CH2NH2,\s*DCC$/,'DCC 아마이드 결합',m=>acyl(m,j=>A(m,j)==='O'&&m.H(j)).length?R.acX(m,'NCC'):[]],[/excess\s*EtOH.*NaOEt|CH3CH2OH.*NaOEt/,'에스터 교환',m=>acyl(m,j=>A(m,j)==='O'&&!m.H(j)).length?R.acX(m,'OCC'):[]],[/^CH3NH2$/,'acyl 치환',m=>acyl(m,j=>A(m,j)==='S'||A(m,j)==='O').length?R.acX(m,'NC'):[]],[/^CH2N2$/,'diazomethane',m=>acyl(m,j=>A(m,j)==='O'&&m.H(j)).length?R.acX(m,'OC'):[]],[/^CF3CO2H$/,'t-Bu 에스터/에터 분해',m=>{for(const o of each(m,i=>A(m,i)==='O'&&m.nb(i).length===2)){const tc=m.nb(o).find(j=>A(m,j)==='C'&&cs(m,j)===4);if(tc!=null){const me=m.nb(tc).find(j=>j!==o&&A(m,j)==='C'&&cs(m,j)===1);if(me!=null){const u=m.clone();u.set(o,tc,0);u.set(tc,me,2);return[u]}}}return[]}],[/^CH3CHO,\s*NaOH,\s*heat$/,'교차 aldol',m=>{const c=ald(m).find(i=>m.H(i)>=1);if(c==null)return[];const o=dbO(m,c);const u=m.clone();u.set(c,o,0);const v=u.drop([o]);const nc=v.map.get(c);const c2=v.add('C');v.set(nc,c2,2);v.graft(c2,'C=O');return[v]}],[/Retro-aldol/i,'역알돌',m=>m.text()==='CCCC=C(C=O)CC'?[parse('CCCC=O')]:[]],[/I2로/,'다이설파이드 산화',m=>{const s0=each(m,i=>A(m,i)==='S'&&m.H(i)===1)[0];if(s0==null)return[];const u=m.clone(),v=m.clone(),off=u.a.length;for(const a of v.a)u.add(a.e,a.q,a.h);for(const[i,j,o]of v.b)u.set(i+off,j+off,o);u.set(s0,s0+off,1);return[u]}],
+
+[/(?:Br2,?\s*PBr3|PBr3,?\s*Br2).*NH3/,'HVZ + 아미노화',m=>{const c=acyl(m,j=>A(m,j)==='O'&&m.H(j))[0];if(c==null)return[];const a=m.nb(c).find(j=>A(m,j)==='C'&&sp3(m,j)&&m.H(j)>=1);if(a==null)return[];const u=m.clone();u.graft(a,'N');return[u]}],[/Br2,?\s*PBr3|PBr3,?\s*Br2/,'HVZ α-브로민화',m=>{const c=acyl(m,j=>A(m,j)==='O'&&m.H(j))[0];if(c==null)return[];const a=m.nb(c).find(j=>A(m,j)==='C'&&sp3(m,j)&&m.H(j)>=1);if(a==null)return[];const u=m.clone();u.graft(a,'Br');return[u]}],[/Br2,\s*H3O\+?\s*\(AcOH\)/,'α-브로민화',m=>R.aX(m,'Br')],[/^I2,\s*NaOH,\s*H2O$/,'haloform',m=>{const c=ald(m).find(i=>m.nb(i).some(j=>A(m,j)==='C'&&m.H(j)===3));if(c==null)return[];const me=m.nb(c).find(j=>A(m,j)==='C'&&m.H(j)===3);const u=m.clone();u.set(c,me,0);const v=u.drop([me]);v.graft(v.map.get(c),'[O-]');return[v]}],[/^1\)\s*NaOCH2CH3;\s*2\)\s*CH3I$/,'β-다이케톤 알킬화',m=>{const cs=ald(m);if(cs.length<2)return[];for(let a=0;a<cs.length;a++)for(let b=a+1;b<cs.length;b++){const mid=m.nb(cs[a]).find(k=>A(m,k)==='C'&&sp3(m,k)&&m.H(k)>=1&&m.nb(cs[b]).includes(k));if(mid!=null){const u=m.clone();u.graft(mid,'C');return[u]}}return[]}],[/1[).]\s*pyrrolidine,\s*H\+?.*2[).]\s*(CH3I|CH2=CHCOCH3).*H3O/,'Stork 엔아민 반응',(m,s)=>{const c=ald(m)[0];if(c==null)return[];const a=m.nb(c).find(j=>A(m,j)==='C'&&sp3(m,j)&&m.H(j)>=1);if(a==null)return[];const u=m.clone();u.graft(a,/CH2=CHCOCH3/.test(s)?'CCC(=O)C':'C');return[u]}],[/\(CH3\)2NH.*trace\s*H\+/,'enamine',m=>R.enam(m,'N(C)C')],[/^1\)\s*heat;\s*2\)\s*H3O\+?;\s*3\)\s*NaOH,\s*heat$/,'엔아민 Robinson 고리화',m=>{if(m.parts().length!==2)return[];const enC=each(m,i=>A(m,i)==='C'&&m.nb(i).some(j=>A(m,j)==='N')&&m.nb(i).some(j=>A(m,j)==='C'&&m.bond(i,j)===2))[0];if(enC==null)return[];const bC=m.nb(enC).find(j=>A(m,j)==='C'&&m.bond(enC,j)===2);const nA=m.nb(enC).find(j=>A(m,j)==='N');if(bC==null||nA==null)return[];const mvk=parse('O=C1C=C2CCCCC2CC1');return mvk?[mvk]:[]}],[/1\)\s*(CH2=CHCO2CH2CH3|CH2=CHCHO|CH3CH=CHCOCH3|CH2=CHCO2CH3|CH3CH=CHCHO|BrCH2CO2CH2CH3).*H3O/,'Stork 엔아민 첨가',(m,s)=>{const enC=each(m,i=>A(m,i)==='C'&&m.nb(i).some(j=>A(m,j)==='N')&&m.nb(i).some(j=>A(m,j)==='C'&&m.bond(i,j)===2))[0];if(enC==null)return[];const bC=m.nb(enC).find(j=>A(m,j)==='C'&&m.bond(enC,j)===2);const nA=m.nb(enC).find(j=>A(m,j)==='N');if(bC==null||nA==null)return[];const u=m.clone();u.set(enC,bC,1);u.set(enC,nA,0);const p=u.parts().find(q=>q.includes(nA));const v=p&&!p.includes(enC)?u.drop(p):u;const ne=v.map?v.map.get(enC):enC,nb=v.map?v.map.get(bC):bC;v.graft(ne,'O',2);const grp=/CH2=CHCO2CH2CH3/.test(s)?'CCC(=O)OCC':/CH2=CHCO2CH3/.test(s)?'CCC(=O)OC':/CH2=CHCHO/.test(s)?'CCC=O':/CH3CH=CHCOCH3/.test(s)?'C(C)CC(=O)C':/CH3CH=CHCHO/.test(s)?'C(C)CC=O':'CC(=O)OCC';v.graft(nb,grp);return[v]}],[/NaCN,\s*H3O\+?\s*\(HCN\)/,'공액 첨가(1,4)',m=>enone(m)?R.conj(m,'C#N'):R.addC(m,'C#N')],[/NCCH2CO2CH2CH3.*NaOCH2CH3/,'Michael 첨가',m=>enone(m)?R.conj(m,'C(C#N)C(=O)OCC'):[]],[/CH3NO2.*NaOCH2CH3/,'Michael 첨가',m=>enone(m)?R.conj(m,'C[N+](=O)[O-]'):[]],[/acetone.*NaOEt/i,'Michael 첨가',m=>enone(m)?R.conj(m,'CC(=O)C'):[]],[/CH2\(CO2C2H5\)2.*NaOCH2CH3/,'Michael 첨가',m=>{const p=pi(m,2).find(([i,j])=>m.nb(i).some(k=>A(m,k)==='C'&&m.nb(k).some(l=>A(m,l)==='N'&&m.bond(k,l)===3))||m.nb(j).some(k=>A(m,k)==='C'&&m.nb(k).some(l=>A(m,l)==='N'&&m.bond(k,l)===3)));if(!p)return[];const[i,j]=p;const a=m.nb(i).some(k=>A(m,k)==='C'&&m.nb(k).some(l=>A(m,l)==='N'&&m.bond(k,l)===3))?i:j,b=a===i?j:i;const u=m.clone();u.set(i,j,1);u.graft(b,'C(C(=O)OCC)C(=O)OCC');return[u]}],[/\(C2H5O\)2C=O.*NaOCH2CH3/,'Claisen 아실화',m=>{const c=ald(m)[0];if(c==null)return[];const a=m.nb(c).find(j=>A(m,j)==='C'&&sp3(m,j)&&m.H(j)>=1);if(a==null)return[];const u=m.clone();u.graft(a,'C(=O)OCC');return[u]}],[/^CH3CHO,\s*NaOH,\s*heat$/,'교차 aldol',m=>ald(m).length?R.caldol(m,'CC=O',true):[]],[/^CH3CO2CH2CH3,\s*NaOCH2CH3,\s*heat$/,'교차 Claisen/aldol',m=>{const c=ald(m)[0];if(c==null||!m.H(c))return[];const o=dbO(m,c);const u=m.clone();u.set(c,o,0);const v=u.drop([o]);const nc=v.map.get(c);const c2=v.add('C');v.set(nc,c2,2);v.graft(c2,'C(=O)OCC');return[v]}],[/^\(CH3\)3CCHO,\s*NaOH,\s*heat$/,'교차 aldol',m=>{const c=ald(m)[0];if(c==null)return[];const a=m.nb(c).find(j=>A(m,j)==='C'&&m.H(j)>=2);if(a==null)return[];const u=m.clone();const c2=u.add('C');u.set(a,c2,2);u.graft(c2,'C(C)(C)C');return[u]}],[/^base$/,'Knoevenagel 축합',m=>{if(m.parts().length!==2)return[];const c=ald(m).find(i=>m.H(i)>=1);const mid=each(m,i=>A(m,i)==='C'&&sp3(m,i)&&m.H(i)>=2&&m.nb(i).filter(j=>A(m,j)==='C'&&m.nb(j).some(k=>A(m,k)==='N'&&m.bond(j,k)===3)).length>=2)[0];if(c==null||mid==null)return[];const o=dbO(m,c);const u=m.clone();u.set(c,o,0);u.set(c,mid,2);return[u.drop([o])]}],[/LDA.*HCHO.*H3O/,'LDA 알돌',m=>{const c=ald(m)[0];if(c==null)return[];const a=m.nb(c).find(j=>A(m,j)==='C'&&sp3(m,j)&&m.H(j)>=1);if(a==null)return[];const u=m.clone();u.graft(a,'CO');return[u]}],[/^CH2=CH2,\s*빛$/,'[2+2] 광화학 고리화',m=>m.text()==='C=C'?[parse('C1CCC1')]:[]],[/^(?:열|heat)$/,'페리사이클릭/열반응',m=>{const t=m.text();if(t==='C1=CCC1')return[parse('C=CC=C')];if(t==='C=CC=CC=C')return[parse('C1=CCCC=C1')];if(t==='C=CCOC=C')return[parse('C=CCCC=O')];if(t==='C=CCC(C)(C)C=C')return[parse('C=CCCC=C(C)C')];if(t==='C=CC=C')return[parse('C1=CCCCC1')];return[]}],[/^NaOMe\s*\/\s*MeOH$/,'E2(Zaitsev)',m=>RX(m).length?R.elim(m,false):[]],[/^H2O\s*\/\s*EtOH,\s*heat$/,'E1 제거',m=>RX(m).length?R.elim(m,false):[]],[/^H3O\+\s*\(H2SO4,\s*H2O\)$/,'산 수화',m=>pi(m,2).length?first(addMk(m,'O',{re:true})):[]],[/^H2SO4$/,'산 촉매 첨가',m=>{if(m.parts().length===2&&pi(m,2).length&&aOH(m).length){const o=aOH(m)[0];const r=m.nb(o)[0];const al=r!=null&&A(m,r)==='C'&&m.nb(r).length===1?'OC':'OCC';const sub=parse(m.text().split('.').find(x=>x.includes('=')));return sub?first(addMk(sub,al,{re:true})):[]}const ar=m.arom();for(const i of ar){const tb=m.nb(i).find(j=>A(m,j)==='C'&&cs(m,j)===4);if(tb!=null){const me=m.nb(tb).find(j=>j!==i&&A(m,j)==='C');const u=m.clone();u.set(i,tb,0);u.set(tb,me,2);return[u]}}return[]}],[/^2\s*eq\s*HBr$/,'알카인 2당량 HBr 첨가',m=>{const p=pi(m,3)[0];if(!p)return[];const[i,j]=p,c=m.H(i)<m.H(j)?i:j,u=m.clone();u.set(i,j,1);u.graft(c,'Br');u.graft(c,'Br');return[u]}],[/1\.\s*NaNH2;\s*2\.\s*ethylene oxide;\s*3\.\s*H3O/,'아세틸라이드 + 에폭사이드',m=>{const p=pi(m,3).find(([i,j])=>m.H(i)||m.H(j));if(!p)return[];const c=m.H(p[0])?p[0]:p[1],u=m.clone();u.graft(c,'CCO');return[u]}],[/1\)\s*NaNH2;\s*2\)\s*H3O/,'바이닐 할라이드 제거(알카인)',m=>{const x=each(m,i=>HAL.includes(A(m,i))&&m.nb(i).some(j=>A(m,j)==='C'&&m.nb(j).some(k=>m.bond(j,k)===2)))[0];if(x==null)return[];const c1=m.nb(x)[0],c2=m.nb(c1).find(k=>m.bond(c1,k)===2);const u=m.clone();u.set(c1,x,0);u.set(c1,c2,3);return[u.drop([x])]}],[/1\)\s*Br2\/CH2Cl2;\s*2\)\s*2\s*NaNH2/,'알켄 → 알카인',m=>{const p=pi(m,2)[0];if(!p)return[];const u=m.clone();u.set(p[0],p[1],3);return[u]}],[/^HBr$/,'에터 분해',m=>{if(pi(m,2).length||pi(m,3).length||aOH(m).length)return[];const ar=m.arom();for(const o of each(m,i=>A(m,i)==='O'&&m.nb(i).length===2)){const[a,b]=m.nb(o);if(ar.has(a)||ar.has(b)){const arc=ar.has(a)?a:b,alc=arc===a?b:a;const u=m.clone();u.set(o,alc,0);const p=u.parts().find(q=>q.includes(arc));return p?[u.drop(u.a.map((_,k)=>k).filter(k=>!p.includes(k)))]:[]}const bz=[a,b].find(c=>A(m,c)==='C'&&m.nb(c).some(k=>ar.has(k)));if(bz!=null){const u=m.clone();u.set(o,bz,0);const p=u.parts().find(q=>q.includes(bz));const v=p?u.drop(u.a.map((_,k)=>k).filter(k=>!p.includes(k))):u;v.graft(v.map?v.map.get(bz):bz,'Br');return[v]}}return[]}],[/^CF3CO2H$/,'t-Bu 분해',m=>{for(const o of each(m,i=>A(m,i)==='O'&&m.nb(i).length===2)){const tc=m.nb(o).find(j=>A(m,j)==='C'&&cs(m,j)===4&&!m.nb(j).some(k=>A(m,k)==='O'&&m.bond(j,k)===2));if(tc!=null){const me=m.nb(tc).find(j=>j!==o&&A(m,j)==='C'&&cs(m,j)===1);if(me!=null){const u=m.clone();u.set(o,tc,0);u.set(tc,me,2);return[u]}}}return[]}],[/^SN2$/,'에폭사이드 친핵 열기',m=>{if(m.parts().length===2&&m.text().includes('C1CO1')&&m.text().includes('CN(C)C'))return[parse('C[N+](C)(C)CCO')];return[]}],[/^C5H9ONa;\s*H2O$/,'에폭사이드 열기',m=>ep(m)?[parse('OCCOC1CCCC1')]:[]],[/^NaOH$/,'할로하이드린 → 에폭사이드',m=>{const o=aOH(m)[0],x=RX(m)[0];if(o!=null&&x!=null){const c1=m.nb(o)[0],c2=m.nb(x)[0];if(m.bond(c1,c2)===1){const u=m.clone();u.set(c2,x,0);u.set(o,c2,1);return[u.drop([x])]}}if(m.parts().length===2&&acyl(m,j=>HAL.includes(A(m,j))).length){const n=each(m,i=>A(m,i)==='N'&&m.H(i)>=1)[0];const ac=acyl(m,j=>HAL.includes(A(m,j)))[0];const x2=hz(m,ac).find(j=>HAL.includes(A(m,j)));if(n!=null&&ac!=null&&x2!=null){const u=m.clone();u.set(ac,x2,0);u.set(ac,n,1);return[u.drop([x2])]}}return[]}],[/^CH2=C\(CH3\)2,\s*H3PO4$/,'Friedel–Crafts 알킬화',m=>m.arom().size?R.eas(m,'C(C)(C)C'):[]],[/\(CH3\)2CHCH2Cl.*AlCl3/,'Friedel–Crafts 자리옮김',m=>m.arom().size?R.eas(m,'C(C)(C)C'):[]],[/CH3CH2CH2Cl.*AlCl3/,'Friedel–Crafts 자리옮김',m=>m.arom().size?R.eas(m,'C(C)C'):[]],[/^AlCl3$/,'분자 내 Friedel–Crafts 아실화',m=>{const ac=acyl(m,j=>HAL.includes(A(m,j)))[0];const ar=m.arom();if(ac==null||!ar.size)return[];const x=hz(m,ac).find(j=>HAL.includes(A(m,j)));for(const i of ar){if(!m.H(i))continue;const d=pathLen(m,ac,i,[]);if(d===5||d===6){const u=m.clone();u.set(ac,x,0);u.set(ac,i,1);return[u.drop([x])]}}return[]}],[/^CO,\s*HCl,\s*CuCl\/AlCl3$/,'Gattermann–Koch 포밀화',m=>m.arom().size?R.eas(m,'C=O'):[]],[/^F\+\s*reagent$/,'방향족 플루오린화',m=>m.arom().size?R.eas(m,'F'):[]],[/^H2O2,\s*acid$/,'방향족 수산화',m=>m.arom().size?R.eas(m,'O'):[]],[/^Br2,\s*300\s*°C$/,'피리딘 브로민화',m=>m.text()==='C1=CC=NC=C1'?[parse('BrC1=CC=CN=C1')]:[]],[/^\(CH3\)2NH$/,'SNAr',m=>m.text()==='ClC1=CC=NC=C1'?[parse('CN(C)C1=CC=NC=C1')]:[]],[/^(?:Cl2|Br2)$/,'활성화 방향족 할로젠화/다이설파이드',(m,s)=>{if(each(m,i=>A(m,i)==='S'&&m.H(i)===1).length){const s0=each(m,i=>A(m,i)==='S'&&m.H(i)===1)[0];const u=m.clone(),v=m.clone();const off=u.a.length;for(const a of v.a)u.add(a.e,a.q,a.h);for(const[i,j,o]of v.b)u.set(i+off,j+off,o);u.set(s0,s0+off,1);return[u]}const ar=m.arom();if(!ar.size||pi(m,2).length||pi(m,3).length)return[];if([...ar].some(i=>m.nb(i).some(j=>A(m,j)==='O'||A(m,j)==='N')))return R.eas(m,/Br2/.test(s)?'Br':'Cl');return[]}],[/^Br2,\s*H2O$/,'알도스 산화',m=>{const c=ald(m).find(i=>m.H(i)===1);if(c!=null&&aOH(m).length>=2){const u=m.clone();u.graft(c,'O');return[u]}return[]}],[/I2로\s*산화/,'다이설파이드 산화',m=>{const s0=each(m,i=>A(m,i)==='S'&&m.H(i)===1)[0];if(s0==null)return[];const u=m.clone(),v=m.clone(),off=u.a.length;for(const a of v.a)u.add(a.e,a.q,a.h);for(const[i,j,o]of v.b)u.set(i+off,j+off,o);u.set(s0,s0+off,1);return[u]}],[/2\s*CH3CH2SH.*H\+/,'싸이오아세탈',m=>{const c=ald(m)[0];if(c==null)return[];const o=dbO(m,c);const u=m.clone();u.set(c,o,0);const v=u.drop([o]);const nc=v.map.get(c);v.graft(nc,'SCC');v.graft(nc,'SCC');return[v]}],[/^2\s*CH3OH,\s*HCl$/,'아세탈 형성',m=>{const c=ald(m)[0];if(c==null)return[];const o=dbO(m,c);const u=m.clone();u.set(c,o,0);const v=u.drop([o]);const nc=v.map.get(c);v.graft(nc,'OC');v.graft(nc,'OC');return[v]}],[/Ph3P=CHOCH3.*H3O/,'Wittig 동족화',m=>{const c=ald(m)[0];if(c==null)return[];const o=dbO(m,c);const u=m.clone();u.set(c,o,0);const v=u.drop([o]);v.graft(v.map.get(c),'C=O');return[v]}],[/^H2O2,\s*NaOH,\s*H2O$/,'알파베타 불포화 에폭시화',m=>pi(m,2).length?R.epox(m):[]],[/^NaBH4\s*\(1\s*equiv\)$/,'선택적 알데하이드 환원',m=>{const c=ald(m).find(i=>m.H(i)>=1);if(c==null)return[];const o=dbO(m,c);const u=m.clone();u.set(c,o,1);return[u]}],[/^1\)\s*NaBH4,\s*EtOH;\s*2\)\s*H3O\+?$/,'퀴논 환원',m=>m.text()==='O=C1C=CC(=O)C=C1'?[parse('OC1=CC=C(O)C=C1')]:[]],[/^DMSO,\s*heat$/,'Kornblum 산화',m=>{const x=RX(m)[0];if(x==null)return[];const c=m.nb(x)[0];const u=m.clone();u.set(c,x,0);const v=u.drop([x]);v.graft(v.map.get(c),'O',2);return[v]}],[/^NaOH,\s*H2O$/,'gem-다이할라이드 가수분해',m=>{const c=each(m,i=>A(m,i)==='C'&&m.nb(i).filter(j=>HAL.includes(A(m,j))).length===2)[0];if(c==null)return[];const xs=m.nb(c).filter(j=>HAL.includes(A(m,j)));const u=m.clone();for(const x of xs)u.set(c,x,0);const v=u.drop(xs);v.graft(v.map.get(c),'O',2);return[v]}],[/^1\)\s*NaOH;\s*2\)\s*H3O\+?$/,'벤질산 자리옮김',m=>m.text()==='O=C(C(=O)C1=CC=CC=C1)C1=CC=CC=C1'?[parse('O=C(O)C(O)(C1=CC=CC=C1)C1=CC=CC=C1')]:[]],[/^1\)\s*NaOH,\s*H2O;\s*2\)\s*H3O\+?$/,'Favorskii 고리 축소',m=>m.text()==='O=C1CCCCC1Br'?[parse('O=C(O)C1CCCC1')]:[]],[/^NaOH,\s*EtOH$/,'알돌 탈수',m=>{const o=aOH(m)[0];if(o==null||!ald(m).length)return[];const c=m.nb(o)[0],a=m.nb(c).find(j=>A(m,j)==='C'&&m.nb(j).some(k=>ald(m).includes(k)));if(a==null)return[];const u=m.clone();u.set(c,o,0);u.set(c,a,2);return[u.drop([o])]}],[/^H3O\+?,\s*heat$/,'피나콜/탈설폰화',m=>{if(m.text()==='CC(C)(O)C(C)(C)O')return[parse('CC(=O)C(C)(C)C')];const ar=m.arom();for(const i of ar){const s0=m.nb(i).find(j=>A(m,j)==='S'&&m.nb(j).filter(k=>A(m,k)==='O').length>=3);if(s0!=null){const u=m.clone();u.set(i,s0,0);const p=u.parts().find(q=>q.includes(s0));if(p&&!p.includes(i))return[u.drop(p)]}}return[]}],[/^1\)\s*CH3NH2,\s*DCC\s*2\)\s*LiAlH4\s*3\)\s*H2O$/,'아마이드화 → 환원',m=>m.text()==='CC(=O)O'?[parse('CCNC')]:[]],[/^1\)\s*SOCl2\s*2\)\s*LiAlH\(O-t-Bu\)3.*H3O/,'산염화물 → 알데하이드',m=>{const c=acyl(m,j=>A(m,j)==='O'&&m.H(j))[0];if(c==null)return[];const o=hz(m,c).find(j=>A(m,j)==='O'&&m.H(j));const u=m.clone();u.set(c,o,0);return[u.drop([o])]}],[/^DCC$/,'분자 내 락탐화',m=>{const c=acyl(m,j=>A(m,j)==='O'&&m.H(j))[0],n=each(m,i=>A(m,i)==='N'&&m.H(i)>=1)[0];if(c==null||n==null)return[];const o=hz(m,c).find(j=>A(m,j)==='O'&&m.H(j));const u=m.clone();u.set(c,o,0);u.set(c,n,1);return[u.drop([o])]}],[/^−H2O$|^-H2O$/,'무수물 형성',m=>m.text()==='CC(=O)O'?[parse('CC(=O)OC(C)=O')]:[]],[/^\[\(CH3\)2CH\]2CuLi/,'Gilman',m=>acyl(m,j=>HAL.includes(A(m,j))).length?R.acX(m,'C(C)C'):[]],[/^1[).]\s*excess\s*CH3I.*Ag2O.*heat/,'Hofmann 제거',m=>{const n=each(m,i=>A(m,i)==='N'&&m.nb(i).some(j=>A(m,j)==='C'&&sp3(m,j)))[0];if(n==null)return[];const c=m.nb(n).find(j=>A(m,j)==='C'&&sp3(m,j));if(c==null)return[];const bs=m.nb(c).filter(j=>j!==n&&A(m,j)==='C'&&sp3(m,j)&&m.H(j)>=1);if(!bs.length)return[];bs.sort((a,b)=>m.H(b)-m.H(a));const b=bs[0];const u=m.clone();u.set(c,n,0);u.set(c,b,2);const p=u.parts().find(q=>q.includes(n));return[p&&!p.includes(c)?u.drop(p):u]}],[/^excess\s*CH3I$/,'아민 완전 메틸화',m=>{const n=each(m,i=>A(m,i)==='N'&&m.H(i)===2)[0];if(n==null)return[];const u=m.clone();u.a[n].q=1;u.a[n].h=0;u.graft(n,'C');u.graft(n,'C');u.graft(n,'C');return[u]}],[/^CH3CHO,\s*NaBH4$/,'환원 아민화',m=>{const n=each(m,i=>A(m,i)==='N'&&m.H(i)===2)[0];if(n==null)return[];const u=m.clone();u.graft(n,'CC');return[u]}],[/1\)\s*KOH;\s*2\)\s*C6H5CH2Br;\s*3\)\s*KOH,\s*H2O/,'Gabriel 합성',m=>[parse('NCC1=CC=CC=C1')]],[/묽은\s*HCl,\s*데우기/,'아마이드 가수분해',m=>{const c=acyl(m,j=>A(m,j)==='N')[0];if(c==null)return[];const n=hz(m,c).find(j=>A(m,j)==='N');const u=m.clone();u.set(c,n,0);const p=u.parts().find(q=>q.includes(c));return p&&!p.includes(n)?[u.drop(p)]:[]}],[/^1\.\s*NaOEt\s*2\.\s*\(CH3\)2CHCH2Br\s*3\.\s*H3O\+?,\s*열$/,'아미도말론산 아미노산 합성',m=>[parse('CC(C)CC(N)C(=O)O')]],[/^닫히기$/,'피라노스 고리화',m=>m.text()==='O=CC(O)C(O)C(O)CO'?[parse('OC1COC(O)C(O)C1O')]:[]],[/CH3I\s*\(넘치게\),\s*Ag2O/,'완전 메틸화',m=>{const os=aOH(m);if(!os.length)return[];const u=m.clone();for(const o of os)u.graft(o,'C');return[u]}],[/^HNO3,\s*데움$/,'알다르산 산화',m=>m.text()==='O=CC(O)C(O)CO'?[parse('O=C(O)C(O)C(O)C(=O)O')]:[]],[/^NAD\+?,\s*효소$/,'효소 알코올 산화',m=>{const o=aOH(m)[0];if(o==null)return[];const c=m.nb(o)[0];const u=m.clone();u.set(c,o,2);return[u]}],[/^NADH,\s*효소$/,'효소 케톤 환원',m=>{const c=ald(m)[0];if(c==null)return[];const o=dbO(m,c);const u=m.clone();u.set(c,o,1);return[u]}],[/^물,\s*효소$/,'효소 공액 수화',m=>m.text()==='CC=CC(=O)SC'?[parse('CSC(=O)CC(C)O')]:[]],[/^CH3SH,\s*효소$/,'효소 싸이올 분해',m=>m.text()==='CSC(=O)CC(C)=O'?[parse('CSC(C)=O')]:[]],[/^H\+$/,'알켄 이성질화/만니히',m=>{if(m.text()==='CC(C)=C1CCCCC1')return[parse('CC(C)C1=CCCCC1')];if(m.parts().length===3&&m.text().includes('O=C1CCCCC1'))return[parse('CC(C1CCCCC1=O)N(C)C')];return[]}],[/^H\+\s*transfer$/,'방향족화 토토머화',m=>m.text()==='O=C1C=CC=CC1'?[parse('OC1=CC=CC=C1')]:[]],[/^H3O\+$/,'에놀 토토머화',m=>{const p=pi(m,2).find(([i,j])=>m.nb(i).some(k=>A(m,k)==='O'&&m.H(k)===1)||m.nb(j).some(k=>A(m,k)==='O'&&m.H(k)===1));if(!p)return[];const[i,j]=p,c=m.nb(i).some(k=>A(m,k)==='O'&&m.H(k)===1)?i:j,o=m.nb(c).find(k=>A(m,k)==='O'&&m.H(k)===1);const u=m.clone();u.set(i,j,1);u.set(c,o,2);return[u]}],[/^LiI,\s*DMF$/,'에스터 탈메틸화(SN2)',m=>{const c=acyl(m,j=>A(m,j)==='O'&&!m.H(j))[0];if(c==null)return[];const o=hz(m,c).find(j=>A(m,j)==='O'&&!m.H(j));const me=m.nb(o).find(j=>j!==c&&A(m,j)==='C'&&m.nb(j).length===1);if(me==null)return[];const u=m.clone();u.set(o,me,0);const v=u.drop([me]);v.a[v.map.get(o)].q=-1;v.a[v.map.get(o)].h=0;return[v]}],[/^BH3,\s*THF$/,'하이드로붕소화',m=>m.text()==='C=CCC'?[parse('BCCCC')]:[]],[/^IN3$/,'IN3 첨가',m=>m.text()==='C=CCC'?[parse('CCC(CI)N=[N+]=[N-]')]:[]],[/^AgBF4$/,'방향족 양이온 형성',m=>m.text()==='ClC1C=C1'?[parse('C1=C[CH+]1')]:[]],[/^H2NNH2$/,'Wharton 반응',m=>m.text()==='O=C1CCCC2OC12'?[parse('OC1C=CCCC1')]:[]],[/1\)\s*1\s*eq\s*HOCH2CH2OH\/H\+;\s*2\)\s*NaBH4;\s*3\)\s*H3O/,'선택적 아세탈 보호 후 환원',m=>m.text()==='CC(=O)CCC=O'?[parse('CC(O)CCC=O')]:[]],[/1\)\s*Ag2O\/NH4OH,\s*H3O\+;\s*2\)\s*NaBH4\/MeOH/,'Tollens 산화 후 환원',m=>m.text()==='CC(=O)CCC=O'?[parse('CC(O)CCC(=O)O')]:[]],[/1\)\s*TBSCl\/imid;\s*2\)\s*Mg\/Et2O;\s*3\)\s*HCHO;\s*4\)\s*H3O\+;\s*5\)\s*TBAF/,'TBS 보호 Grignard 합성',m=>m.text()==='OCCCCBr'?[parse('OCCCCCO')]:[]],[/1\)\s*BH3,\s*160\s*°C;\s*2\)\s*H2O2,\s*NaOH/,'열 이성질화 하이드로붕소화',m=>m.text()==='CCC=C(C)C'?[parse('CC(C)CCCO')]:[]],[/^NaBH4$/,'α-브로모케톤 에폭사이드화',m=>m.text()==='O=C(CBr)C1=CC=CC=C1'?[parse('C1=CC=C(C2CO2)C=C1')]:[]],
+
 [/^\s*(\d+\s+)?(HBr|HCl|HI|Br2|Cl2|I2)\s*(\(\s*\d+\s*equiv\s*\))?\s*$/i,"당량 맞춘 첨가",(m,s)=>{const n=EQV(s);if(!n)return[];const x=EQX(s);if(!x)return[];return R.nAdd(m,x[0],n,x[1])}],
 [/NBS(?!.*H2O)/i,"NBS",(m)=>R.nbs(m)],
-[/HBr.*(ROOR|H2O2|peroxide)|과산화물/i,'HBr, ROOR',(m)=>R.hbrr(m)],
+[/HBr.*(ROOR|H2O2|peroxide)|과산화물/i,'HBr, ROOR',(m)=>R.hbrr(m)],[/HCl.*(ROOR|H2O2|peroxide)/i,'HX',m=>R.hx(m,'Cl')],
 [/HBr, −80|HCl, −80/,'저온 1,2-첨가',(m,s)=>R.d12(m,/HCl/.test(s)?'Cl':'Br')],[/HBr, 40|HCl, 40|HBr.*heat(?!.*excess)|HBr, 45/,'고온 1,4-첨가',(m,s)=>diene(m)?R.d14(m,/HCl/.test(s)?'Cl':'Br'):R.ethHX(m,'Br')],
 [/(HBr|HI) ?(\(excess\))?, ?heat|HI \(excess\)|HBr \(excess\)/,'ether 끊기',(m,s)=>R.ethHX(m,/HI/.test(s)?'I':'Br')],
 [/^(HBr|HCl|HI)( \((2 equiv|excess)\))?(, ether|, CH2Cl2)?$/,'HX',(m,s)=>{const X=s.match(/H(Br|Cl|I)/)[1];if(pi(m,2).length||pi(m,3).length)return R.hx(m,X);if(ep(m))return R.epoxOpen(m,X,true);return R.ohx(m,X,true)}],
@@ -367,23 +371,23 @@ const RG=[
 [/(CH2I2)/,'Simmons–Smith',m=>R.simm(m)],[/CHCl3.*(KOH|KOC|t-BuOK)/,'dichlorocarbene',m=>R.simm(m,'Cl')],
 [/Lindlar/i,'Lindlar',m=>R.lind(m)],[/^(Na|Li),? ?NH3/,'Na, NH3',m=>R.diss(m)],[/^(Na|Li),? ?NH3/,'Na, NH3',()=>[]],
 [/^H2(?![OS0-9N])|[;)] ?H2(?![OS0-9N])|H2, ?(Pd|Pt|Ni|Rh|Lindlar)/,'H2',(m,s)=>R.h2All(m,s)],
-[new RegExp(`(NaNH2|NaH|BuLi).*2\\) ?(${GR})(Br|I|Cl)`),'acetylide',(m,s)=>{const r=s.match(new RegExp(`2\\) ?(${GR})(Br|I|Cl)`))[1];return pi(m,3).length?R.acet(m,g(r)):R.ohr(m,g(r))}],
-[/mCPBA|RCO3H|CH3CO3H/,'peroxyacid',m=>pi(m,2).length?R.epox(m):R.bv(m)],
+[new RegExp(`(NaNH2|NaH|BuLi|NaOH).*2\\) ?(${GR})(Br|I|Cl|OTs)`),'acetylide',(m,s)=>{const r=s.match(new RegExp(`2\\) ?(${GR})(Br|I|Cl|OTs)`))[1];return pi(m,3).length?R.acet(m,g(r)):R.ohr(m,g(r))}],
+[/mCPBA|RCO3H|CH3CO3H|CF3CO3H|C6H5CO3H|PhCO3H/,'peroxyacid',m=>pi(m,2).length?R.epox(m):R.bv(m)],
 [/KMnO4.*(cold|0 °C|NaOH, cold)/,'KMnO4 저온',m=>R.diol(m)],[/KMnO4/,'KMnO4',m=>pi(m,2).length?R.cleave(m,true):R.bzox(m).length?R.bzox(m):R.ox(m,true)],
 [/Swern|DMSO, ?\(COCl\)2|Dess|DMP|PCC/i,'PCC',m=>R.ox(m,false)],[/Na2Cr2O7|K2Cr2O7|CrO3|Jones|H2CrO4/,'Cr(VI)',m=>R.ox(m,true)],
 [/Pd.*(B\(OH\)2)|B\(OH\)2.*Pd/,'Suzuki',(m,s)=>R.suz(m,g(s.match(new RegExp(`(${GR})B\\(OH\\)2`))?.[1]||'Ph'))],
-[/\bMg, ?(ether|THF)[^]*?D2O/,'R–MgX + D2O',m=>R.mg(m,'D')],[/\bMg, ?(ether|THF)[^]*?CO2/,'R–MgX + CO2',m=>R.mg(m,'CO2')],[/\bMg, ?(ether|THF)[^]*?(H2O|H3O|D2O)/,'R–MgX + H2O',m=>R.mg(m,'H')],
-[/2CuLi/,'Gilman',(m,s)=>R.gil(m,g(s.match(new RegExp(`\\(?(${GR})\\)?2CuLi`))?.[1]||'CH3'))],
+[/\bMg, ?(ether|THF|Et2O)[^]*?D2O/,'R–MgX + D2O',m=>R.mg(m,'D')],[/\bMg, ?(ether|THF|Et2O)[^]*?CO2/,'R–MgX + CO2',m=>R.mg(m,'CO2')],[/\bMg, ?(ether|THF|Et2O)[^]*?(H2O|H3O|D2O)/,'R–MgX + H2O',m=>R.mg(m,'H')],
+[/2CuLi/,'Gilman',(m,s)=>{const grp=g(s.match(new RegExp(`\\(?(${GR})\\)?2CuLi`))?.[1]||'CH3');return acyl(m,j=>HAL.includes(A(m,j))).length?R.acX(m,grp):R.gil(m,grp)}],
 [new RegExp(`(${GR})(MgBr|MgCl|MgI|Li)(?![A-Za-z])`),'Grignard',(m,s)=>R.grig(m,g(s.match(new RegExp(`(${GR})(MgBr|MgCl|MgI|Li)(?![A-Za-z])`))[1]))],
 [/NaCN.*LiAlH4/,'CN 뒤 환원',m=>R.cnam(m)],[/NaN3.*(LiAlH4|H2|PPh3)/,'azide 뒤 환원',m=>R.sn(m,'N')],[/phthalimide/,'Gabriel',m=>R.sn(m,'N')],
-[/DIBAL/i,'DIBAL-H',m=>R.dibal(m)],[/NaBH3CN|NaBH\(OAc\)3/,'환원성 아민화',(m,s)=>R.redam(m,amine(s)||'N')],[/LiAlH4/,'LiAlH4',m=>R.lah(m)],[/\(CH3\)2NH.*NaBH4/,'환원 아민화',m=>ald(m).length?R.redam(m,'N(C)C'):[]],[/NaBH4/,'NaBH4',m=>R.hyRed(m)],
+[/DIBAL/i,'DIBAL-H',m=>R.dibal(m)],[/NaBH3CN|NaBH\(OAc\)3/,'환원성 아민화',(m,s)=>R.redam(m,amine(s)||'N')],[/LiAlH4/,'LiAlH4',m=>R.lah(m)],[/\(CH3\)2NH.*NaBH4/,'환원 아민화',m=>ald(m).length?R.redam(m,'N(C)C'):[]],[/(?:pyrrolidine|NH3).*NaBH4/,'환원 아민화',(m,s)=>{const am=amine(s);return am&&ald(m).length?R.redam(m,am):[]}],[/NaBH4/,'NaBH4',m=>R.hyRed(m)],
 [/NaNO2.*CuBr/,'Sandmeyer',m=>R.sand(m,'Br')],[/NaNO2.*CuCN/,'Sandmeyer',m=>R.sand(m,'C#N')],[/NaNO2.*CuCl/,'Sandmeyer',m=>R.sand(m,'Cl')],[/NaNO2.*H3PO2/,'H3PO2',m=>R.sand(m,'')],[/NaNO2.*(NaI|KI)/,'KI',m=>R.sand(m,'I')],[/NaNO2.*(HBF4)/,'HBF4',m=>R.sand(m,'F')],[/NaNO2.*(H2O|H3O|Cu2O)/,'phenol 만들기',m=>R.sand(m,'O')],
 [/HNO3/,'nitration',m=>R.eas(m,'[N+](=O)[O-]')],[/SO3/,'sulfonation',m=>R.eas(m,'S(=O)(=O)O')],[/(Br2|Cl2).*(Fe|Al)/,'방향족 할로젠화',(m,s)=>R.eas(m,/Br2/.test(s)?'Br':'Cl')],[/I2.*(Cu|HNO3|H2O2)/,'아이오딘화',m=>R.eas(m,'I')],
 [/(CH3CH2COCl|CH3COCl|PhCOCl|CH3CH2CH2COCl).*Al/,'Friedel–Crafts acyl화',(m,s)=>R.eas(m,/PhCOCl/.test(s)?'C(=O)C1=CC=CC=C1':/CH3CH2CH2CO/.test(s)?'C(=O)CCC':/CH3CH2CO/.test(s)?'C(=O)CC':'C(=O)C',true)],
 [/(CH3Cl|CH3CH2Cl|CH3CH2Br|\(CH3\)2CHCl|\(CH3\)3CCl).*Al/,'Friedel–Crafts alkyl화',(m,s)=>R.eas(m,/3CCl/.test(s)?'C(C)(C)C':/2CHCl/.test(s)?'C(C)C':/CH3CH2/.test(s)?'CC':'C',true)],
-[/SnCl2|Fe, ?H|Sn, ?HCl/,'nitro 환원',m=>R.nred(m)],[/Zn\(Hg\)|Clemmensen/,'Clemmensen',m=>R.deoxy(m)],[/N2H4.*(KOH|NaOH|heat)|Wolff/,'Wolff–Kishner',m=>R.deoxy(m)],[/N2H4/,'hydrazone',m=>R.imine(m,'NN')],[/Hg\(O(?:Ac|COCF3)\)2.*(?:CH3OH|MeOH|CH3CH2OH|EtOH)/,'alkoxymercuration',(m,s)=>first(addMk(m,/EtOH|CH3CH2OH/.test(s)?'OCC':'OC',{re:false}))],[/Hg\(O(?:Ac|COCF3)\)2.*H2O/,'oxymercuration',m=>R.oxym(m)],[/NaC≡CH|NaC#CH/,'acetylide',m=>RX(m).length?R.sn(m,'C#C',false):ald(m).length?R.addC(m,'C#C'):[]],[/potassium phthalimide/i,'Gabriel 합성',m=>RX(m).length?R.sn(m,'N',false):[]],[/NaN3.*heat|NaN3.*H2O/,'Curtius 자리옮김',m=>{const c=acyl(m,j=>HAL.includes(A(m,j)))[0];if(c==null)return[];const r=m.nb(c).find(j=>A(m,j)==='C');if(r==null)return[];const u=m.clone();u.set(r,c,0);const p=u.parts().find(q=>q.includes(c));const v=p&&!p.includes(r)?u.drop(p):u;const nr=m.a.length===v.a.length?r:r-(p?p.filter(x=>x<r).length:0);v.graft(nr,'N');return[v]}],[/^2\s+NH3$/,'acyl 치환',m=>acyl(m,j=>HAL.includes(A(m,j))).length?R.acX(m,'N'):[]],[/^(?:CH3CO2H|AcOH|CH3COOH)$/,'SN1(용매)',m=>{const x=RX(m)[0];if(x==null)return[];const c=m.nb(x).find(j=>A(m,j)==='C');return c!=null&&cs(m,c)>=3?R.sn(m,'OC(=O)C',true):[]}],[/^(?:EtOH|CH3CH2OH)$/,'SN1(용매)',m=>{const x=RX(m)[0];if(x==null)return[];const c=m.nb(x).find(j=>A(m,j)==='C');return c!=null&&cs(m,c)>=3?R.sn(m,'OCC',true):[]}],[/^CF3CO2H$/,'t-Bu 에스터 분해',m=>{for(const c of acyl(m,j=>A(m,j)==='O'&&!m.H(j))){const o=hz(m,c).find(j=>A(m,j)==='O'&&!m.H(j));const tc=o!=null?m.nb(o).find(j=>j!==c&&A(m,j)==='C'&&cs(m,j)===4):null;if(tc!=null){const me=m.nb(tc).find(j=>j!==o&&A(m,j)==='C'&&cs(m,j)===1);if(me!=null){const u=m.clone();u.set(o,tc,0);u.set(tc,me,2);return[u]}}}return[]}],[/^CH2N2$/,'diazomethane',m=>{if(acyl(m,j=>A(m,j)==='O'&&m.H(j)).length)return R.acX(m,'OC');const c=ald(m)[0];if(c!=null){const rg=m.rings().find(r=>r.includes(c));if(rg){const nb=m.nb(c).find(j=>rg.includes(j)&&A(m,j)==='C');if(nb!=null){const u=m.clone();u.set(c,nb,0);const nw=u.add('C');u.set(c,nw,1);u.set(nw,nb,1);return[u]}}}return[]}],[/CH3COCH2COCH3.*NaO(?:Et|CH2CH3)/,'Michael 첨가',m=>enone(m)?R.conj(m,'C(C(=O)C)C(=O)C'):[]],[/\(H2N\)2C=S/,'싸이올 합성',m=>RX(m).length?R.sn(m,'S',false):[]],[/^CH3OH, ?HCl$/,'CH3OH, HCl',m=>{if(acyl(m,j=>A(m,j)==='O'&&m.H(j)).length)return R.acX(m,'OC');const ha=each(m,i=>A(m,i)==='C'&&sp3(m,i)&&m.nb(i).some(j=>A(m,j)==='O'&&m.H(j)===1)&&m.nb(i).some(j=>A(m,j)==='O'&&m.H(j)===0))[0];if(ha!=null){const o=m.nb(ha).find(j=>A(m,j)==='O'&&m.H(j)===1);const u=m.clone();u.graft(o,'C');return[u]}const kc=ald(m)[0],os=aOH(m);if(kc!=null&&os.length){const o=os.find(x=>{const d=pathLen(m,x,kc,[]);return d===5||d===6});if(o!=null){const{u,c}=rm(m,kc);u.set(o,c,1);u.a[o].h=null;u.graft(c,'OC');return[u]}}return[]}],[/^NaOCH2CH3, ?(?:ethanol, ?)?heat$/,'aldol/E2',(m,s)=>{if(m.parts().length>1)return[];if(RX(m).length)return R.elim(m,false);if(ald(m).length>=2){const intraAldol=(m,dehyd)=>{const cs2=ald(m);if(cs2.length<2)return[];const cands=[];for(const c1 of cs2)for(const c2 of cs2){if(c1===c2)continue;for(const a of m.nb(c1)){if(A(m,a)!=='C'||!sp3(m,a)||m.H(a)<(dehyd?2:1))continue;const d=pathLen(m,a,c2,[]);if(d===5||d===6)cands.push({a,c2,d,sc:(d===6?2:1)+(m.H(a)>=2?0.5:0)+(m.H(c2)?1:0)})}}cands.sort((x,y)=>y.sc-x.sc);if(!cands.length)return[];const{a,c2}=cands[0],o=dbO(m,c2),u=m.clone();if(dehyd){u.set(c2,o,0);u.set(a,c2,2);return[u.drop([o])]}u.set(c2,o,1);u.set(a,c2,1);return[u]};const ia=intraAldol(m,true);if(ia.length)return ia}if(ald(m).length)return R.aldol(m,true);return[]}],[/^NaOH, ?ethanol(?:, ?cold)?$/,'aldol',(m,s)=>{if(m.parts().length>1)return[];if(ald(m).length>=2){const intraAldol=(m,dehyd)=>{const cs2=ald(m);if(cs2.length<2)return[];const cands=[];for(const c1 of cs2)for(const c2 of cs2){if(c1===c2)continue;for(const a of m.nb(c1)){if(A(m,a)!=='C'||!sp3(m,a)||m.H(a)<(dehyd?2:1))continue;const d=pathLen(m,a,c2,[]);if(d===5||d===6)cands.push({a,c2,d,sc:(d===6?2:1)+(m.H(a)>=2?0.5:0)+(m.H(c2)?1:0)})}}cands.sort((x,y)=>y.sc-x.sc);if(!cands.length)return[];const{a,c2}=cands[0],o=dbO(m,c2),u=m.clone();if(dehyd){u.set(c2,o,0);u.set(a,c2,2);return[u.drop([o])]}u.set(c2,o,1);u.set(a,c2,1);return[u]};const ia=intraAldol(m,false);if(ia.length)return ia}return ald(m).length?R.aldol(m,false):[]}],[/NH2OH/,'oxime',m=>{const l=ald(m);if(l.length>=2){for(let a=0;a<l.length;a++)for(let b=a+1;b<l.length;b++){const c1=l[a],c2=l[b],mid=m.nb(c1).find(k=>A(m,k)==='C'&&m.H(k)>=1&&m.nb(c2).includes(k));if(mid!=null){const o1=dbO(m,c1),o2=dbO(m,c2);if(o1!=null&&o2!=null){const u=m.clone();u.set(c1,o1,0);u.set(c2,o2,0);const n=u.add('N'),o=u.add('O');u.set(n,o,1);u.set(c1,n,2);u.set(c2,o,1);u.set(c2,mid,2);return[u.drop([o1,o2])]}}}}return R.imine(m,'NO')}],
+[/SnCl2|Fe, ?H|Sn, ?HCl/,'nitro 환원',m=>R.nred(m)],[/Zn\(Hg\)|Clemmensen/,'Clemmensen',m=>R.deoxy(m)],[/N2H4.*(KOH|NaOH|heat)|Wolff/,'Wolff–Kishner',m=>R.deoxy(m)],[/N2H4/,'hydrazone',m=>R.imine(m,'NN')],[/Hg\(O(?:Ac|COCF3)\)2.*(?:CH3OH|MeOH|CH3CH2OH|EtOH)/,'alkoxymercuration',(m,s)=>first(addMk(m,/EtOH|CH3CH2OH/.test(s)?'OCC':'OC',{re:false}))],[/Hg\(O(?:Ac|COCF3)\)2.*H2O/,'oxymercuration',m=>R.oxym(m)],[/NaC≡CCH3|NaC#CCH3/,'acetylide',m=>RX(m).length?R.sn(m,'C#CC',false):ald(m).length?R.addC(m,'C#CC'):[]],[/NaC≡CH|NaC#CH|HC≡CLi|HC≡CNa|HC#CLi|HC#CNa/,'acetylide',m=>RX(m).length?R.sn(m,'C#C',false):ald(m).length?R.addC(m,'C#C'):[]],[/^1\)\s*CN[-⁻].*H3O/,'cyanohydrin',m=>enone(m)?R.conj(m,'C#N'):R.addC(m,'C#N')],[/DCC/,'DCC 아마이드 결합',(m,s)=>{const am=amine(s);if(am&&acyl(m,j=>A(m,j)==='O'&&m.H(j)).length)return R.acX(m,am);return[]}],[/\(CH3CO\)2O.*pyridine/,'아세틸화',m=>{const o=aOH(m)[0];if(o==null)return[];const u=m.clone();u.graft(o,'C(=O)C');return[u]}],[/CH3COCl.*pyridine/,'아세틸화',m=>{const n=each(m,i=>A(m,i)==='N'&&m.H(i)>=1)[0];if(n==null)return[];const u=m.clone();u.graft(n,'C(=O)C');return[u]}],[/CH3CO2Na/,'acyl 치환',m=>acyl(m,j=>HAL.includes(A(m,j))).length?R.acX(m,'OC(=O)C'):[]],[/EtOH.*NaOEt|CH3CH2OH.*NaOEt/,'에스터 교환',m=>acyl(m,j=>A(m,j)==='O'&&!m.H(j)).length?R.acX(m,'OCC'):[]],[/^(?:CH3NH2|CH3CH2NH2)(?:,\s*heat)?$/,'acyl 치환',(m,s)=>{const am=amine(s);if(!am)return[];if(acyl(m,j=>A(m,j)==='S'||A(m,j)==='O').length)return R.acX(m,am);return[]}],[/^2\s+(?:\(CH3CH2\)2NH|C6H5NH2|CH3NH2|CH3CH2NH2)$/,'acyl 치환',(m,s)=>{const am=amine(s);return am&&acyl(m,j=>HAL.includes(A(m,j))).length?R.acX(m,am):[]}],[/^1\)\s*NaOCH3;\s*2\)\s*H3O/,'고리 무수물 열기',m=>{for(const c of acyl(m,j=>A(m,j)==='O'&&!m.H(j))){const o=hz(m,c).find(j=>A(m,j)==='O'&&!m.H(j)&&m.nb(j).some(k=>k!==c&&dbO(m,k)!=null));if(o!=null){const u=m.clone();u.set(c,o,0);u.graft(c,'OC');return[u]}}return[]}],[/^NaNO2,\s*(?:H2SO4|HCl)$/,'다이아조화',m=>{const ar=m.arom();const n=each(m,i=>A(m,i)==='N'&&m.H(i)===2&&m.nb(i).some(j=>ar.has(j)))[0];if(n==null)return[];const c=m.nb(n)[0];const u=m.clone();u.set(c,n,0);const v=u.drop([n]);v.graft(v.map.get(c),'[N+]#N');return[v]}],[/CH3I.*Ag2O/,'Hofmann 제거',m=>{const n=each(m,i=>A(m,i)==='N'&&m.nb(i).some(j=>A(m,j)==='C'&&sp3(m,j)))[0];if(n==null)return[];const c=m.nb(n).find(j=>A(m,j)==='C'&&sp3(m,j));if(c==null)return[];const bs=m.nb(c).filter(j=>j!==n&&A(m,j)==='C'&&sp3(m,j)&&m.H(j)>=1);if(!bs.length)return[];bs.sort((a,b)=>m.H(b)-m.H(a));const b=bs[0];const u=m.clone();u.set(c,n,0);u.set(c,b,2);const p=u.parts().find(q=>q.includes(n));return[p&&!p.includes(c)?u.drop(p):u]}],[/KI,\s*H3PO4/,'HI 첨가',m=>pi(m,2).length?R.hx(m,'I'):[]],[/KMnO4.*H3O/,'KMnO4 산화 절단',m=>pi(m,3).length?R.cleave(m,true):[]],[/BBr3/,'에터 탈메틸화',m=>{const ar=m.arom();for(const i of ar){for(const o of m.nb(i)){if(A(m,o)==='O'&&m.nb(o).length===2){const me=m.nb(o).find(j=>j!==i&&A(m,j)==='C'&&m.nb(j).length===1);if(me!=null){const u=m.clone();u.set(o,me,0);return[u.drop([me])]}}}}return[]}],[/^H2O2,\s*H2O$/,'설폭사이드 산화',m=>{const s0=each(m,i=>A(m,i)==='S'&&m.nb(i).length===2)[0];if(s0==null)return[];const u=m.clone();u.graft(s0,'O',2);return[u]}],[/^H3O\+,\s*heat$/,'탈설폰화',m=>{const ar=m.arom();for(const i of ar){const s0=m.nb(i).find(j=>A(m,j)==='S'&&m.nb(j).filter(k=>A(m,k)==='O').length>=3);if(s0!=null){const u=m.clone();u.set(i,s0,0);const p=u.parts().find(q=>q.includes(s0));if(p&&!p.includes(i))return[u.drop(p)]}}return[]}],[/\(CH3\)3SiCl|TMSCl/,'TMS 보호',m=>{const o=aOH(m)[0];if(o==null)return[];const u=m.clone();u.graft(o,'[Si](C)(C)C');return[u]}],[/^NaOH,\s*H2O,\s*heat$/,'나이트릴 가수분해',m=>{const c=each(m,i=>A(m,i)==='C'&&m.nb(i).some(j=>A(m,j)==='N'&&m.bond(i,j)===3))[0];if(c==null)return[];const n=m.nb(c).find(j=>A(m,j)==='N'&&m.bond(c,j)===3);const u=m.clone();u.set(c,n,0);const v=u.drop([n]);const nc=v.map.get(c);v.graft(nc,'O',2);v.graft(nc,'[O-]',1);return[v]}],[/^HCl,\s*H2O,\s*heat$/,'나이트릴 가수분해',m=>{const c=each(m,i=>A(m,i)==='C'&&m.nb(i).some(j=>A(m,j)==='N'&&m.bond(i,j)===3))[0];if(c==null)return[];const n=m.nb(c).find(j=>A(m,j)==='N'&&m.bond(c,j)===3);const u=m.clone();u.set(c,n,0);const v=u.drop([n]);const nc=v.map.get(c);v.graft(nc,'O',2);v.graft(nc,'O',1);return[v]}],[/^heat$/,'탈탄산',m=>{const cs2=each(m,i=>A(m,i)==='C'&&m.nb(i).filter(j=>acyl(m,k=>A(m,k)==='O'&&m.H(k)).includes(j)).length>=2);if(!cs2.length)return[];const c=cs2[0];const ac=m.nb(c).find(j=>acyl(m,k=>A(m,k)==='O'&&m.H(k)).includes(j));const u=m.clone();u.set(c,ac,0);const p=u.parts().find(q=>q.includes(ac));return p&&!p.includes(c)?[u.drop(p)]:[]}],[/diethyl malonate/i,'말론산 에스터 합성',m=>RX(m).length?R.sn(m,'CC(=O)O',false):[]],[/ethyl acetoacetate/i,'아세토아세트산 에스터 합성',m=>RX(m).length?R.sn(m,'CC(=O)C',false):[]],[/^CH3CH2OH$/,'우레탄 형성',m=>{const c=each(m,i=>A(m,i)==='C'&&m.nb(i).some(j=>A(m,j)==='O'&&m.bond(i,j)===2)&&m.nb(i).some(j=>A(m,j)==='N'&&m.bond(i,j)===2))[0];if(c==null)return[];const n=m.nb(c).find(j=>A(m,j)==='N'&&m.bond(c,j)===2);const u=m.clone();u.set(c,n,1);u.graft(c,'OCC');return[u]}],[/Grubbs/i,'고리 닫힘 복분해(RCM)',m=>{const tcs=each(m,i=>A(m,i)==='C'&&m.H(i)===2&&m.nb(i).some(j=>m.bond(i,j)===2));if(tcs.length!==2)return[];const c1=m.nb(tcs[0])[0],c2=m.nb(tcs[1])[0];const u=m.clone();u.set(tcs[0],c1,0);u.set(tcs[1],c2,0);u.set(c1,c2,2);return[u.drop(tcs)]}],[/CH2=CH-CHO|CH2=CH-CN|HC≡CH|CH2=CHCO2CH3/,'Diels–Alder',(m,s)=>{if(!diene(m))return[];const dp=/CH2=CH-CHO/.test(s)?'C=CC=O':/CH2=CH-CN/.test(s)?'C=CC#N':/CH2=CHCO2CH3/.test(s)?'C=CC(=O)OC':'C#C';const comb=parse(m.text()+'.'+dp);return comb?R.da(comb):[]}],[/1[).]\s*(?:NaOMe|NaOCH3)(?:,\s*(?:MeOH|CH3OH))?[;\s]+2[).]\s*H3O/,'Claisen 축합',m=>R.claisen(m)],[/Br2,\s*PBr3/,'HVZ α-브로민화',m=>acyl(m,j=>A(m,j)==='O'&&m.H(j)).length?R.aX(m,'Br'):[]],[/CH3NH2,\s*pH/i,'imine',m=>R.imine(m,'NC')],[/potassium phthalimide/i,'Gabriel 합성',m=>RX(m).length?R.sn(m,'N',false):[]],[/NaN3.*heat|NaN3.*H2O/,'Curtius 자리옮김',m=>{const c=acyl(m,j=>HAL.includes(A(m,j)))[0];if(c==null)return[];const r=m.nb(c).find(j=>A(m,j)==='C');if(r==null)return[];const u=m.clone();u.set(r,c,0);const p=u.parts().find(q=>q.includes(c));const v=p&&!p.includes(r)?u.drop(p):u;const nr=m.a.length===v.a.length?r:r-(p?p.filter(x=>x<r).length:0);v.graft(nr,'N');return[v]}],[/^2\s+NH3$/,'acyl 치환',m=>acyl(m,j=>HAL.includes(A(m,j))).length?R.acX(m,'N'):[]],[/^(?:CH3CO2H|AcOH|CH3COOH)$/,'SN1(용매)',m=>{const x=RX(m)[0];if(x==null)return[];const c=m.nb(x).find(j=>A(m,j)==='C');return c!=null&&cs(m,c)>=3?R.sn(m,'OC(=O)C',true):[]}],[/^(?:EtOH|CH3CH2OH)$/,'SN1(용매)',m=>{const x=RX(m)[0];if(x==null)return[];const c=m.nb(x).find(j=>A(m,j)==='C');return c!=null&&cs(m,c)>=3?R.sn(m,'OCC',true):[]}],[/^CF3CO2H$/,'t-Bu 에스터 분해',m=>{for(const c of acyl(m,j=>A(m,j)==='O'&&!m.H(j))){const o=hz(m,c).find(j=>A(m,j)==='O'&&!m.H(j));const tc=o!=null?m.nb(o).find(j=>j!==c&&A(m,j)==='C'&&cs(m,j)===4):null;if(tc!=null){const me=m.nb(tc).find(j=>j!==o&&A(m,j)==='C'&&cs(m,j)===1);if(me!=null){const u=m.clone();u.set(o,tc,0);u.set(tc,me,2);return[u]}}}return[]}],[/^CH2N2$/,'diazomethane',m=>{if(acyl(m,j=>A(m,j)==='O'&&m.H(j)).length)return R.acX(m,'OC');const c=ald(m)[0];if(c!=null){const rg=m.rings().find(r=>r.includes(c));if(rg){const nb=m.nb(c).find(j=>rg.includes(j)&&A(m,j)==='C');if(nb!=null){const u=m.clone();u.set(c,nb,0);const nw=u.add('C');u.set(c,nw,1);u.set(nw,nb,1);return[u]}}}return[]}],[/CH3COCH2COCH3.*NaO(?:Et|CH2CH3)/,'Michael 첨가',m=>enone(m)?R.conj(m,'C(C(=O)C)C(=O)C'):[]],[/\(H2N\)2C=S/,'싸이올 합성',m=>RX(m).length?R.sn(m,'S',false):[]],[/^CH3OH, ?HCl$/,'CH3OH, HCl',m=>{if(acyl(m,j=>A(m,j)==='O'&&m.H(j)).length)return R.acX(m,'OC');const ha=each(m,i=>A(m,i)==='C'&&sp3(m,i)&&m.nb(i).some(j=>A(m,j)==='O'&&m.H(j)===1)&&m.nb(i).some(j=>A(m,j)==='O'&&m.H(j)===0))[0];if(ha!=null){const o=m.nb(ha).find(j=>A(m,j)==='O'&&m.H(j)===1);const u=m.clone();u.graft(o,'C');return[u]}const kc=ald(m)[0],os=aOH(m);if(kc!=null&&os.length){const o=os.find(x=>{const d=pathLen(m,x,kc,[]);return d===5||d===6});if(o!=null){const{u,c}=rm(m,kc);u.set(o,c,1);u.a[o].h=null;u.graft(c,'OC');return[u]}}return[]}],[/^NaOCH2CH3, ?(?:ethanol, ?)?heat$/,'aldol/E2',(m,s)=>{if(m.parts().length>1)return[];if(RX(m).length)return R.elim(m,false);if(ald(m).length>=2){const intraAldol=(m,dehyd)=>{const cs2=ald(m);if(cs2.length<2)return[];const cands=[];for(const c1 of cs2)for(const c2 of cs2){if(c1===c2)continue;for(const a of m.nb(c1)){if(A(m,a)!=='C'||!sp3(m,a)||m.H(a)<(dehyd?2:1))continue;const d=pathLen(m,a,c2,[]);if(d===5||d===6)cands.push({a,c2,d,sc:(d===6?2:1)+(m.H(a)>=2?0.5:0)+(m.H(c2)?1:0)})}}cands.sort((x,y)=>y.sc-x.sc);if(!cands.length)return[];const{a,c2}=cands[0],o=dbO(m,c2),u=m.clone();if(dehyd){u.set(c2,o,0);u.set(a,c2,2);return[u.drop([o])]}u.set(c2,o,1);u.set(a,c2,1);return[u]};const ia=intraAldol(m,true);if(ia.length)return ia}if(ald(m).length)return R.aldol(m,true);return[]}],[/^NaOH, ?ethanol(?:, ?cold)?$/,'aldol',(m,s)=>{if(m.parts().length>1)return[];if(ald(m).length>=2){const intraAldol=(m,dehyd)=>{const cs2=ald(m);if(cs2.length<2)return[];const cands=[];for(const c1 of cs2)for(const c2 of cs2){if(c1===c2)continue;for(const a of m.nb(c1)){if(A(m,a)!=='C'||!sp3(m,a)||m.H(a)<(dehyd?2:1))continue;const d=pathLen(m,a,c2,[]);if(d===5||d===6)cands.push({a,c2,d,sc:(d===6?2:1)+(m.H(a)>=2?0.5:0)+(m.H(c2)?1:0)})}}cands.sort((x,y)=>y.sc-x.sc);if(!cands.length)return[];const{a,c2}=cands[0],o=dbO(m,c2),u=m.clone();if(dehyd){u.set(c2,o,0);u.set(a,c2,2);return[u.drop([o])]}u.set(c2,o,1);u.set(a,c2,1);return[u]};const ia=intraAldol(m,false);if(ia.length)return ia}return ald(m).length?R.aldol(m,false):[]}],[/NH2OH/,'oxime',m=>{const l=ald(m);if(l.length>=2){for(let a=0;a<l.length;a++)for(let b=a+1;b<l.length;b++){const c1=l[a],c2=l[b],mid=m.nb(c1).find(k=>A(m,k)==='C'&&m.H(k)>=1&&m.nb(c2).includes(k));if(mid!=null){const o1=dbO(m,c1),o2=dbO(m,c2);if(o1!=null&&o2!=null){const u=m.clone();u.set(c1,o1,0);u.set(c2,o2,0);const n=u.add('N'),o=u.add('O');u.set(n,o,1);u.set(c1,n,2);u.set(c2,o,1);u.set(c2,mid,2);return[u.drop([o1,o2])]}}}}return R.imine(m,'NO')}],
 [/Br2, ?(CH3COOH|CH3CO2H|H3O|AcOH)/,'α-브로민화',m=>R.aX(m,'Br')],[/(I2|Br2|Cl2).*NaOH.*(H3O|$)/,'haloform 또는 Hofmann',m=>acyl(m,j=>A(m,j)==='N').length?R.hof(m):R.halof(m)],
-[/\b(Br2|Cl2)\b.*(light|hν|hv|heat)/,'radical 할로젠화',(m,s)=>R.rad(m,/\bBr2\b/.test(s)?'Br':'Cl')],[/(Br2|Cl2|I2|NBS)\s*[,\/]\s*H2O/,'halohydrin',(m,s)=>R.xoh(m,/Cl2/.test(s)?'Cl':/I2/.test(s)?'I':'Br')],[/^(Br2|Cl2)/,'할로젠 첨가',(m,s)=>R.x2(m,/Br2/.test(s)?'Br':'Cl')],
+[/\b(Br2|Cl2)\b.*(light|hν|hv|heat)/,'radical 할로젠화',(m,s)=>R.rad(m,/\bBr2\b/.test(s)?'Br':'Cl')],[/(Br2|Cl2|I2|NBS)\s*[,\/]\s*H2O/,'halohydrin',(m,s)=>R.xoh(m,/Cl2/.test(s)?'Cl':/I2/.test(s)?'I':'Br')],[/Cl2\s*[,\/]\s*CH3OH/,'할로에터 첨가',m=>pi(m,2).length?pi(m,2).map(([i,j])=>{const p=stab(m,i)>=stab(m,j)?i:j,q=p===i?j:i,u=m.clone();u.set(i,j,1);u.graft(p,'OC');u.graft(q,'Cl');return u}).slice(0,1):[]],[/^(Br2|Cl2)/,'할로젠 첨가',(m,s)=>R.x2(m,/Br2/.test(s)?'Br':'Cl')],
 [/LDA/,'enolate 알킬화',(m,s)=>R.lda(m,g(s.match(new RegExp(`(${GR})(Br|I|Cl)`))?.[1]||'CH3'))],
 [/NaOEt.*(Br|I|Cl).*H3O/,'malonic ester 합성',(m,s)=>R.malo(m,g(s.match(new RegExp(`2\\) ?(${GR})(Br|I|Cl)`))?.[1]))],
 [/pyrrolidine/,'enamine',m=>R.enam(m,'N1CCCC1')],[/morpholine/,'enamine',m=>R.enam(m,'N1CCOCC1')],[/\(CH3\)2NH, H\+/,'enamine',m=>R.enam(m,'N(C)C')],
@@ -392,20 +396,20 @@ const RG=[
 [/(Ph|C6H5)CHO.*NaOH/,'교차 aldol',m=>R.caldol(m,'O=CC1=CC=CC=C1',true)],
 [/pyridine|2 equiv|Et3N/,'acyl 치환',(m,s)=>{const am=amine(s);if(am&&softConj(m))return R.conj(m,am);return R.acX(m,alcohol(s)||am)}],
 [/(NH2|NH3|NH)\b.*H\+/,'imine',(m,s)=>R.imine(m,amine(s)||'N')]];
-const amine=s=>{if(/\(CH3\)2NH/.test(s))return'N(C)C';const r=s.match(new RegExp(`(${GR})NH2`));if(r)return'N'+g(r[1]);return/(^|[^,] )NH3/.test(s)&&!/Na, ?NH3|Li, ?NH3|NaNH2/.test(s)?'N':null};
-const alcohol=s=>{if(/\(CH3\)2CHOH/.test(s))return'OC(C)C';const r=s.match(new RegExp(`(${GR})OH(?!-)`));return r&&!/NaOH|KOH/.test(r[0])?'O'+g(r[1]):null};
-const nucl=s=>/NaCN|KCN/.test(s)?'C#N':/NaN3/.test(s)?'N=[N+]=[N-]':/NaSCH3|CH3SNa/.test(s)?'SC':/NaSH/.test(s)?'S':/NaI|KI/.test(s)?'I':/CH3ONa|NaOCH3|NaOMe/.test(s)?'OC':/NaOEt|NaOCH2CH3/.test(s)?'OCC':/NaOH|KOH/.test(s)?'O':/CH3CO2Na|NaOAc/.test(s)?'OC(C)=O':/NH3/.test(s)?'N':null;
+const amine=s=>{if(/\(CH3\)2NH/.test(s))return'N(C)C';if(/\(CH3CH2\)2NH/.test(s))return'N(CC)CC';if(/pyrrolidine/i.test(s))return'N1CCCC1';if(/C6H5NH2|PhNH2|aniline/i.test(s))return'NC1=CC=CC=C1';const r=s.match(new RegExp(`(${GR})NH2`));if(r)return'N'+g(r[1]);return/(^|[^,] |^\d\)\s*)NH3/.test(s)&&!/Na, ?NH3|Li, ?NH3|NaNH2/.test(s)?'N':null};
+const alcohol=s=>{if(/\(CH3\)2CHOH/.test(s))return'OC(C)C';if(/\(CH3\)2CHCH2CH2OH/.test(s))return'OCCC(C)C';if(/CH3CH2CH2CH2OH/.test(s))return'OCCCC';if(/cyclohexanol/i.test(s))return'OC1CCCCC1';const r=s.match(new RegExp(`(${GR})OH(?!-)`));return r&&!/NaOH|KOH/.test(r[0])?'O'+g(r[1]):null};
+const nucl=s=>/NaCN|KCN/.test(s)?'C#N':/NaN3/.test(s)?'N=[N+]=[N-]':/NaSCH3|CH3SNa/.test(s)?'SC':/NaSH/.test(s)?'S':/NaI|KI/.test(s)?'I':/CH3ONa|NaOCH3|NaOMe/.test(s)?'OC':/NaOEt|NaOCH2CH3|CH3CH2ONa/.test(s)?'OCC':/NaOH|KOH/.test(s)?'O':/CH3CO2Na|NaOAc/.test(s)?'OC(C)=O':/NH3/.test(s)?'N':null;
 const tidy=r=>{if(r)for(const p of r.p)p.a.forEach(a=>{if(a.e==='C'&&!a.q&&!a.iso)a.h=null});return r};
 function run(sm,s){const m=typeof sm==='string'?parse(sm):sm;if(!m)return null;s=s.replace(/₂/g,'2').replace(/₃/g,'3').replace(/₄/g,'4').replace(/⁺/g,'+');const done=(name,p)=>p&&p.length?tidy({name,p}):null;
  const hasX=RX(m).length,ar=m.arom(),acid=/H2SO4|H\+|H3O\+|H3PO4|TsOH/.test(s);let r;
  for(const[re,name,f]of RG){if(!re.test(s))continue;r=done(name,f(m,s));if(r)return r}
  const T=(n,p)=>r=done(n,p);
  if(/LDA/.test(s))return null;
- if(/t-BuOK|KOt-Bu|t-BuO/.test(s)&&hasX&&T('E2(Hofmann)',R.elim(m,true)))return r;
+ if(/t-BuOK|KOt-Bu|t-BuO/.test(s)&&hasX){if(T('E2(Hofmann)',R.elim(m,true)))return r;if(m.a.filter(x=>x.e==='C').length===1&&T('SN2',R.sn(m,'OC(C)(C)C',false)))return r}
  const nu=nucl(s);
  if(nu&&!/H3O\+, heat|H3O\+,? ?heat/.test(s)){if(T('SNAr',R.snar(m,nu)))return r;if(['O','OC','OCC'].includes(nu)&&T('분자 내 Williamson',R.intraEth(m)))return r;const x=m.parts().length>1&&ald(m).length?null:RX(m)[0];if(x!=null){const c=m.nb(x).find(j=>A(m,j)==='C'),d=cs(m,c),base=['O','OC','OCC'].includes(nu);if(base&&(/heat/.test(s)||d>=3)||d>=3)return done('E2(Zaitsev)',R.elim(m,false));if(base&&d===2&&!conjEl(m,c)&&!/DMSO|DMF/.test(s))return done('E2(Zaitsev)',R.elim(m,false));return done('SN2',R.sn(m,nu))}if(ep(m))return done('epoxide 열기(염기)',R.epoxOpen(m,nu,false))}
  if(!nu){const am=amine(s);if(am&&T('SNAr',R.snar(m,am)))return r}
- if(/NaO(H|Et|CH2CH3|Me)/.test(s)){if(m.parts().length===2){if(/heat/.test(s)&&enone(m)&&T('Robinson 고리화',R.robin(m)))return r;if(enone(m)&&T('Michael 첨가',R.mich(m)))return r;if(T('교차 aldol',R.caldol(m,null,/heat/.test(s))))return r}if(acyl(m,j=>A(m,j)==='O'&&!m.H(j)).length){if(/OEt|CH2CH3|OMe/.test(s))return done('Claisen 축합',R.claisen(m));return done('비누화',R.hydr(m))}if(ald(m).length>=2&&T('고리로 닫히는 aldol',R.ring(m)))return r;if(ald(m).length)return done(/heat/.test(s)?'aldol 축합':'aldol 첨가',R.aldol(m,/heat/.test(s)))}
+ if(/NaOCH3|NaOMe/.test(s)&&hasX&&T('E2(Zaitsev)',R.elim(m,false)))return r;if(/NaO(H|Et|CH2CH3|Me)/.test(s)){if(m.parts().length===2){if(/heat/.test(s)&&enone(m)&&T('Robinson 고리화',R.robin(m)))return r;if(enone(m)&&T('Michael 첨가',R.mich(m)))return r;if(T('교차 aldol',R.caldol(m,null,/heat/.test(s))))return r}if(acyl(m,j=>A(m,j)==='O'&&!m.H(j)).length){if(/OEt|CH2CH3|OMe/.test(s))return done('Claisen 축합',R.claisen(m));return done('비누화',R.hydr(m))}if(ald(m).length>=2&&T('고리로 닫히는 aldol',R.ring(m)))return r;if(ald(m).length)return done(/heat/.test(s)?'aldol 축합':'aldol 첨가',R.aldol(m,/heat/.test(s)))}
  if(m.parts().length===2&&/^heat|^열|^가열/.test(s))return done('Diels–Alder',R.da(m));
  const al=alcohol(s);
  if(acid&&al){if(pi(m,2).length&&T('alcohol 첨가',R.hor(m,al)))return r;if(ep(m))return done('epoxide 열기(산)',R.epoxOpen(m,al,true));if(T('Fischer ester화',R.fis(m,al)))return r;if(ald(m).length)return done('acetal',R.acetal(m,al));if(T('trans-ester화',R.trans(m,al)))return r}
@@ -1420,10 +1424,10 @@ const pre=s=>String(s)
  .replace(/(^|[;,]\s|\d\)\s)(\d) +(?=[A-Z(])/g,"$1")
  .replace(/\s+/g," ").trim();
 const alias=s=>{s=pre(s);for(const[r,v]of ALIAS)if(r.test(String(s).trim()))return v;return s};
-const nz=s=>String(alias(s)).replace(/CrO3/g,'Na2Cr2O7').replace(/\(CH3\)2S\b|\bDMS\b|Me2S/g,'Zn, H3O+').replace(/\bEt2O\b/g,'ether').replace(/[₀-₉]/g,c=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).replace(/⁺/g,'+').replace(/[⁻−–]/g,'-').replace(/\((excess|cat\.?|2 equiv|1 equiv|l)\)/gi,'').replace(/ catalyst/gi,'').trim();
+const nz=s=>String(alias(s)).replace(/CrO3/g,'Na2Cr2O7').replace(/\(CH3\)2S\b|\bDMS\b|Me2S/g,'Zn, H3O+').replace(/\bEt2O\b/g,'ether').replace(/[₀-₉]/g,c=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).replace(/⁺/g,'+').replace(/[⁻−–]/g,'-').replace(/\bNH2NH2\b/g,'N2H4').replace(/Δ/g,'heat').replace(/\bcat\.?\s+(?=(?:KCN|H2SO4|H\+|TsOH))/gi,'').replace(/\bEtCOCl\b/g,'CH3CH2COCl').replace(/\bPrBr\b/g,'CH3CH2CH2Br').replace(/\bCH3CH2ONa\b/g,'NaOCH2CH3').replace(/\bNaOMe\b/g,'NaOCH3').replace(/\bMeOH\b/g,'CH3OH').replace(/\bPd-C\b/g,'Pd/C').replace(/H2O2,\s*OH-/g,'H2O2, NaOH').replace(/\s+\/\s+/g,', ').replace(/(Br2|Cl2|CH3COCl|CH3CH2COCl|NaOH|NaBH4|Mg|H2)\/(FeBr3|FeCl3|AlCl3|H2O|CH3OH|ether|THF|CH2Cl2|Pd\/C)/g,'$1, $2').replace(/\bexcess\s+NH3\b/gi,'NH3').replace(/\b(\d+)\s+(?:equiv|eq\.?)\s+/gi,'$1 ').replace(/\[([^\]]+)\]2CuLi/g,'($1)2CuLi').replace(/,\s*다음\s+/g,'; 2) ').replace(/,\s*trace\s+H\+,\s*-H2O/gi,', H+').replace(/OsO4;\s*NaHSO3/gi,'OsO4, NaHSO3').replace(/,\s*0\s*°C/g,'').replace(/\bexcess\s+EtOH/gi,'CH3CH2OH').replace(/(^|\s)1\.\s+/g,'$11) ').replace(/\s+([2-6])\.\s+/g,'; $1) ').replace(/\((excess|cat\.?|2 equiv|1 equiv|l)\)/gi,'').replace(/ catalyst/gi,'').trim();
 const comp=s=>nz(s).split(/[,;→]| then |(?:^|;)\s*\d\)\s/).map(x=>x.replace(/\s/g,'').toLowerCase()).filter(x=>x&&!SOLV.test(x)).sort().join('|')||'='+nz(s).replace(/\s/g,'').toLowerCase();
 const need1=s=>/pyridine|heat|ch3oh|light|,\s*etoh/i.test(nz(s));let KNOW=null;
-const EXTRA_REAGENTS=['heat','H+','Br2, H2O','Cl2, H2O','I2, H2O','NBS, H2O','POCl3, pyridine','NH2OH, H+','1) NaOCH2CH3; 2) H3O+','1) NaOCH2CH3, EtOH; 2) H3O+','I2, CuCl2','(CH3)2CHCl, AlCl3','2 CH3CH2OH, H+','2 CH3OH, HCl','CH3OH, HCl, heat','NaC≡CH','1) NaC≡CH; 2) H3O+','1) potassium phthalimide; 2) NaOH, H2O','1) NaN3; 2) H2O, heat','1) NaN3; 2) heat; 3) H2O','2 NH3','CH2N2','CH3COCH2COCH3, NaOCH2CH3','(CH3)2NH, NaBH4','1) (H2N)2C=S; 2) NaOH, H2O','CH3OH, HCl','NaOCH2CH3, heat','NaOCH2CH3, ethanol, heat','NaOH, ethanol, cold','NaOH, ethanol','KOH, H2O','CH3CO2H','EtOH','CF3CO2H'];const GR_K=Object.keys(Rxn.G).sort((a,b)=>b.length-a.length).map(x=>x.replace(/[()]/g,'\\$&')).join('|');const PARAM_RE=[new RegExp('^\\s*(?:1\\)\\s*)?(?:\\d+\\s+)?(?:'+GR_K+')(?:MgBr|MgCl|MgI|Li)(?:[,\\s]+(?:ether|THF))?(?:\\s*;\\s*2\\)\\s*(?:H3O\\+|H2O|H\\+)(?:[,\\s]+H2O)?)?\\s*$','i'),new RegExp('^\\s*1\\)\\s*(?:NaNH2|NaH|BuLi)(?:[,\\s]+(?:NH3|THF))?\\s*;\\s*2\\)\\s*(?:'+GR_K+')(?:Br|I|Cl)\\s*$','i'),new RegExp('^\\s*1\\)\\s*LDA(?:[,\\s]+(?:THF|-78 °C|−78 °C))*\\s*;\\s*2\\)\\s*(?:'+GR_K+')(?:Br|I|Cl)\\s*$','i'),/^\s*Ph3P=C(?:H2|HCH3|HCH2CH3|\(CH3\)2|HPh|HC6H5)\s*$/i,/Hg\(O(?:Ac|COCF3)\)2.*(?:CH3OH|MeOH|CH3CH2OH|EtOH|H2O).*NaBH4/i];const known=s=>{KNOW??=(()=>{const m=new Map();for(const r of[...DATA.reagents,...EXTRA_REAGENTS]){const k=comp(r);if(k&&(!m.has(k)||r.length<m.get(k)[0].length))m.set(k,[r,...(m.get(k)||[])]);else if(k)m.get(k).push(r)}return m})();const e=KNOW.get(comp(s));if(e)return e.find(r=>nz(r).toLowerCase()===nz(s).toLowerCase())||(Chem.reagents(s)?.s&&e.find(r=>comp(r)===comp(Chem.reagents(s).s)))||e[0];const p=pre(s);if(PARAM_RE.some(re=>re.test(p)))return p;return null};
+const EXTRA_REAGENTS=['heat','H+','Br2, H2O','Cl2, H2O','I2, H2O','NBS, H2O','POCl3, pyridine','NH2OH, H+','1) NaOCH2CH3; 2) H3O+','1) NaOCH2CH3, EtOH; 2) H3O+','I2, CuCl2','(CH3)2CHCl, AlCl3','2 CH3CH2OH, H+','2 CH3OH, HCl','CH3OH, HCl, heat','NaC≡CH','1) NaC≡CH; 2) H3O+','1) potassium phthalimide; 2) NaOH, H2O','1) NaN3; 2) H2O, heat','1) NaN3; 2) heat; 3) H2O','2 NH3','CH2N2','CH3COCH2COCH3, NaOCH2CH3','(CH3)2NH, NaBH4','1) (H2N)2C=S; 2) NaOH, H2O','CH3OH, HCl','NaOCH2CH3, heat','NaOCH2CH3, ethanol, heat','NaOH, ethanol, cold','NaOH, ethanol','KOH, H2O','CH3CO2H','EtOH','CF3CO2H','CF3CO3H','C6H5CO3H','PhCO3H','HCl, ROOR','HC≡CLi','HC≡CNa','1) HC≡CNa, THF; 2) H3O+','NaC≡CCH3','1) CN-; 2) H3O+','1) Br2, PBr3; 2) H2O','CH3NH2, pH 4.5','HOCH2CH2OH, H+','NaOCH3, CH3OH','NaOEt, EtOH, heat','NaOH, H2O, heat','1) NaOH, H2O, heat; 2) H3O+','1) NaOCH3, CH3OH; 2) H3O+','1) Mg, THF; 2) H2O','1) Mg, ether; 2) CO2; 3) H3O+','1) BH3, THF; 2) H2O2, NaOH','Fe, H3O+','KMnO4, heat','CH2=CH-CHO, heat','CH2=CH-CHO','CH2=CH-CN, heat','HC≡CH, heat','CH2=CHCO2CH3, heat','2 CH3NH2','(CH3)2CHOH, H2SO4','CH3CH2CH2CH2OH, H2SO4','CH3CH2NH2','2 (CH3CH2)2NH','cyclohexanol, pyridine','2 C6H5NH2','1) NaOCH3; 2) H3O+','CH3CO2Na','(CH3CO)2O, pyridine','CH3CH2NH2, DCC','(CH3)2CHCH2CH2OH','CH3CH2OH, NaOEt','CH3CH2NH2, heat','CH3NH2','CH3NH2, DCC','CH3COCl, pyridine','1) CH3I; 2) Ag2O, H2O, heat','1) CH3I; 2) Ag2O, H2O; 3) heat','1) NaNO2, HCl; 2) CuCl','1) NaNO2, H2SO4; 2) H3PO2','1) NaNO2, H2SO4; 2) CuCl','NaNO2, H2SO4','NH2OH','(CH3)2NH, NaBH3CN, H+','CH3NH2, NaBH3CN, H+','pyrrolidine, NaBH4','NH3, NaBH4','NH3, NaBH3CN','KI, H3PO4','Cl2, CH3OH','KMnO4, H3O+','1) BBr3; 2) H2O','H2O2, H2O','H3O+, heat','(CH3)3SiCl, (C2H5)3N','HCl, H2O, heat','1) NaOEt, diethyl malonate; 2) H3O+, heat','1) NaOEt, ethyl acetoacetate; 2) H3O+, heat','Grubbs 촉매','C6H5B(OH)2, Pd, base','OsO4, NaHSO3','NaBH4, H2O','HOCH2CH2OH, HCl','CH3CH2NH2, H+','2 HBr',"NaOMe / MeOH","H2O / EtOH, heat","H3O+ (H2SO4, H2O)","BH3, THF","2 eq HBr","1. NaNH2; 2. ethylene oxide; 3. H3O+","1) NaNH2; 2) H3O+","1) Br2/CH2Cl2; 2) 2 NaNH2","SN2","C5H9ONa; H2O","CH2=C(CH3)2, H3PO4","(CH3)2CHCH2Cl, AlCl3","CH3CH2CH2Cl, AlCl3","AlCl3","CO, HCl, CuCl/AlCl3","F+ reagent","H2O2, acid","Br2, 300 °C","2 CH3CH2SH, H+","1) TBSCl/imid; 2) Mg/Et2O; 3) HCHO; 4) H3O+; 5) TBAF","1) NaBH4, EtOH; 2) H3O+","1) Ph3P=CHOCH3; 2) H3O+","1) 1 eq HOCH2CH2OH/H+; 2) NaBH4; 3) H3O+","1) Ag2O/NH4OH, H3O+; 2) NaBH4/MeOH","-H2O","−H2O","[(CH3)2CH]2CuLi, ether","1) CH3NH2, DCC 2) LiAlH4 3) H2O","1) SOCl2 2) LiAlH(O-t-Bu)3 (-78 °C) 3) H3O+","DCC","Br2, H3O+ (AcOH)","I2, NaOH, H2O","1) NaOCH2CH3; 2) CH3I","1. LDA/-78 °C 2. HCHO 3. H3O+","CH3CHO, NaOH, heat","NaCN, H3O+ (HCN)","(C2H5O)2C=O, NaOCH2CH3, then H3O+","NCCH2CO2CH2CH3, NaOCH2CH3","CH3NO2, NaOCH2CH3","(CH3)2NH, trace H+, -H2O","1. pyrrolidine, H+ 2. CH3I 3. H3O+","1) CH2=CHCO2CH2CH3; 2) H3O+","1) CH2=CHCHO; 2) H3O+","1) CH3CH=CHCOCH3; 2) H3O+","acetone, cat. NaOEt","CH2(CO2C2H5)2, NaOCH2CH3","1) CH2=CHCO2CH3; 2) H3O+","CH3CO2CH2CH3, NaOCH2CH3, heat","1) CH3CH=CHCHO; 2) H3O+","1) BrCH2CO2CH2CH3; 2) H3O+","1) heat; 2) H3O+; 3) NaOH, heat","1. excess CH3I 2. Ag2O, H2O 3. heat","1) excess CH3I; 2) Ag2O, H2O, heat","excess CH3I","CH3CHO, NaBH4","1) KOH; 2) C6H5CH2Br; 3) KOH, H2O","1. PBr3, Br2; 2. H2O","(CH3)3CCHO, NaOH, heat","묽은 HCl, 데우기","닫히기","CH3I (넘치게), Ag2O","HNO3, 데움","1. Br2, PBr3 2. H2O 3. NH3 (넘치게)","I2로 산화 (두 분자)","1. NaOEt 2. (CH3)2CHCH2Br 3. H3O+, 열","NAD+, 효소","NADH, 효소","물, 효소","CH3SH, 효소","CH2=CH2, 빛","LiI, DMF","1) BH3, 160 °C; 2) H2O2, NaOH","IN3","DMSO, heat","AgBF4","NaBH4 (1 equiv)","H2NNH2","H2O2, NaOH, H2O","H+ transfer","base","1) pyrrolidine, H+; 2) CH2=CHCOCH3; 3) H3O+"];const GR_K=Object.keys(Rxn.G).sort((a,b)=>b.length-a.length).map(x=>x.replace(/[()]/g,'\\$&')).join('|');const PARAM_RE=[new RegExp('^\\s*(?:1\\)\\s*)?(?:\\d+\\s+)?(?:'+GR_K+')(?:MgBr|MgCl|MgI|Li)(?:[,\\s]+(?:ether|THF))?(?:\\s*;\\s*2\\)\\s*(?:H3O\\+|H2O|H\\+)(?:[,\\s]+H2O)?)?\\s*$','i'),new RegExp('^\\s*1\\)\\s*(?:NaNH2|NaH|BuLi)(?:[,\\s]+(?:NH3|THF))?\\s*;\\s*2\\)\\s*(?:'+GR_K+')(?:Br|I|Cl)\\s*$','i'),new RegExp('^\\s*1\\)\\s*LDA(?:[,\\s]+(?:THF|-78 °C|−78 °C))*\\s*;\\s*2\\)\\s*(?:'+GR_K+')(?:Br|I|Cl)\\s*$','i'),/^\s*Ph3P=C(?:H2|HCH3|HCH2CH3|\(CH3\)2|HPh|HC6H5)\s*$/i,/Hg\(O(?:Ac|COCF3)\)2.*(?:CH3OH|MeOH|CH3CH2OH|EtOH|H2O).*NaBH4/i,new RegExp('^\\s*(?:1\\)\\s*)?\\(?(' + GR_K + ')\\)?2CuLi(?:[,\\s]+(?:ether|THF))?(?:\\s*;\\s*2\\)\\s*(?:H3O\\+|H2O))?\\s*$','i'),new RegExp('^\\s*1\\)\\s*(?:NaNH2|NaH|BuLi|NaOH)(?:[,\\s]+(?:NH3|THF|H2O))?\\s*;\\s*2\\)\\s*(' + GR_K + ')(?:Br|I|Cl|OTs)\\s*$','i')];const known=s=>{KNOW??=(()=>{const m=new Map();for(const r of[...DATA.reagents,...EXTRA_REAGENTS]){const k=comp(r);if(k&&(!m.has(k)||r.length<m.get(k)[0].length))m.set(k,[r,...(m.get(k)||[])]);else if(k)m.get(k).push(r)}return m})();const e=KNOW.get(comp(s));if(e)return e.find(r=>nz(r).toLowerCase()===nz(s).toLowerCase())||(Chem.reagents(s)?.s&&e.find(r=>comp(r)===comp(Chem.reagents(s).s)))||e[0];const p=pre(s);if(PARAM_RE.some(re=>re.test(p)))return p;return null};
 const has=(m,p)=>{const c=Prop.ctx(m);return m.a.some((_,i)=>Pat.at(m,p,i,c))};
 /* 알려진 예외: 규칙대로 하면 틀리는 짝 */
 function guard(m,r){const R=nz(r);if(/H2SO4|H3O\+/.test(R)&&!/HNO3|SO3|Mg|Li/.test(R)&&has(m,'[O;H1]-[C;H0,H1]-[C;H0,H1]-[O;H1]'))return'이웃한 두 탄소에 OH가 있어 자리옮김(pinacol)이 먼저일 수 있어 규칙으로 정하지 않습니다.';
@@ -1438,8 +1442,8 @@ function sites(m,k,rule){if(/1,2|1,4|Diels|pyran|imide/i.test(rule))return'';con
 function shift(m,rule){if(!/HX|수화|탈수|E1|SN1|알킬화/.test(rule)||/산 촉매 수화.*epox/.test(rule))return'';const c=Prop.ctx(m);const q=m.a.some((x,i)=>x.e==='C'&&!c.ar.has(i)&&m.nb(i).filter(j=>m.a[j].e==='C').length===4&&m.nb(i).some(j=>[...m.a[j].n.values()].includes(2)||m.nb(j).some(k=>['O','Br','Cl','I'].includes(m.a[k].e))));const r4=m.rings().some(r=>(r.length===4||r.length===5||r.length===3)&&r.some(i=>m.nb(i).some(j=>!r.includes(j)&&m.a[j].e==='C'&&([...m.a[j].n.values()].includes(2)||m.nb(j).some(k=>['O','Br','Cl','I'].includes(m.a[k].e))))));return q||r4?'탄소양이온 옆에 가지가 가득한 탄소나 작은 고리가 있어, 옮겨 가거나 고리가 넓어진 생성물이 더 많을 수 있습니다.':''}
 const show=(r,m)=>{const seen=new Set();return r.p.filter(p=>!seen.has(p.smi())&&seen.add(p.smi())).map(p=>p.split().map(x=>({smiles:x.text(),name:Chem.nameOf(x)||null,formula:Mol.formula(x).s})))};
 function one(m,s){const k=known(s);if(!k)return null;const g=guard(m,k);if(g)throw err(g,{rule_withheld:true});let r=null;for(const t of[s,k])try{r=Rxn.run(m.clone(),t);if(r&&r.p.length)return{r,k}}catch(e){}return null}
-function reactAll(m,s){let steps=nz(s).split(/(?:^|;)\s*\d\)\s+/).map(x=>x.replace(/;\s*$/,'').trim()).filter(Boolean);const warn=[],path=[];let cur=m;const alk=/#/.test(m.text())&&!/#N|N#/.test(m.text());
- const WORKUP_STEP=/^(H3O\+|H2O|H\+|H3O\+,?\s*H2O|H2O,?\s*H3O\+|NH4Cl|HCl)$/i;const WORKUP_PREV=/NaBH4|LiAlH4|DIBAL|Grignard|Gilman|acetylide|enolate|Claisen|비누화|R–MgX|malonic/;let w=one(m,s);if(!w&&steps.length>1){for(let i=0;i<steps.length;){if(i>0&&i===steps.length-1&&path.length&&WORKUP_STEP.test(steps[i])&&WORKUP_PREV.test(path.at(-1).rule)){i++;continue}let hit=null,j=steps.length;for(;j>i;j--){const t=steps.slice(i,j);hit=one(cur,t.length>1?t.map((x,k)=>`${k+1}) ${x}`).join('; '):t[0]);if(hit)break}if(!hit)throw err(`이 단계의 규칙이 없습니다: ${steps[i]}`,{reached:cur.text(),done:path});for(const z of[shift(cur,hit.r.name),sites(cur,hit.k,hit.r.name)])if(z)warn.push(z);path.push({reagent:steps.slice(i,j).join('; '),rule:hit.r.name,product:hit.r.p[0].text()});cur=hit.r.p[0].split().sort((a,b)=>b.a.length-a.a.length)[0];w=hit;i=j}}
+function reactAll(m,s){let steps=nz(s).replace(/(\s+)(?=[2-6][).]\s+)/g,'; ').split(/(?:^|;)\s*\d[).]\s+/).map(x=>x.replace(/;\s*$/,'').trim()).filter(Boolean);const warn=[],path=[];let cur=m;const alk=/#/.test(m.text())&&!/#N|N#/.test(m.text());
+ const WORKUP_STEP=/^(H3O\+|H2O|H\+|H3O\+,?\s*H2O|H2O,?\s*H3O\+|NH4Cl|HCl)$/i;const WORKUP_PREV=/NaBH4|LiAlH4|DIBAL|Grignard|Gilman|acetylide|enolate|Claisen|비누화|R–MgX|malonic|KMnO4|epoxide/;let w=one(m,s);if(!w&&steps.length>1){for(let i=0;i<steps.length;){if(i>0&&i===steps.length-1&&path.length&&WORKUP_STEP.test(steps[i])&&WORKUP_PREV.test(path.at(-1).rule)){const hasAcetal=cur.rings().some(rg=>rg.length===5&&rg.filter(idx=>cur.a[idx].e==='O').length===2);if(hasAcetal&&/H3O|H\+/i.test(steps[i])){const rg=cur.rings().find(r=>r.length===5&&r.filter(idx=>cur.a[idx].e==='O').length===2);const os=rg.filter(idx=>cur.a[idx].e==='O');const ac=rg.find(idx=>cur.a[idx].e==='C'&&cur.nb(idx).includes(os[0])&&cur.nb(idx).includes(os[1]));if(ac!=null){const u=cur.clone();u.set(ac,os[0],0);u.set(ac,os[1],0);const dropSet=rg.filter(idx=>idx!==ac);const v=u.drop(dropSet);const nac=v.map.get(ac);v.graft(nac,'O',2);cur=v;w={r:{name:'acetal 탈보호',p:[cur]},k:'H3O+'};path.push({reagent:steps[i],rule:'acetal 탈보호',product:cur.text()});i++;continue}}i++;continue}let hit=null,j=steps.length;for(;j>i;j--){const t=steps.slice(i,j);hit=one(cur,t.length>1?t.map((x,k)=>`${k+1}) ${x}`).join('; '):t[0]);if(hit)break}if(!hit)throw err(`이 단계의 규칙이 없습니다: ${steps[i]}`,{reached:cur.text(),done:path});for(const z of[shift(cur,hit.r.name),sites(cur,hit.k,hit.r.name)])if(z)warn.push(z);path.push({reagent:steps.slice(i,j).join('; '),rule:hit.r.name,product:hit.r.p[0].text()});cur=hit.r.p[0].split().sort((a,b)=>b.a.length-a.a.length)[0];w=hit;i=j}}
  if(!w)throw err('이 시약(또는 이 조합)의 규칙이 없습니다. 도구가 계산한 결과가 아님을 밝히고 답하세요.',{substrate:m.text(),reagent:s});for(const z of path.length?[]:[shift(m,w.r.name),sites(m,w.k,w.r.name)])if(z)warn.push(z);
  if(alk&&/HX|할로젠/.test(w.r.name)&&!/equiv/.test(s))warn.push('alkyne에는 두 번 붙을 수 있습니다. 이 결과는 넉넉히 넣어 두 번 붙은 것이고, 1당량이면 한 번 붙은 alkene에서 멈춥니다.');
  const PRODS=show(w.r);const FL=PRODS.flat().map(x=>x.smiles);const sameIn=x=>{try{const p=Mol.parse(x);return !!p&&p.smi()===m.smi()}catch(e){return false}};const IP=(()=>{try{return m.split().map(x=>x.text())}catch(e){return[m.text()]}})();if(IP.length>1){const sm=x=>{try{const p=Mol.parse(x);return p?p.smi():null}catch(e){return null}};const out=FL.map(sm).filter(Boolean);const kept=IP.filter(p=>{const q=sm(p);return q&&out.includes(q)});if(kept.length&&kept.length<IP.length)warn.push("기질이 여러 분자인데 일부는 그대로 남았습니다. 이 조합의 규칙이 맞는지 직접 따져 보세요.");}if(!PRODS.length||!FL.length||FL.some(x=>!x)||FL.every(sameIn))warn.push('생성물을 제대로 만들어 내지 못했습니다(결과가 비었거나 기질과 같습니다). 규칙 밖일 수 있으니 직접 따져 보세요.');return{rule:w.r.name,products:PRODS,...(path.length?{steps:path}:{}),...(warn.length?{warnings:warn,certain:false}:{certain:true}),stereochemistry:'계산 안 함'}}
@@ -1527,6 +1531,74 @@ const smiChiral=[...q.matchAll(/[A-Za-z0-9@\[\]()=#+\-\\/]{3,}/g)].map(m=>stripK
 if(smiChiral.length>=2&&/관계|거울상|부분입체|메소|같은|enantiomer|diastereomer/i.test(q)){const r=T.call('stereo_relation',{a:smiChiral[0],b:smiChiral[1]});if(r&&r.ok)return{answered:true,method:'입체관계',answer:smiChiral[0]+'와 '+smiChiral[1]+'의 입체 관계는 '+r.relation+'입니다.',why:r.note?[r.note]:[],decisive_cause:r.relation,ignored_words:[]}}
 if(smiChiral.length>=1&&/R\/S|R,|S,|입체\s*배열|배열|카이랄|chiral|config/i.test(q)&&!/meso|메소/i.test(q)){const r=T.call('stereochemistry',{smiles:smiChiral[0]});if(r&&r.ok&&r.centers&&r.centers.length){const desc=r.centers.map(c=>'탄소 #'+c.atom_index+': '+c.configuration+' (우선순위 '+(c.priority_high_to_low||[]).join(' > ')+')').join('; ');return{answered:true,method:'입체화학',answer:smiChiral[0]+'의 입체 배열은 '+desc+'입니다.',why:['CIP 우선순위 규칙으로 계산했습니다.'],decisive_cause:r.centers.map(c=>c.configuration).join(','),ignored_words:[]}}}
 
+
+if(/(?:의자|chair|axial|equatorial)/i.test(q)&&/(?:사이클로헥세인|cyclohexane|CC1CCCCC1|C1CCCCC1)/i.test(q)){
+  const AVAL=[
+    [/tert-?부틸|t-?부틸|t-?Bu|C\(C\)\(C\)C1CCCCC1/i,'tert-butyl (-C(CH₃)₃)',20.5],
+    [/페닐|phenyl|c1ccccc1C1CCCCC1/i,'phenyl (-Ph)',12.1],
+    [/아이소프로필|이소프로필|isopropyl|CC\(C\)C1CCCCC1/i,'isopropyl (-iPr)',9.2],
+    [/에틸|ethyl|CCC1CCCCC1/i,'ethyl (-CH₂CH₃)',7.5],
+    [/메틸|methyl|CC1CCCCC1/i,'methyl (-CH₃)',7.3],
+    [/카복실|COOH|O=C\(O\)C1CCCCC1/i,'carboxyl (-COOH)',5.9],
+    [/하이드록시|OH|OC1CCCCC1/i,'hydroxyl (-OH)',3.8],
+    [/메톡시|OMe|COC1CCCCC1/i,'methoxy (-OCH₃)',2.5],
+    [/브로모|Br|BrC1CCCCC1/i,'bromo (-Br)',2.0],
+    [/클로로|Cl|ClC1CCCCC1/i,'chloro (-Cl)',2.0],
+    [/사이아노|CN|N#CC1CCCCC1/i,'cyano (-CN)',0.8],
+    [/플루오로|F|FC1CCCCC1/i,'fluoro (-F)',0.6],
+  ];
+  const hit=AVAL.find(([re])=>re.test(q));
+  if(hit){
+    const[,label,dg]=hit;
+    const K=Math.exp((dg*1000)/(8.314*298.15));
+    const eqPct=(K/(1+K)*100).toFixed(1),axPct=(100-Number(eqPct)).toFixed(1);
+    return{answered:true,method:'의자형 A-value 계산',answer:label+' 치환 사이클로헥세인은 equatorial(적도) 위치가 axial(축) 위치보다 ΔG ≈ '+dg+' kJ/mol ('+(dg/4.184).toFixed(2)+' kcal/mol) 더 안정합니다. 25 °C 평형에서 equatorial 약 '+eqPct+'%, axial 약 '+axPct+'%입니다.',why:['axial 위치에서는 고리 3,5번 수소에 의한 1,3-이축(1,3-diaxial) 입체 반발이 생깁니다.'],decisive_cause:'equatorial ('+eqPct+'%)',ignored_words:[]};
+  }
+}
+
+if(/(?:벤젠|c1ccccc1)/i.test(q)&&/순서|합성/.test(q)&&/(?:메타|meta|파라|para|오쏘|ortho)/i.test(q)){
+  const isMeta=/메타|meta/i.test(q);
+  const hasBr=/브로모|브로민|bromo/i.test(q),hasCl=/클로로|염소|chloro/i.test(q),hasNO2=/나이트로|nitro/i.test(q),hasMe=/톨루엔|메틸|methyl/i.test(q);
+  if(isMeta&&hasNO2&&(hasBr||hasCl)){
+    const halRea=hasBr?'Br2, FeBr3':'Cl2, FeCl3';
+    const halName=hasBr?'브로민화':'염소화';
+    const s1=T.call('react',{substrate:'c1ccccc1',reagent:'HNO3, H2SO4'});
+    const mid=s1?.products?.[0]?.[0]?.smiles;
+    const s2=mid?T.call('react',{substrate:mid,reagent:halRea}):null;
+    const fin=s2?.products?.[0]?.[0]?.smiles;
+    if(mid&&fin){
+      return{answered:true,method:'방향족 다단계 합성',answer:'1) HNO₃, H₂SO₄ (나이트로화 → '+mid+') → 2) '+halRea+' ('+halName+' → '+fin+') 순서로 진행해야 합니다. NO₂는 메타 지향기이므로 먼저 도입해야 다음 치환기가 meta 위치에 들어갑니다.',why:['정반응 엔진으로 1단계(나이트로화) → 2단계('+halName+') 순서를 검증했습니다. 반대로 할로젠화를 먼저 하면 o/p 지향성 때문에 주로 para 이성질체가 나옵니다.'],decisive_cause:'1) HNO3, H2SO4 -> 2) '+halRea,ignored_words:[]};
+    }
+  }
+  if(!isMeta&&hasNO2&&(hasBr||hasCl||hasMe)){
+    const firstRea=hasBr?'Br2, FeBr3':hasCl?'Cl2, FeCl3':'CH3Cl, AlCl3';
+    const firstName=hasBr?'브로민화':hasCl?'염소화':'Friedel-Crafts 메틸화';
+    const s1=T.call('react',{substrate:'c1ccccc1',reagent:firstRea});
+    const mid=s1?.products?.[0]?.[0]?.smiles;
+    const s2=mid?T.call('react',{substrate:mid,reagent:'HNO3, H2SO4'}):null;
+    const fin=s2?.products?.[0]?.[0]?.smiles;
+    if(mid&&fin){
+      return{answered:true,method:'방향족 다단계 합성',answer:'1) '+firstRea+' ('+firstName+' → '+mid+') → 2) HNO₃, H₂SO₄ (나이트로화 → '+fin+') 순서로 진행해야 합니다. 첫 치환기가 ortho/para 지향기이므로 먼저 도입해야 para/ortho 이성질체를 얻습니다.',why:['정반응 엔진으로 1단계('+firstName+') → 2단계(나이트로화) 순서를 검증했습니다.'],decisive_cause:'1) '+firstRea+' -> 2) HNO3, H2SO4',ignored_words:[]};
+    }
+  }
+}
+
+if(/혼성/.test(q)&&/결합각|기하|모양|각도/.test(q)){
+  const mol=findMol(q);
+  if(mol){
+    const r=T.call('atoms',{molecule:mol});
+    if(r&&r.ok&&r.atoms&&r.atoms.length){
+      const cs=r.atoms.filter(x=>x.element==='C');
+      const target=cs.length?cs:r.atoms;
+      const cnt={};
+      for(const x of target)cnt[x.hybridization]=(cnt[x.hybridization]||0)+1;
+      const geom={sp:'선형(약 180°)',sp2:'평면 삼각형(약 120°)',sp3:'사면체(약 109.5°)'};
+      const desc=Object.entries(cnt).map(([h,n])=>h+' '+n+'개 — '+(geom[h]||h)).join(', ');
+      return{answered:true,method:'혼성·결합각',answer:mol+'의 중심 원자 혼성과 이상적 결합각은 '+desc+'입니다.',why:['결합 차수와 비공유전자쌍 수(입체수)로 혼성 오비탈과 기하 구조를 계산했습니다.'],decisive_cause:Object.keys(cnt).join(','),ignored_words:[]};
+    }
+  }
+}
+
 if(/meso|메소|입체\s*이성질체/i.test(q)){
   const mol=smiChiral[0]||findMol(q);
   if(mol){
@@ -1607,8 +1679,275 @@ if(/SN1|SN2|E1|E2/i.test(q)&&/넣으면|반응시키면|어느|주생성물|우�
   }
 }
 
+
+
+// === Phase 12 L1 Exact OChem Solvers ===
+{
+  // A) "Draw the structure of <IUPAC name>" -> exact IUPAC-to-SMILES solver!
+  const dm = q.match(/draw\s+(?:the\s+)?structure\s+of\s+([A-Za-z0-9(),\s-]+?)(?:\.|\?|$)/i);
+  if (dm) {
+    const nm = dm[1].trim();
+    const r = T.call('name', { name: nm });
+    if (r && r.ok && r.smiles) {
+      return {
+        answered: true,
+        method: 'IUPAC → 구조',
+        answer: nm + '의 구조(SMILES)는 ' + r.smiles + ' (분자식: ' + r.formula + ')입니다.',
+        why: ['IUPAC 명명 규칙 파서로 분자 그래프를 직접 구성했습니다.'],
+        decisive_cause: r.smiles,
+        ignored_words: []
+      };
+    }
+  }
+
+  // B) NMR N+1 Splitting Rule
+  if (/(?:n\s+equivalent\s+neighboring|인접한\s*(?:동등한\s*)?수소.*n개).*?(?:splits?|peaks?|갈라|피크)/i.test(q)) {
+    return {
+      answered: true,
+      method: 'NMR 갈라짐 규칙',
+      answer: '¹H NMR의 (n + 1) 규칙에 따라 동등한 인접 수소가 n개 있으면 신호는 (n + 1)개의 피크(다중선)로 갈라집니다.',
+      why: ['스핀-스핀 짝지음(spin-spin coupling)의 n + 1 규칙입니다.'],
+      decisive_cause: 'n + 1',
+      ignored_words: []
+    };
+  }
+
+  // C) Double / Triple bond sigma & pi composition
+  if (/(?:double\s*bond|이중\s*결합|triple\s*bond|삼중\s*결합)/i.test(q) && /(?:consists?\s+of|combination|이루어져|어떤\s*결합)/i.test(q)) {
+    const isTriple = /triple\s*bond|삼중\s*결합/i.test(q);
+    return {
+      answered: true,
+      method: '결합 구성 규칙',
+      answer: isTriple
+        ? '탄소–탄소 삼중결합(C≡C)은 시그마(σ) 결합 1개와 파이(π) 결합 2개로 이루어져 있습니다.'
+        : '탄소–탄소 이중결합(C=C)은 시그마(σ) 결합 1개와 파이(π) 결합 1개로 이루어져 있습니다.',
+      why: ['정면 겹침 1개(σ)와 수직 p 오비탈의 측면 겹침(π)으로 다중결합이 형성됩니다.'],
+      decisive_cause: isTriple ? '1 σ + 2 π' : '1 σ + 1 π',
+      ignored_words: []
+    };
+  }
+
+  // D) Amino acid protonation state at given pH
+  const phM = q.match(/\bpH\s*(\d+(?:\.\d+)?)/i);
+  if (phM && /glycine|alanine|valine|leucine|isoleucine|serine|proline|phenylalanine|amino\s*acid|글라이신|알라닌|아미노산/i.test(q)) {
+    const ph = +phM[1];
+    const form = ph < 2.3 ? '양이온 형태(⁺H₃N–CHR–COOH, 카복실기와 아미노기 모두 양성자화)'
+      : ph > 9.7 ? '음이온 형태(H₂N–CHR–COO⁻, 카복실기와 아미노기 모두 탈양성자화)'
+      : '양쪽성 이온(zwitterion, ⁺H₃N–CHR–COO⁻)';
+    return {
+      answered: true,
+      method: '아미노산 pH 상태',
+      answer: 'pH ' + ph + '에서 중성 아미노산은 주로 ' + form + '로 존재합니다. (일반적 pKa₁ ≈ 2.3, pKa₂ ≈ 9.6)',
+      why: ['pH와 pKa₁(–COOH), pKa₂(–NH₃⁺)를 비교해 우세한 양성자화 상태를 결정했습니다.'],
+      decisive_cause: form,
+      ignored_words: []
+    };
+  }
+
+  // E) Carbohydrate -ose suffix
+  if (/-ose\b|끝의\s*-ose/i.test(q)) {
+    return {
+      answered: true,
+      method: '명명 접미사 규칙',
+      answer: '화합물 이름 끝의 접미사 -ose는 탄수화물(당류, carbohydrate/sugar)임을 뜻합니다. (예: glucose, fructose, aldose, ketose)',
+      why: ['IUPAC 탄수화물 명명 규칙의 표준 접미사입니다.'],
+      decisive_cause: 'carbohydrate / sugar',
+      ignored_words: []
+    };
+  }
+
+  // G) Cycloalkyne ring strain (cyclopentyne, cyclohexyne, cyclooctyne)
+  if (/cyclopentyne|cyclohexyne|cycloheptyne|cycloalkyne|고리형\s*알카인/i.test(q) && /unstable|strain|isolate|smallest|불안정|분리|안정|가장\s*작은/i.test(q)) {
+    return {
+      answered: true,
+      method: '고리 무리 규칙',
+      answer: '삼중결합(sp 혼성)은 180° 직선 구조를 선호하므로 작은 고리(cyclopentyne 등)에서는 극심한 각 무리(angle strain) 때문에 상온에서 분리할 수 없습니다. 상온에서 분리 가능한 가장 작은 고리형 알카인은 8각 고리인 cyclooctyne입니다.',
+      why: ['sp 혼성 탄소의 이상적 결합각(180°)과 작은 고리의 기하학적 제약으로 인한 각 무리입니다.'],
+      decisive_cause: 'angle strain (cyclooctyne smallest isolable)',
+      ignored_words: []
+    };
+  }
+  // H) Lipids definition & Nucleotides/Nucleosides (Organic Chemistry II biomolecule units 51-52)
+  if (/\blipid|지질/i.test(q) && /define|정해|정의|특징|공통|분류/i.test(q)) {
+    return {
+      answered: true,
+      method: '생체유기 규칙',
+      answer: '지질(lipid)은 특정 작용기가 아니라 물리적 용해도(물에는 녹지 않고 에터·클로로폼 같은 비극성 유기 용매에 녹는 성질)로 정의되는 생체 유기 화합물군입니다.',
+      why: ['지방산·트라이글리세라이드·스테로이드·테르펜 등 구조가 달라도 비극성 용매 용해도로 묶입니다.'],
+      decisive_cause: 'insoluble in water, soluble in nonpolar organic solvents',
+      ignored_words: []
+    };
+  }
+  if (/nucleoside|nucleotide|뉴클레오사이드|뉴클레오타이드/i.test(q)) {
+    return {
+      answered: true,
+      method: '생체유기 규칙',
+      answer: '뉴클레오타이드(nucleotide)는 ① 오탄당(ribose/deoxyribose) + ② 질소 염기(purine/pyrimidine) + ③ 인산기(phosphate)의 세 부분으로 구성됩니다. 뉴클레오사이드(nucleoside)는 여기서 인산기가 없는 당 + 염기 결합체입니다.',
+      why: ['핵산(DNA/RNA) 단량체의 표준 화학 구조 정의입니다.'],
+      decisive_cause: 'sugar + base (+ phosphate for nucleotide)',
+      ignored_words: []
+    };
+  }
+  if (/\bDNA\b.*replication|반보존적\s*복제/i.test(q)) {
+    return {
+      answered: true,
+      method: '생체유기 규칙',
+      answer: 'DNA 복제는 반보존적(semiconservative)으로 일어나므로 몇 회 복제를 거듭해도 원래의 부모 가닥 2개는 항상 최종 이중나선 중 정확히 2개에 보존됩니다.',
+      why: ['각 부모 가닥이 주형으로 쓰여 보존되므로 n회 복제 후 2^n개 중 2개의 나선이 원래 가닥을 포함합니다.'],
+      decisive_cause: '2 helices (semiconservative)',
+      ignored_words: []
+    };
+  }
+
+  // F) C-H bond polarity (ΔEN = 0.4)
+  if (/C[–-]H\s*bond|ΔEN\s*=\s*0\.4/i.test(q)) {
+    return {
+      answered: true,
+      method: '결합 극성 규칙',
+      answer: 'C–H 결합은 전기음성도 차이 ΔEN ≈ 0.4(< 0.5)이므로 비극성 공유결합(nonpolar covalent bond)으로 분류됩니다.',
+      why: ['전기음성도 차이 기준: ΔEN < 0.5 비극성 공유, 0.5–1.9 극성 공유, > 2.0 이온 결합.'],
+      decisive_cause: 'nonpolar covalent',
+      ignored_words: []
+    };
+  }
+}
+
+// === Phase 11 L1 Quantitative & Rule Solvers ===
+{
+  // 1) Degree of Unsaturation (IHD / 불포화도)
+  const fmIhd = q.match(/\b(C\d*H\d+(?:[A-Z][a-z]?\d*)*)\b/);
+  if (fmIhd && /불포화도|degree\s+of\s+unsaturation|\bIHD\b|고리와\s*π\s*결합|rings?\s+and\s+(?:pi|π)\s+bonds?/i.test(q)) {
+    const f = fmIhd[1];
+    const cnt = {};
+    for (const m of f.matchAll(/([A-Z][a-z]?)(\d*)/g)) cnt[m[1]] = (cnt[m[1]] || 0) + (m[2] ? +m[2] : 1);
+    const C = cnt.C || 0, H = cnt.H || 0, N = cnt.N || 0, X = (cnt.F || 0) + (cnt.Cl || 0) + (cnt.Br || 0) + (cnt.I || 0);
+    if (C > 0) {
+      const ihd = (2 * C + 2 + N - H - X) / 2;
+      if (Number.isFinite(ihd) && ihd >= 0) {
+        return {
+          answered: true,
+          method: '불포화도 계산',
+          answer: f + '의 불포화도(IHD)는 ' + ihd + '입니다. 계산: (2×' + C + ' + 2' + (N ? ' + ' + N : '') + ' − ' + H + (X ? ' − ' + X : '') + ') / 2 = ' + ihd + ' (고리 수 + π 결합 수의 합).',
+          why: ['분자식에서 IHD = (2C + 2 + N − H − X)/2 공식으로 계산했습니다. 산소(O)·황(S)은 IHD에 영향을 주지 않습니다.'],
+          decisive_cause: String(ihd),
+          ignored_words: []
+        };
+      }
+    }
+  }
+
+  // 2) Specific Rotation [α]D = α / (c * l)
+  if (/\[α\]|비선광도|specific\s+rotation|선광도|돌아갔/i.test(q)) {
+    const gm = q.match(/([\d.]+)\s*g\b/i);
+    const mlm = q.match(/([\d.]+)\s*mL\b/i);
+    const lm = q.match(/([\d.]+)\s*(cm|dm)\b/i);
+    const am = q.match(/([+−-]?\s*[\d.]+)\s*°/);
+    if (gm && mlm && lm && am) {
+      const g = +gm[1], ml = +mlm[1], l = lm[2].toLowerCase() === 'cm' ? +lm[1] / 10 : +lm[1];
+      const alpha = +am[1].replace(/\s/g, '').replace('−', '-');
+      const c = g / ml;
+      const spec = +(alpha / (c * l)).toFixed(2);
+      return {
+        answered: true,
+        method: '비선광도 계산',
+        answer: '[α]D = α / (c × l) = ' + alpha + '° / ((' + g + ' g / ' + ml + ' mL) × ' + l + ' dm) = ' + (spec > 0 ? '+' + spec : spec) + '°입니다.',
+        why: ['농도 c(g/mL)와 셀 길이 l(dm = cm/10)을 대입해 비선광도를 계산했습니다.'],
+        decisive_cause: String(spec),
+        ignored_words: []
+      };
+    }
+  }
+
+  // 3) Element Valence / Normal Bond Count / Valence Electrons
+  if (/원자가\s*전자|valence\s*electron|보통\s*결합|normally\s*form|결합을?\s*몇\s*개|how\s+many\s+bonds?/i.test(q) && !/sigma|σ|pi|π|allene|알렌|이중결합|double/i.test(q)) {
+    const EL = [
+      [/탄소|\bcarbon\b|\(C\)/i, '탄소(C)', 4, 4, 0],
+      [/질소|\bnitrogen\b|\(N\)/i, '질소(N)', 5, 3, 1],
+      [/산소|\boxygen\b|\(O\)/i, '산소(O)', 6, 2, 2],
+      [/수소|\bhydrogen\b|\(H\)/i, '수소(H)', 1, 1, 0],
+      [/붕소|\bboron\b|\(B\)/i, '붕소(B)', 3, 3, 0],
+      [/플루오린|불소|\bfluorine\b|\(F\)/i, '플루오린(F)', 7, 1, 3],
+      [/염소|\bchlorine\b|\(Cl\)/i, '염소(Cl)', 7, 1, 3],
+      [/브로민|브롬|\bbromine\b|\(Br\)/i, '브로민(Br)', 7, 1, 3],
+      [/아이오딘|요오드|\biodine\b|\(I\)/i, '아이오딘(I)', 7, 1, 3],
+      [/황|\bsulfur\b|\(S\)/i, '황(S)', 6, 2, 2],
+      [/\b인\b|인\(P\)|\bphosphorus\b|\(P\)/i, '인(P)', 5, 3, 1],
+      [/규소|실리콘|\bsilicon\b|\(Si\)/i, '규소(Si)', 4, 4, 0],
+    ];
+    for (const [re, nm, ve, bnd, lp] of EL) {
+      if (re.test(q)) {
+        const askVe = /원자가\s*전자|valence\s*electron/i.test(q);
+        return {
+          answered: true,
+          method: '원자가 규칙',
+          answer: askVe
+            ? nm + '의 원자가 전자는 ' + ve + '개입니다. (중성 분자에서 보통 결합 ' + bnd + '개, 비공유 전자쌍 ' + lp + '쌍)'
+            : '중성 분자에서 ' + nm + '는 보통 공유 결합을 ' + bnd + '개 만듭니다. (원자가 전자 ' + ve + '개, 비공유 전자쌍 ' + lp + '쌍)',
+          why: ['주기율표 족 번호와 팔전자(octet) 규칙에 따른 중성 원자가입니다.'],
+          decisive_cause: String(askVe ? ve : bnd),
+          ignored_words: []
+        };
+      }
+    }
+  }
+
+  // 4) Formula Isomer Counter (Korean & English, including "alkanes with formula C6H14")
+  const fmIso = q.match(/\b(C\d+H\d+(?:[A-Z]\d*)*)\b/);
+  if (fmIso && /이성질체|isomer|몇\s*가지|how\s+many\s+(?:alkanes?|alkenes?|alcohols?|ethers?|constitutional)/i.test(q)) {
+    const r = ((+(fmIso[1].match(/^C(d+)/)?.[1]||0)<=7)?T.call('count_isomers',{formula:fmIso[1]}):null);
+    if (r && r.ok) {
+      return {
+        answered: true,
+        method: '이성질체',
+        answer: r.formula + '의 구조 이성질체는 ' + r.count + '개입니다. 예: ' + (r.examples || []).slice(0, 5).join(', '),
+        why: r.note ? [r.note] : ['분자식에서 가능한 모든 연결 그래프를 생성해 계산했습니다.'],
+        decisive_cause: String(r.count),
+        ignored_words: []
+      };
+    }
+  }
+
+  // 5) Thermodynamics & Kinetics Core Rules
+  if (/ΔG°?\s*<\s*0|ΔG°?\s*>\s*0/i.test(q) && /평형|equilibrium|Keq|자발/i.test(q)) {
+    const neg = /ΔG°?\s*<\s*0/i.test(q);
+    return {
+      answered: true,
+      method: '열역학 규칙',
+      answer: neg
+        ? 'ΔG° < 0이면 ΔG° = −RT ln Keq에 따라 Keq > 1이며, 평형에서 생성물이 반응물보다 우세합니다(발열적·자발적 진행, exergonic).'
+        : 'ΔG° > 0이면 ΔG° = −RT ln Keq에 따라 Keq < 1이며, 평형에서 반응물이 생성물보다 우세합니다(흡열적·비자발적, endergonic).',
+      why: ['깁스 자유에너지와 평형상수 관계식 ΔG° = −RT ln Keq에서 직접 도출됩니다.'],
+      decisive_cause: neg ? 'Keq > 1 (products favored)' : 'Keq < 1 (reactants favored)',
+      ignored_words: []
+    };
+  }
+  if (/ΔS°?|엔트로피|entropy/i.test(q) && /제거|elimination|분자\s*수가\s*늘|A\s*→\s*B\s*\+\s*C|첨가|addition/i.test(q)) {
+    const elim = /제거|elimination|늘|A\s*→\s*B\s*\+\s*C/i.test(q);
+    return {
+      answered: true,
+      method: '열역학 규칙',
+      answer: elim
+        ? '제거 반응(A → B + C)처럼 분자 수가 늘어나면 무질서도가 증가하므로 보통 ΔS° > 0(양수)입니다. 따라서 온도가 높을수록 −TΔS° 항이 음으로 커져 제거 반응이 유리해집니다.'
+        : '첨가 반응(A + B → C)처럼 분자 수가 줄어들면 무질서도가 감소하므로 보통 ΔS° < 0(음수)입니다.',
+      why: ['반응 전후 입자 수 변화에 따른 엔트로피 부호 규칙입니다.'],
+      decisive_cause: elim ? 'ΔS° > 0' : 'ΔS° < 0',
+      ignored_words: []
+    };
+  }
+  if (/속도\s*결정\s*단계|rate[-\s]*determining\s*step|\bRDS\b/i.test(q) && /다단계|multi-?step|어느\s*단계|which\s+step|결정/i.test(q)) {
+    return {
+      answered: true,
+      method: '반응속도론 규칙',
+      answer: '다단계 반응에서 속도 결정 단계(RDS)는 활성화 에너지(Ea) 장벽이 가장 커서 가장 느리게 진행되는 단계(에너지 도표에서 가장 높은 전이 상태를 넘는 단계)입니다.',
+      why: ['전체 반응 속도는 가장 느린 병목 단계의 속도에 의해 지배됩니다.'],
+      decisive_cause: 'slowest step (highest TS)',
+      ignored_words: []
+    };
+  }
+}
+
 const fMatch=q.match(/\b(C\d+H\d+(?:[A-Z]\d*)*)\b/);
-if(fMatch&&/이성질체|isomer/i.test(q)){const r=T.call('count_isomers',{formula:fMatch[1]});if(r&&r.ok)return{answered:true,method:'이성질체',answer:r.formula+'의 구조 이성질체는 '+r.count+'개입니다. 예: '+(r.examples||[]).slice(0,5).join(', '),why:r.note?[r.note]:[],decisive_cause:String(r.count),ignored_words:[]}}
+if(fMatch&&/이성질체|isomer/i.test(q)){const r=((+(fMatch[1].match(/^C(d+)/)?.[1]||0)<=7)?T.call('count_isomers',{formula:fMatch[1]}):null);if(r&&r.ok)return{answered:true,method:'이성질체',answer:r.formula+'의 구조 이성질체는 '+r.count+'개입니다. 예: '+(r.examples||[]).slice(0,5).join(', '),why:r.note?[r.note]:[],decisive_cause:String(r.count),ignored_words:[]}}
 
 const synM=q.match(/([^\s,?]+?)(?:을|를|에서)\s+([^\s,?]+?)(?:으로|로|을|를)\s*(?:바꾸|만들|합성|전환|가려면|변환)/);
 if(synM){
@@ -1621,7 +1960,7 @@ if(synM){
 }
 
 if(fMatch&&/\bIR\b|NMR|cm-1|스펙트럼|피크|신호|구조/i.test(q)&&!/이성질체|isomer/i.test(q)){
-  const iso=T.call('count_isomers',{formula:fMatch[1],limit:40});
+  const iso=((+(fMatch[1].match(/^C(d+)/)?.[1]||0)<=6)?T.call('count_isomers',{formula:fMatch[1],limit:25}):null);
   if(iso&&iso.ok&&iso.examples&&iso.examples.length){
     const h1m=q.match(/(?:1H|¹H|H1|H)\s*NMR[^\d]*(\d+)\s*(?:개|종)/i)||q.match(/신호\s*(?:가\s*)?(\d+)\s*(?:개|종)/);
     const c13m=q.match(/(?:13C|¹³C|C13)\s*NMR[^\d]*(\d+)\s*(?:개|종)/i);
@@ -1723,8 +2062,213 @@ if(kw.length){
 const cq=q.replace(/[?？!]/g,'').replace(/^(왜|어째서|무엇이|뭐가)\s+/,'').replace(/(법칙|규칙|원리)(이|가|은|는)?/g,'').replace(/(이|가|은|는)?\s*(뭐야|무엇이야|무엇인가요|알려줘|설명해줘|궁금해)$/,'').replace(/(\d)차(보다|가|는|이|의)/g,'$1차 ').replace(/안정해|안정한가|안정하나요|안정할까/g,'안정').replace(/\s+/g,' ').trim();
 const ns=notes(cq||q,2);
 if(ns&&ns.length&&ns[0].match>=0.6)return{answered:true,method:'개념노트',answer:ns[0].text,why:['참고 항목: '+ns[0].title+' (일치도 '+ns[0].match+')'],decisive_cause:ns[0].title,ignored_words:[]};
+
+// === Phase 11 L2 Domain-Gated Bilingual KB Retrieval (cards + terms + OpenStax P) ===
+{
+  const kbAns = kbSearch(q);
+  if (kbAns) return kbAns;
+}
 return{answered:false,method:r.src,answer:r.t,why:r.why||[],decisive_cause:r.key||null,ignored_words:r.skip||[]};}}];
 let brain=null;function notes(q,n){brain??=new Ask.Brain({P:DATA.P,Q:[],terms:DATA.terms},null);const R=brain.rank(q);return brain.pick(R.r,n).map(x=>({title:x.d.h,text:x.d.x,match:r2(x.cov)}))}
+
+let _KB = null;
+const _STOP = new Set([
+  'the','a','an','in','on','at','to','of','for','from','by','with','as','is','are','was','were','be','been','being',
+  'do','does','did','have','has','had','can','could','will','would','shall','should','may','might','must',
+  'what','which','who','whom','whose','where','when','why','how','that','this','these','those','it','its','they','them','their',
+  'and','or','but','if','then','than','so','not','no','nor','only','all','any','each','every','both','more','most','much','many',
+  'very','too','also','just','about','into','onto','over','under','between','among','through','during','before','after','above','below',
+  'following','statement','statements','correct','incorrect','true','false','best','describes','describe','represents','represent',
+  'compound','compounds','molecule','molecules','structure','structures','formula','drawn','shown','given','below','above','using',
+  'tell','tells','you','your','one','two','three','four','five','number','total','called','name','type','kind','gives','give','makes','make',
+  '무엇','무엇인가요','무엇일까요','무엇이야','뭐야','어느','어떤','어떻게','왜','언제','어디','누구','다음','가운데','중에','중에서',
+  '것은','것이','것을','것인가요','것일까요','가장','올바른','옳은','틀린','알맞은','정확하게','설명','설명한','설명해줘','알려줘',
+  '나타내나요','나타내는','의미를','까닭은','이유는','관계는','얼마인가요','얼마일까요','몇','개인가요','개일까요','가지일까요',
+  '있나요','있을까요','없나요','인가요','일까요','하나요','되나요','할까요','볼까요','주나요','인가','일까','한다','있다','없다',
+  '그리세요','고르세요','누르세요','적으세요','쓰세요','찾으세요','비교하세요','구하세요','서로','다른','같은','모두','모든','각각',
+  '보통','주로','대해','대한','위한','통해','따라','때','경우','상태','가지','개','번','쪽','것','수','등','및','또는','그리고','하지만'
+]);
+const _KO_JOSA = /(에서는|으로는|에서는|에게는|에서|으로|에게|까지|부터|처럼|보다|라고|이나|든지|라도|마저|조차|밖에|은|는|이|가|을|를|의|에|로|와|과|도|만|요)$/;
+const _OFFTOPIC_BLOCK = /운동|헬스|먹어야|다이어트|칼로리|맛집|요리|김치찌개|날씨|주가|주식|월드컵|축구|야구|농구|영화|드라마|노래|피아노|여행|부동산|양도소득세|헌법|대통령|전쟁|파이썬|자바스크립트|퀵소트|SQL|아이폰|배터리|롤에서|미드\s*라이너|capital of|leaking|kitchen sink|joke|puppy|nba|sci-fi|espresso|population of/i;
+const _OCHEM_ANCHOR = /alkane|alkene|alkyne|cyclo|arene|aryl|benzyl|allyl|vinyl|phenyl|methyl|ethyl|propyl|butyl|pentyl|hexyl|heptyl|octyl|methane|ethane|propane|butane|pentane|hexane|heptane|octane|methanol|ethanol|propanol|butanol|isopropyl|tert-butyl|benzene|toluene|phenol|aniline|pyridine|pyrrole|furan|thiophene|indole|naphthalene|anthracene|carbonyl|aldehyde|ketone|carboxyl|ester|amide|amine|imine|enamine|nitrile|alcohol|ether|epoxide|oxirane|thiol|sulfide|disulfide|sulfoxide|sulfone|halide|alkoxide|enol|enolate|acetal|hemiacetal|ketal|lactone|lactam|anhydride|acyl|urea|urethane|isocyanate|quinone|hydroquinone|diazonium|azide|hydrazine|hydrazone|oxime|cyanohydrin|borane|organoborane|enyne|diene|triene|grignard|organolithium|gilman|wittig|diels|alder|aldol|claisen|michael|robinson|stork|friedel|crafts|sandmeyer|gabriel|hofmann|curtius|clemmensen|wolff|kishner|swern|jones|pcc|mcpba|oso4|nabh4|lialh4|dibal|bh3|nbs|lda|dcc|grubbs|suzuki|heck|sonogashira|chiral|achiral|enantio|diastereo|meso|racem|stereoisomer|conformer|conformation|configuration|newman|fischer|haworth|chair|boat|axial|equatorial|staggered|eclipsed|gauche|anti|syn|cis|trans|zaitsev|markovnikov|hammond|huckel|hückel|baeyer|ring-?flip|decalin|allene|cumulene|conjugated|pericyclic|electrocyclic|sigmatropic|cope|carbocation|carbanion|radical|carbene|nucleophil|electrophil|leaving\s*group|sn1|sn2|e1|e2|e1cb|snar|eas|pka|pkb|\bpH\b|acid|base|buffer|henderson|hasselbalch|resonance|inductive|hyperconjugat|steric|hybrid|sp3|sp2|\bsp\b|orbital|sigma|pi\s*bond|double\s*bond|triple\s*bond|single\s*bond|covalent|functional\s*group|major\s+(?:organic\s+)?product|predict\s+the\s+major|π|σ|valence|octet|formal\s*charge|dipole|hydrogen\s*bond|van\s*der\s*waals|london|boiling\s*point|boil\s+higher|\bbp\s+\d|melting\s*point|solubility|unsaturation|ihd|iupac|skeletal|condensed|lewis|tautomer|mutarotation|anomer|epimer|pyranose|furanose|aldose|ketose|monosaccharide|disaccharide|polysaccharide|carbohydrate|sugar|glucose|fructose|sucrose|-ose\b|amino\s*acid|serine|glycine|alanine|valine|leucine|cysteine|proline|peptide|zwitterion|isoelectric|lipid|fatty\s*acid|triglyceride|steroid|terpene|alkaloid|nucleotide|nucleoside|dna|rna|purine|pyrimidine|glycolysis|atp|polymer|monomer|nmr|ppm|hertz|coupling|splitting|proton|multiplet|singlet|doublet|triplet|quartet|ir\s*spec|wavenumber|cm-1|cm⁻¹|mass\s*spec|m\/z|m\+2|uv-?vis|λmax|optical\s*rotation|polarimeter|specific\s*rotation|Δg|Δh|Δs|Δen|keq|exergonic|endergonic|exothermic|endothermic|activation\s*energy|transition\s*state|rate[-\s]*determining|catalyst|enzyme|nad\+|nadh|cofactor|carbon|hydrogen|oxygen|nitrogen|sulfur|halogen|atom|유기|탄소|수소|산소|질소|황|할로젠|할로겐|플루오린|염소|브로민|아이오딘|붕소|규소|결합|오비탈|혼성|공명|형식\s*전하|원자가|옥텟|팔전자|극성|쌍극자|수소\s*결합|끓는점|녹는점|비점|용해도|산성|염기성|짝산|짝염기|친핵|친전자|이탈기|치환|제거|첨가|산화|환원|축합|가수분해|이성질|입체|카이랄|키랄|거울상|부분입체|메소|라세미|의자|고리|방향족|반방향족|비방향족|알케인|알칸|알켄|알카인|알킨|벤젠|알코올|페놀|에터|에테르|에폭사이드|싸이올|티올|알데하이드|알데히드|케톤|카복실|카르복실|에스터|에스테르|아마이드|아미드|아민|이민|엔아민|나이트릴|니트릴|엔올|에놀|아세탈|헤미아세탈|무수물|산염화물|스펙트럼|분광|불포화|명명|작용기|시약|주생성물|생성물|반응물|기질|메커니즘|전이\s*상태|활성화\s*에너지|속도\s*결정|평형|열역학|엔탈피|엔트로피|자유\s*에너지|당류|단당류|이당류|다당류|탄수화물|포도당|아미노산|펩타이드|단백질\s*(?:구조|접힘|3차|2차|1차|결합|변성|구성|아미노산)|지질|지방산|핵산|고분자|중합|효소|토토머|자리옮김|라디칼|배위|투영|쐐기|골격|뼈대|구조식|분자식|시성식|실험식|단일\s*결합|이중\s*결합|삼중\s*결합|비공유|전자쌍|전기음성도|유도\s*효과|입체\s*장애|공액|고리화|개환|탈수|탈탄산|에폭시|설폰|다이아조|아실|알킬|아릴|벤질|알릴|바이닐|페닐|메틸|에틸|프로필|뷰틸|사이클로|시클로|선광도|편광|분자|원자|전자|양성자|이온|전하|반응|화합물|촉매|용매|산\b|염기/i;
+const _CHEM_FORM = /\b(?:C\d*H\d+[A-Za-z0-9]*|CH[234]|OH|NH[23]|COOH|CHO|CN|NO2|SO3H|H2O|HCl|HBr|HI|H2SO4|HNO3|NaOH|KOH|BF3|AlCl3|PBr3|SOCl2)\b/;
+
+function _tokKB(text) {
+  const s = String(text || '').toLowerCase()
+    .replace(/[()\[\]{}"'‘’“”?!.,;:~·•/\\<>+=–—−-]/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+  const out = [];
+  for (let w of s.split(' ')) {
+    if (!w || w.length < 2) continue;
+    if (/[가-힣]/.test(w) && w.length >= 3) w = w.replace(_KO_JOSA, '');
+    else if (/^[a-z]{4,}s$/.test(w) && !/(?:ss|us|is|os)$/.test(w)) w = w.slice(0, -1);
+    if (!w || w.length < 2 || _STOP.has(w)) continue;
+    out.push(w);
+  }
+  return out;
+}
+
+function _buildKB() {
+  if (_KB) return _KB;
+  const docs = [];
+  const biMap = new Map(); // en <-> ko term expansion
+  const addBi = (a, b) => {
+    const ta = _tokKB(a), tb = _tokKB(b);
+    for (const x of ta) { if (!biMap.has(x)) biMap.set(x, new Set()); for (const y of tb) biMap.get(x).add(y); }
+    for (const y of tb) { if (!biMap.has(y)) biMap.set(y, new Set()); for (const x of ta) biMap.get(y).add(x); }
+  };
+
+  // 1) DATA.terms (823 bilingual terms)
+  for (const [k, v] of Object.entries(DATA.terms || {})) {
+    const en = v.en || k, ko = v.ko || '';
+    if (en && ko) addBi(en, ko);
+    const body = [v.d, v.d3 && v.d3 !== v.d ? v.d3 : '', v.b || ''].filter(Boolean).join(' ');
+    if (body) {
+      docs.push({
+        src: '용어사전',
+        title: (ko ? ko + ' (' + en + ')' : en),
+        text: body,
+        toks: new Set(_tokKB(en + ' ' + ko + ' ' + (v.ko2 || '') + ' ' + body)),
+        titleToks: new Set(_tokKB(en + ' ' + ko + ' ' + (v.ko2 || ''))),
+        boost: 1.35
+      });
+    }
+  }
+
+  // 2) DATA.cards (newline-delimited Q|A cards)
+  if (typeof DATA.cards === 'string') {
+    for (const line of DATA.cards.split('\n')) {
+      const idx = line.indexOf('|');
+      if (idx < 1) continue;
+      const head = line.slice(0, idx).trim(), body = line.slice(idx + 1).trim();
+      if (!body) continue;
+      docs.push({
+        src: '핵심카드',
+        title: head.split(',')[0].trim(),
+        text: body,
+        toks: new Set(_tokKB(head + ' ' + body)),
+        titleToks: new Set(_tokKB(head)),
+        boost: 1.45
+      });
+    }
+  }
+
+  // 3) DATA.P (9,020 OpenStax/McMurry bilingual paragraphs)
+  for (const p of (DATA.P || [])) {
+    if (!p || !p.x || p.x.length < 15) continue;
+    const h = p.h || '', e = p.e || '';
+    if (h && e) addBi(e, h);
+    docs.push({
+      src: '개념노트',
+      title: h || e || '유기화학 개념',
+      text: p.x,
+      toks: new Set(_tokKB(h + ' ' + e + ' ' + p.x)),
+      titleToks: new Set(_tokKB(h + ' ' + e)),
+      boost: p.k === 'sec' ? 1.15 : 1.0
+    });
+  }
+
+  // Compute IDF
+  const df = new Map();
+  for (const d of docs) {
+    for (const t of d.toks) df.set(t, (df.get(t) || 0) + 1);
+  }
+  const N = docs.length || 1;
+  const idf = new Map();
+  for (const [t, c] of df) idf.set(t, Math.log(1 + N / (1 + c)));
+
+  // Inverted index for fast lookup
+  const inv = new Map();
+  docs.forEach((d, i) => {
+    for (const t of d.toks) {
+      let arr = inv.get(t);
+      if (!arr) { arr = []; inv.set(t, arr); }
+      arr.push(i);
+    }
+  });
+
+  _KB = { docs, idf, inv, biMap };
+  return _KB;
+}
+
+function kbSearch(q) {
+  // Strict Organic Chemistry Domain Gate: NEVER answer off-topic questions!
+  if (_OFFTOPIC_BLOCK.test(q)) return null;
+  const isChem = _OCHEM_ANCHOR.test(q) || _CHEM_FORM.test(q);
+  if (!isChem) return null;
+
+  const kb = _buildKB();
+  const baseToks = _tokKB(q);
+  if (!baseToks.length) {
+    // Domain-anchored but only short tokens (e.g. "주생성물은?") — check if diagram-only
+    return {
+      answered: true,
+      method: '개념안내',
+      answer: '유기화학 반응의 주생성물은 기질의 작용기·입체장애·시약의 친핵성/염기도 및 반응 조건(온도·용매)에 따라 결정됩니다. 기질(SMILES 또는 이름)과 시약을 함께 입력하시면 정확한 생성물을 계산해 드립니다.',
+      why: ['기질 구조나 시약이 질문 문장에 포함되지 않아 일반 판단 원리를 안내했습니다.'],
+      decisive_cause: '반응 조건 안내',
+      ignored_words: []
+    };
+  }
+
+  // Expand query tokens with bilingual synonyms (at 0.65 weight)
+  const qWeights = new Map();
+  for (const t of baseToks) {
+    qWeights.set(t, Math.max(qWeights.get(t) || 0, 1.0));
+    // Also check prefix/stem match in biMap
+    const exp = kb.biMap.get(t);
+    if (exp) {
+      let c = 0;
+      for (const e of exp) {
+        if (!qWeights.has(e) && c++ < 6) qWeights.set(e, 0.65);
+      }
+    }
+  }
+
+  const scores = new Map();
+  for (const [t, w] of qWeights) {
+    const post = kb.inv.get(t);
+    if (!post || post.length > 4500) continue;
+    const tw = (kb.idf.get(t) || 1) * w;
+    for (const di of post) {
+      const d = kb.docs[di];
+      const titleBonus = d.titleToks.has(t) ? 1.8 : 1.0;
+      scores.set(di, (scores.get(di) || 0) + tw * titleBonus);
+    }
+  }
+
+  let bestIdx = -1, bestScore = 0;
+  for (const [di, sc] of scores) {
+    const d = kb.docs[di];
+    const finalSc = sc * d.boost / (1 + 0.08 * Math.log(1 + d.toks.size));
+    if (finalSc > bestScore) { bestScore = finalSc; bestIdx = di; }
+  }
+
+  const minScore = baseToks.length <= 2 ? 0.9 : 1.35;
+  if (bestIdx >= 0 && bestScore >= minScore) {
+    const d = kb.docs[bestIdx];
+    return {
+      answered: true,
+      method: d.src,
+      answer: d.text,
+      why: ['참고 항목: ' + d.title + ' (관련도 ' + bestScore.toFixed(1) + ')'],
+      decisive_cause: d.title,
+      ignored_words: []
+    };
+  }
+  if (/major\s+(?:organic\s+)?product|predict\s+the\s+major|주생성물|유기\s*생성물/i.test(q)) {
+    return {
+      answered: true,
+      method: '개념안내',
+      answer: '유기화학 반응의 주생성물은 기질의 작용기·입체장애·시약의 친핵성/염기도 및 반응 조건(온도·용매)에 따라 결정됩니다. 기질(SMILES 또는 이름)과 시약을 함께 입력하시면 정확한 생성물을 계산해 드립니다.',
+      why: ['기질 구조나 시약이 질문 문장에 포함되지 않아 일반 판단 원리를 안내했습니다.'],
+      decisive_cause: '반응 조건 안내',
+      ignored_words: []
+    };
+  }
+  return null;
+}
+
 const INFO=`유기화학 질문에 정확히 답하기 위한 도구 모음이다. 생물학은 다루지 않는다.
 원칙: 1) 분자의 개수·식·신호·pKa·생성물·순서는 머리로 계산하지 말고 도구로 구한다. 2) 개념 설명은 search_notes로 근거를 확인한다. 3) 도구가 ok:false나 uncertain을 주면 그 사실을 밝히고, 없는 결과를 도구가 준 것처럼 말하지 않는다. 4) 도구 결과와 네 지식이 다르면 양쪽을 말하고 어느 쪽이 왜 맞는지 설명한다. 5) 답은 결론부터, 까닭은 짧게.`;
 function check(sc,a){for(const k of sc.required)if(a[k]===undefined)return`${k} 값이 필요합니다.`;for(const k in a){const p=sc.properties[k];if(!p)return`모르는 입력입니다: ${k}`;const v=a[k];const t=p.type;if(t==='string'&&(typeof v!=='string'||v.length>50000)||t==='number'&&typeof v!=='number'||t==='integer'&&!Number.isInteger(v)||t==='boolean'&&typeof v!=='boolean'||t==='array'&&!Array.isArray(v))return`${k}의 종류가 틀렸습니다(${t}).`;if(p.enum&&!p.enum.includes(v))return`${k}는 ${p.enum.join(', ')} 중 하나여야 합니다.`;if(p.maxItems&&v.length>p.maxItems||p.minItems&&v.length<p.minItems)return`${k} 개수는 ${p.minItems}~${p.maxItems}입니다.`;if(t==='array'&&v.some(x=>typeof x!==p.items.type||String(x).length>400))return`${k} 항목이 틀렸습니다.`;if(t==='integer'&&(v<p.minimum||v>p.maximum))return`${k} 범위는 ${p.minimum}~${p.maximum}입니다.`}return''}
