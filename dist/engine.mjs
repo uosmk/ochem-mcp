@@ -2145,6 +2145,12 @@ const _attachFixes = (res) => {
   return res;
 };
 
+// === Phase 17 Periodic Table (118 Elements) & Essential Compound Engine ===
+{
+  const pt = periodicTableSolve(qN);
+  if (pt) return _attachFixes(pt);
+}
+
 // === Phase 15/16 First-Principles Physical Organic Chemistry Solvers ===
 {
   const fp = firstPrinciplesSolve(qN);
@@ -2162,6 +2168,12 @@ const _attachFixes = (res) => {
 {
   const ta = tutorSearch(qN);
   if (ta) return _attachFixes(ta);
+}
+
+// === Phase 18 Formal Chemical Ontology & Compositional Graph Reasoner ===
+{
+  const ont = ontologyReason(qN);
+  if (ont) return _attachFixes(ont);
 }
 
 const r=Brain.ask(qN);
@@ -2545,7 +2557,7 @@ function _extractMolCandidates(q) {
       const ents = Struct.ents(q) || [];
       for (const e of ents) {
         if (e && e.m && e.m.a && e.m.a.length >= 2) {
-          add(e.name || e.s || '분자', e.s || e.m.smi());
+          add(e.w || e.name || e.s || e.m.smi(), e.s || e.m.smi());
         }
       }
     } catch (_) {}
@@ -2832,7 +2844,7 @@ const _TYPO_PHONETIC = [
 const _CHEM_DICT_KO = [
   '전기음성도', '공유결합', '이온결합', '수소결합', '분산력', '쌍극자', '형식전하', '산화수',
   '몰농도', '수득률', '한계반응물', '옥텟규칙', '친핵체', '친전자체', '이성질체', '카르보양이온',
-  '방향족성', '반방향족성', '혼성화', '공명구조', '활성화에너지', '분자오비탈', '원자가전자', '주기율표',
+  '방향족성', '반방향족성', '혼성화', '공명구조', '활성화에너지', '분자오비탈', '원자가전자', '주기율표', '원소기호', '원자번호', '원자량',
   '완충용액', '르샤틀리에', '동위원소', '아레니우스', '브뢴스테드', '마르코브니코프', '그리냐르',
   '사이클로헥세인', '거울상이성질체', '부분입체이성질체', '입체화학', '하이드로붕소화', '알돌축합',
   '클라이젠', '에스터화', '해먼드', '엔탈피', '엔트로피', '자발성', '평형상수', '속도결정단계'
@@ -3113,6 +3125,501 @@ const _GENCHEM_TUTOR = [
     a: '**원자번호(Z)**는 양성자 수(원소의 정체), **질량수(A)**는 양성자+중성자 수입니다. **동위원소(Isotope)**는 양성자 수는 같지만 중성자 수가 다른 원자(예: ¹²C vs ¹³C, ¹H vs ²H(중수소 D), ⁷⁹Br vs ⁸¹Br)입니다. 유기화학에서 ¹³C·¹H는 NMR 분석에, ³⁵Cl/³⁷Cl(3:1)과 ⁷⁹Br/⁸¹Br(1:1)은 질량분석(MS) M+2 피크 판별에, 중수소(D)는 반응 메커니즘 속도 동위원소 효과(KIE) 규명에 쓰입니다.'
   }
 ];
+
+
+// ============================================================================
+// Phase 17: Complete 118-Element Periodic Table + Essential Compound Lookup
+// ============================================================================
+// [Z, sym, ko, en, mass, group, period, valence, en_pauling]
+const _PT = [
+  [1,'H','수소','Hydrogen',1.008,1,1,1,2.20],[2,'He','헬륨','Helium',4.003,18,1,2,null],
+  [3,'Li','리튬','Lithium',6.94,1,2,1,0.98],[4,'Be','베릴륨','Beryllium',9.012,2,2,2,1.57],
+  [5,'B','붕소','Boron',10.81,13,2,3,2.04],[6,'C','탄소','Carbon',12.011,14,2,4,2.55],
+  [7,'N','질소','Nitrogen',14.007,15,2,5,3.04],[8,'O','산소','Oxygen',15.999,16,2,6,3.44],
+  [9,'F','플루오린','Fluorine',18.998,17,2,7,3.98],[10,'Ne','네온','Neon',20.18,18,2,8,null],
+  [11,'Na','나트륨','Sodium',22.99,1,3,1,0.93],[12,'Mg','마그네슘','Magnesium',24.305,2,3,2,1.31],
+  [13,'Al','알루미늄','Aluminum',26.982,13,3,3,1.61],[14,'Si','규소','Silicon',28.085,14,3,4,1.90],
+  [15,'P','인','Phosphorus',30.974,15,3,5,2.19],[16,'S','황','Sulfur',32.06,16,3,6,2.58],
+  [17,'Cl','염소','Chlorine',35.45,17,3,7,3.16],[18,'Ar','아르곤','Argon',39.948,18,3,8,null],
+  [19,'K','칼륨','Potassium',39.098,1,4,1,0.82],[20,'Ca','칼슘','Calcium',40.078,2,4,2,1.00],
+  [21,'Sc','스칸듐','Scandium',44.956,3,4,3,1.36],[22,'Ti','타이타늄','Titanium',47.867,4,4,4,1.54],
+  [23,'V','바나듐','Vanadium',50.942,5,4,5,1.63],[24,'Cr','크로뮴','Chromium',51.996,6,4,6,1.66],
+  [25,'Mn','망가니즈','Manganese',54.938,7,4,7,1.55],[26,'Fe','철','Iron',55.845,8,4,8,1.83],
+  [27,'Co','코발트','Cobalt',58.933,9,4,9,1.88],[28,'Ni','니켈','Nickel',58.693,10,4,10,1.91],
+  [29,'Cu','구리','Copper',63.546,11,4,11,1.90],[30,'Zn','아연','Zinc',65.38,12,4,2,1.65],
+  [31,'Ga','갈륨','Gallium',69.723,13,4,3,1.81],[32,'Ge','저마늄','Germanium',72.63,14,4,4,2.01],
+  [33,'As','비소','Arsenic',74.922,15,4,5,2.18],[34,'Se','셀레늄','Selenium',78.971,16,4,6,2.55],
+  [35,'Br','브로민','Bromine',79.904,17,4,7,2.96],[36,'Kr','크립톤','Krypton',83.798,18,4,8,3.00],
+  [37,'Rb','루비듐','Rubidium',85.468,1,5,1,0.82],[38,'Sr','스트론튬','Strontium',87.62,2,5,2,0.95],
+  [39,'Y','이트륨','Yttrium',88.906,3,5,3,1.22],[40,'Zr','지르코늄','Zirconium',91.224,4,5,4,1.33],
+  [41,'Nb','나이오븀','Niobium',92.906,5,5,5,1.60],[42,'Mo','몰리브데넘','Molybdenum',95.95,6,5,6,2.16],
+  [43,'Tc','테크네튬','Technetium',98,7,5,7,1.90],[44,'Ru','루테늄','Ruthenium',101.07,8,5,8,2.20],
+  [45,'Rh','로듐','Rhodium',102.91,9,5,9,2.28],[46,'Pd','팔라듐','Palladium',106.42,10,5,10,2.20],
+  [47,'Ag','은','Silver',107.87,11,5,11,1.93],[48,'Cd','카드뮴','Cadmium',112.41,12,5,2,1.69],
+  [49,'In','인듐','Indium',114.82,13,5,3,1.78],[50,'Sn','주석','Tin',118.71,14,5,4,1.96],
+  [51,'Sb','안티모니','Antimony',121.76,15,5,5,2.05],[52,'Te','텔루륨','Tellurium',127.6,16,5,6,2.10],
+  [53,'I','아이오딘','Iodine',126.9,17,5,7,2.66],[54,'Xe','제논','Xenon',131.29,18,5,8,2.60],
+  [55,'Cs','세슘','Cesium',132.91,1,6,1,0.79],[56,'Ba','바륨','Barium',137.33,2,6,2,0.89],
+  [57,'La','란타넘','Lanthanum',138.91,3,6,3,1.10],[58,'Ce','세륨','Cerium',140.12,3,6,4,1.12],
+  [59,'Pr','프라세오디뮴','Praseodymium',140.91,3,6,3,1.13],[60,'Nd','네오디뮴','Neodymium',144.24,3,6,3,1.14],
+  [61,'Pm','프로메튬','Promethium',145,3,6,3,1.13],[62,'Sm','사마륨','Samarium',150.36,3,6,3,1.17],
+  [63,'Eu','유로퓸','Europium',151.96,3,6,3,1.20],[64,'Gd','가돌리늄','Gadolinium',157.25,3,6,3,1.20],
+  [65,'Tb','터븀','Terbium',158.93,3,6,3,1.20],[66,'Dy','디스프로슘','Dysprosium',162.5,3,6,3,1.22],
+  [67,'Ho','홀뮴','Holmium',164.93,3,6,3,1.23],[68,'Er','어븀','Erbium',167.26,3,6,3,1.24],
+  [69,'Tm','툴륨','Thulium',168.93,3,6,3,1.25],[70,'Yb','이터븀','Ytterbium',173.05,3,6,3,1.10],
+  [71,'Lu','루테튬','Lutetium',174.97,3,6,3,1.27],[72,'Hf','하프늄','Hafnium',178.49,4,6,4,1.30],
+  [73,'Ta','탄탈럼','Tantalum',180.95,5,6,5,1.50],[74,'W','텅스텐','Tungsten',183.84,6,6,6,2.36],
+  [75,'Re','레늄','Rhenium',186.21,7,6,7,1.90],[76,'Os','오스뮴','Osmium',190.23,8,6,8,2.20],
+  [77,'Ir','이리듐','Iridium',192.22,9,6,9,2.20],[78,'Pt','백금','Platinum',195.08,10,6,10,2.28],
+  [79,'Au','금','Gold',196.97,11,6,11,2.54],[80,'Hg','수은','Mercury',200.59,12,6,2,2.00],
+  [81,'Tl','탈륨','Thallium',204.38,13,6,3,1.62],[82,'Pb','납','Lead',207.2,14,6,4,2.33],
+  [83,'Bi','비스무트','Bismuth',208.98,15,6,5,2.02],[84,'Po','폴로늄','Polonium',209,16,6,6,2.00],
+  [85,'At','아스타틴','Astatine',210,17,6,7,2.20],[86,'Rn','라돈','Radon',222,18,6,8,2.20],
+  [87,'Fr','프랑슘','Francium',223,1,7,1,0.70],[88,'Ra','라듐','Radium',226,2,7,2,0.90],
+  [89,'Ac','악티늄','Actinium',227,3,7,3,1.10],[90,'Th','토륨','Thorium',232.04,3,7,4,1.30],
+  [91,'Pa','프로탁티늄','Protactinium',231.04,3,7,5,1.50],[92,'U','우라늄','Uranium',238.03,3,7,6,1.38],
+  [93,'Np','넵투늄','Neptunium',237,3,7,5,1.36],[94,'Pu','플루토늄','Plutonium',244,3,7,4,1.28],
+  [95,'Am','아메리슘','Americium',243,3,7,3,1.30],[96,'Cm','퀴륨','Curium',247,3,7,3,1.30],
+  [97,'Bk','버클륨','Berkelium',247,3,7,3,1.30],[98,'Cf','캘리포늄','Californium',251,3,7,3,1.30],
+  [99,'Es','아인슈타이늄','Einsteinium',252,3,7,3,1.30],[100,'Fm','페르뮴','Fermium',257,3,7,3,1.30],
+  [101,'Md','멘델레븀','Mendelevium',258,3,7,3,1.30],[102,'No','노벨륨','Nobelium',259,3,7,2,1.30],
+  [103,'Lr','로렌슘','Lawrencium',266,3,7,3,1.30],[104,'Rf','러더포듐','Rutherfordium',267,4,7,4,null],
+  [105,'Db','더브늄','Dubnium',268,5,7,5,null],[106,'Sg','시보귬','Seaborgium',269,6,7,6,null],
+  [107,'Bh','보륨','Bohrium',270,7,7,7,null],[108,'Hs','하슘','Hassium',277,8,7,8,null],
+  [109,'Mt','마이트너륨','Meitnerium',278,9,7,9,null],[110,'Ds','다름슈타튬','Darmstadtium',281,10,7,10,null],
+  [111,'Rg','뢴트게늄','Roentgenium',282,11,7,11,null],[112,'Cn','코페르니슘','Copernicium',285,12,7,2,null],
+  [113,'Nh','니호늄','Nihonium',286,13,7,3,null],[114,'Fl','플레로븀','Flerovium',289,14,7,4,null],
+  [115,'Mc','모스코븀','Moscovium',290,15,7,5,null],[116,'Lv','리버모륨','Livermorium',293,16,7,6,null],
+  [117,'Ts','테네신','Tennessine',294,17,7,7,null],[118,'Og','오가네손','Oganesson',294,18,7,8,null]
+];
+
+const _PT_ALIAS = {
+  '소듐': 'Na', '포타슘': 'K', '불소': 'F', '브롬': 'Br', '브로민': 'Br', '요오드': 'I', '아이오딘': 'I',
+  '크롬': 'Cr', '망간': 'Mn', '티타늄': 'Ti', '게르마늄': 'Ge', '실리콘': 'Si', '유황': 'S', '황': 'S'
+};
+
+const _PT_ROLE = {
+  H: '유기분자의 기본 결합 원자(결합 1개), 산-염기 양성자(H⁺) 및 환원(수소화)에 핵심',
+  B: '빈 p-오비탈을 가진 루이스 산(BH₃ 하이드로붕소화, BF₃ 촉매)',
+  C: '유기화학의 중심 뼈대(결합 4개, sp³/sp²/sp 혼성, 긴 사슬·고리·방향족 형성)',
+  N: '비공유 전자쌍 1쌍(결합 3개), 아민·아마이드·나이트릴·핵산 염기의 핵심',
+  O: '비공유 전자쌍 2쌍(결합 2개), 알코올·에터·카보닐(C=O)·카복실산 형성',
+  F: '전기음성도 최대(3.98), 강한 유도 전자끌개(-CF₃), 의약품 대사 안정성 핵심',
+  Na: '알칼리 금속(+1), NaOH·NaBH₄·NaH·NaOEt 등 유기 시약의 짝양이온',
+  Mg: '그리냐르 시약(R–MgBr) 형성 금속, 극성 전환(Umpolung) 탄소 친핵체 생성',
+  Al: 'AlCl₃(프리델-크래프츠 루이스 산 촉매), LiAlH₄(강환원제)',
+  Si: 'TBS/TMS 실릴 보호기(알코올 보호), 탄소보다 전기음성도가 작아 β-실리콘 효과 제공',
+  P: 'Wittig 시약(Ph₃P=CR₂), PBr₃(알코올→브로모알케인), DNA/ATP 인산 뼈대',
+  S: '티올(-SH)·설파이드·설폭사이드(DMSO)·토실레이트(-OTs 이탈기)·단백질 이황화 결합(-S–S-)의 핵심',
+  Cl: '우수한 이탈기·치환기(할로알케인, 산염화물 RCOCl), MS에서 M+2 피크 3:1 비율',
+  Br: '우수한 이탈기, 라디칼 브롬화(높은 3차 선택성), MS에서 M+2 피크 1:1 비율',
+  I: '할로젠 중 최고의 이탈기이자 극성 양성자성 용매에서 강한 친핵체(I⁻)',
+  Pd: '촉매 수소화(Pd/C) 및 스즈키·헤크 등 교차짝지음(Cross-coupling) 반응 촉매',
+  Cr: 'PCC·Jones 시약(CrO₃/H₂SO₄) 등 알코올 산화제'
+};
+
+const _COMMON_COMPOUNDS = {
+  H2O: '물(Water, H₂O) — 극성 양성자성 용매이자 양쪽성 물질(약산·약염기). 수화(hydration), 가수분해(hydrolysis), SN1/E1 용매로 쓰입니다.',
+  CO2: '이산화탄소(Carbon dioxide, CO₂) — 직선형(sp, 180°) 무극성 분자이지만 탄소는 강한 δ⁺ 친전자체여서 그리냐르 시약(RMgBr)과 반응해 카복실산을 만듭니다.',
+  NH3: '암모니아(Ammonia, NH₃) — 삼각뿔형(107°), 비공유전자쌍 1쌍을 가진 약염기이자 친핵체(유기 아민의 모체)입니다.',
+  CH4: '메테인(Methane, CH₄) — 가장 단순한 알케인(sp³ 사면체, 109.5°, 무극성). 라디칼 할로젠화 반응의 대표 기질입니다.',
+  NaCl: '염화나트륨(Sodium chloride, NaCl) — Na⁺와 Cl⁻의 대표적 이온결합 화합물(식염). 유기 실험에서 분별깔때기 추출 시 염석(brine 세척)에 쓰입니다.',
+  HCl: '염산/염화수소(Hydrochloric acid, HCl) — 대표적 강산(pKa ≈ −7). 알켄의 마르코브니코프 첨가, 알코올 치환, 산 촉매 반응에 쓰입니다.',
+  HBr: '브로민화수소산(Hydrobromic acid, HBr) — 강산(pKa ≈ −9). 알켄 첨가 시 기본은 마르코브니코프, ROOR(과산화물) 함께 쓰면 반마르코브니코프 첨가가 됩니다.',
+  HI: '아이오딘화수소산(Hydroiodic acid, HI) — 할로젠화수소 중 가장 강한 산(pKa ≈ −10). 에터(R–O–R′) 결합 절단에 자주 쓰입니다.',
+  H2SO4: '황산(Sulfuric acid, H₂SO₄) — 대표적 2가 강산(pKa₁ ≈ −3). 알코올 탈수(E1), 알켄 수화, 방향족 나이트로화/설폰화, 피셔 에스터화의 핵심 산 촉매입니다.',
+  HNO3: '질산(Nitric acid, HNO₃) — 강산이자 산화제. 진한 H₂SO₄와 섞으면 친전자체 NO₂⁺(나이트로늄 이온)를 만들어 벤젠 나이트로화에 쓰입니다.',
+  H3PO4: '인산(Phosphoric acid, H₃PO₄) — 3가 약산(pKa₁ ≈ 2.1). 알코올 탈수 반응의 산 촉매이며 생화학 DNA·ATP 뼈대의 핵심입니다.',
+  NaOH: '수산화나트륨(Sodium hydroxide, NaOH) — 대표적 강염기(OH⁻). 에스터 비누화 가수분해, E2 제거, 알돌 축합, 산-염기 중화에 널리 쓰입니다.',
+  KOH: '수산화칼륨(Potassium hydroxide, KOH) — NaOH와 같은 강염기. 알코올 용매에서 할로알케인의 E2 제거 반응에 자주 쓰입니다.',
+  NaHCO3: '탄산수소나트륨(Sodium bicarbonate, NaHCO₃) — 약염기. 카복실산(pKa~5)은 탈양성자화(CO₂ 기체 발생)하지만 페놀(pKa~10)은 반응하지 않아 두 작용기를 분리·구별할 때 씁니다.',
+  H2O2: '과산화수소(Hydrogen peroxide, H₂O₂) — 약한 O–O 결합을 가진 산화제. 하이드로붕소화-산화(2단계 H₂O₂, NaOH)에서 C–B 결합을 C–OH로 바꿉니다.',
+  NaBH4: '수소화붕소나트륨(Sodium borohydride, NaBH₄) — 온화한 선택적 환원제. 알데하이드·케톤만 알코올로 환원하며 에스터·카복실산은 건드리지 않습니다.',
+  LiAlH4: '수소화알루미늄리튬(Lithium aluminum hydride, LiAlH₄/LAH) — 매우 강력한 환원제. 알데하이드·케톤은 물론 에스터·카복실산·아마이드·나이트릴까지 모두 환원합니다(무수 에터/THF 필수).',
+  KMnO4: '과망가니즈산칼륨(Potassium permanganate, KMnO₄) — 강력한 산화제. 차가운 묽은 조건은 알켄 syn-다이하이드록실화, 뜨거운 조건은 알켄 산화적 절단 및 벤질 C–H를 카복실산으로 산화합니다.',
+  SOCl2: '염화티오닐(Thionyl chloride, SOCl₂) — 카복실산을 산염화물(RCOCl)로, 1·2차 알코올을 염화알킬(RCl)로 바꾸는 시약입니다(부산물 SO₂·HCl 기체).',
+  PBr3: '삼브로민화인(Phosphorus tribromide, PBr₃) — 1·2차 알코올을 자리옮김 없이 입체 반전(SN2)으로 브로모알케인(RBr)으로 전환합니다.',
+  PCC: '피리디늄 클로로크로메이트(Pyridinium chlorochromate, PCC) — 무수 CH₂Cl₂에서 1차 알코올을 카복실산까지 과산화시키지 않고 **알데하이드** 단계에서 멈추는 선택적 산화제입니다.',
+  DMSO: '다이메틸 설폭사이드(Dimethyl sulfoxide, (CH₃)₂S=O) — 대표적 극성 비양성자성 용매(SN2 가속)이자 Swern 산화 시약입니다.',
+  DMF: 'N,N-다이메틸폼아마이드(DMF) — 대표적 극성 비양성자성 용매로, 음이온 친핵체를 용매화하지 않아 SN2 반응을 크게 촉진합니다.',
+  THF: '테트라하이드로퓨란(THF) — 고리형 에터 용매. 그리냐르 시약, LiAlH₄, BH₃ 하이드로붕소화 반응의 표준 무수 용매입니다.',
+  LDA: '리튬 다이아이소프로필아마이드(LDA) — 매우 강하고 입체적으로 부피가 큰 비친핵성 염기(짝산 pKa ≈ 36). 케톤에서 덜 치환된 쪽의 속도론적 엔올레이트를 선택적으로 만듭니다.',
+  mCPBA: '메타-클로로과벤조산(mCPBA) — 알켄을 입체보존(syn)으로 에폭사이드로 바꾸거나 케톤에 Baeyer-Villiger 산화를 일으키는 과산입니다.',
+  NBS: 'N-브로모석신이미드(NBS) — Br₂를 저농도로 유지해 알릴(allylic)·벤질(benzylic) 위치만 선택적으로 라디칼 브롬화하는 시약입니다.'
+};
+
+
+// ============================================================================
+// Phase 18: Formal Chemical Ontology (Typed Knowledge Graph) & Compositional Reasoner
+//   - Nodes: FunctionalGroup, Reagent, Mechanism, Intermediate, Solvent
+//   - Directed Edges: converts(srcFG -> dstFG via reagent & mechanism), competes_with, stabilized_by
+//   - Compositional Solvers:
+//       1) BFS Synthesis Pathfinding: "A를 B로 바꾸려면?" (1-step & 2-step)
+//       2) Dynamic O(N^2) Entity Comparison: "A와 B 차이/비교" (slot-by-slot diff)
+//       3) Direct Attribute Query: IR / NMR / pKa / 혼성화 / 결합각 / 산화상태 / 반응성
+//       4) Reagent Scope & Selectivity Query: "X 시약은 뭘 해?" / "어디에 써?"
+//       5) Structured Node Definition & Related Graph Synthesis: "X가 뭐야?"
+// ============================================================================
+const _ONTO_NODES = [
+  // --- Functional Groups (FG) ---
+  { id:'alkane', type:'FG', ko:'알케인', en:'Alkane', alias:['알칸','포화탄화수소'], formula:'R–H (CₙH₂ₙ₊₂)', hyb:'sp³', angle:'109.5°', pka:50, ox:0, ir:'2850–2960 cm⁻¹ (sp³ C–H)', nmr:'0.8–1.5 ppm', polarity:'무극성 (런던 분산력만 작용)', reactivity:'매우 낮음 (강한 C–C, C–H σ 결합)', reactions:['라디칼 할로젠화(Br₂/Cl₂, hν)', '연소'] },
+  { id:'alkene', type:'FG', ko:'알켄', en:'Alkene', alias:['올레핀','이중결합'], formula:'R₂C=CR₂', hyb:'sp²', angle:'120°', pka:44, ox:1, ir:'1640–1680 cm⁻¹ (C=C), 3020–3100 cm⁻¹ (=C–H)', nmr:'4.5–6.5 ppm', polarity:'무극성~약극성 (π 전자 구름이 친핵체)', reactivity:'높음 (약한 π 결합이 친전자체 공격)', reactions:['친전자성 첨가(HX, H₂O/H⁺, X₂)', '하이드로붕소화-산화', '에폭사이드화(mCPBA)', '촉매 수소화(H₂/Pd)', '오존 분해(O₃)'] },
+  { id:'alkyne', type:'FG', ko:'알카인', en:'Alkyne', alias:['알킨','삼중결합'], formula:'R–C≡C–R′', hyb:'sp', angle:'180°', pka:25, ox:2, ir:'2100–2260 cm⁻¹ (C≡C), ~3300 cm⁻¹ (말단 ≡C–H)', nmr:'2.0–3.0 ppm (말단 ≡C–H)', polarity:'무극성 (말단 H는 sp 성격 50%로 산성)', reactivity:'높음 (π 결합 2개, 말단 H 탈양성자화 가능)', reactions:['린들러 부분 환원(cis-알켄)', 'Na/NH₃ 환원(trans-알켄)', '수화(케톤/알데하이드)', '말단 알카인 알킬화(NaNH₂, R–X)'] },
+  { id:'aromatic', type:'FG', ko:'방향족 화합물(벤젠)', en:'Aromatic (Benzene)', alias:['벤젠','아렌','방향족'], formula:'C₆H₅–R (4n+2 π 전자)', hyb:'sp² (평면 고리)', angle:'120°', pka:43, ox:1, ir:'1450–1600 cm⁻¹ (C=C 고리), 3030 cm⁻¹', nmr:'6.5–8.5 ppm (고리 전류 비차폐)', polarity:'무극성 (방향족 공명 안정화 ≈ 36 kcal/mol)', reactivity:'첨가 대신 방향족성 보존하는 치환(EAS) 선호', reactions:['친전자성 방향족 치환(EAS: 할로젠화·나이트로화·설폰화·프리델-크래프츠)'] },
+  { id:'alkyl_halide', type:'FG', ko:'할로알케인(할로젠화 알킬)', en:'Alkyl Halide', alias:['할로젠화알킬','알킬할라이드','할로알칸'], formula:'R–X (X = F, Cl, Br, I)', hyb:'sp³ (C–X 탄소)', angle:'109.5°', pka:50, ox:1, ir:'500–800 cm⁻¹ (C–Cl/Br/I)', nmr:'3.0–4.2 ppm (CH–X)', polarity:'극성 (C(δ⁺)–X(δ⁻), 좋은 이탈기)', reactivity:'치환(SN1/SN2)과 제거(E1/E2)의 핵심 출발물질', reactions:['SN2/SN1 친핵성 치환', 'E2/E1 제거(알켄 생성)', '그리냐르 시약 형성(Mg, THF)'] },
+  { id:'alcohol', type:'FG', ko:'알코올', en:'Alcohol', alias:['알콜'], formula:'R–OH', hyb:'sp³ (C, O)', angle:'104.5° (C–O–H)', pka:16, ox:1, ir:'3200–3600 cm⁻¹ (넓은 O–H 수소결합)', nmr:'3.3–4.0 ppm (CH–O), 1–5 ppm (OH)', polarity:'강한 극성·수소결합 (높은 끓는점)', reactivity:'양쪽성(산/염기), OH⁻는 나쁜 이탈기라 양성자화나 토실화 필요', reactions:['산화(1차→알데하이드/카복실산, 2차→케톤)', '산 촉매 탈수(알켄)', '할로알케인 전환(SOCl₂, PBr₃, HBr)', '에스터화'] },
+  { id:'phenol', type:'FG', ko:'페놀', en:'Phenol', alias:['페놀류'], formula:'Ar–OH', hyb:'sp² (방향족 C)', angle:'120°', pka:10, ox:1, ir:'3200–3550 cm⁻¹ (O–H), 1600 cm⁻¹ (고리)', nmr:'6.7–7.3 ppm (Ar–H), 4–8 ppm (OH)', polarity:'극성·수소결합 (알코올보다 10⁶배 강한 산)', reactivity:'페녹사이드 공명 안정화(NaOH에 녹음, NaHCO₃엔 안 녹음), 강한 o/p 지향기', reactions:['EAS 매우 빠름', 'Williamson 에터 합성', '퀴논 산화'] },
+  { id:'thiol', type:'FG', ko:'티올', en:'Thiol', alias:['머캅탄','싸이올'], formula:'R–SH', hyb:'sp³', angle:'~92°', pka:10.5, ox:1, ir:'2550–2600 cm⁻¹ (약한 S–H)', nmr:'1.5–2.5 ppm (SH), 2.5 ppm (CH–S)', polarity:'약한 극성 (수소결합 거의 없어 알코올보다 끓는점 낮음)', reactivity:'알코올보다 훨씬 강한 산(S 원자 큼)이자 강한 연성 친핵체', reactions:['SN2 치환(설파이드 생성)', '온화한 산화(I₂ → 이황화 결합 R–S–S–R)'] },
+  { id:'ether', type:'FG', ko:'에터', en:'Ether', alias:['에테르'], formula:'R–O–R′', hyb:'sp³', angle:'~110°', pka:50, ox:1, ir:'1050–1150 cm⁻¹ (C–O)', nmr:'3.3–4.0 ppm (CH–O)', polarity:'약극성 (수소결합 주개 없음 → 알코올보다 끓는점 낮음)', reactivity:'매우 비활성 (그래서 그리냐르·LiAlH₄ 용매로 최적)', reactions:['강산(HI, HBr + 열)에 의한 산성 절단만 진행'] },
+  { id:'epoxide', type:'FG', ko:'에폭사이드(옥시레인)', en:'Epoxide', alias:['옥시레인','에폭시'], formula:'3원 고리 C–O–C', hyb:'sp³ (심한 고리 변형)', angle:'~60° (고리 변형)', pka:50, ox:1, ir:'800–950, 1250 cm⁻¹', nmr:'2.5–3.5 ppm', polarity:'극성 (일반 에터와 달리 3원 고리 변형으로 반응성 매우 큼)', reactivity:'매우 높음 (염기성 조건: 덜 치환된 C에 SN2 / 산성 조건: 더 치환된 C 공격)', reactions:['친핵성 고리 열림(RMgBr, NaOR, H₂O/H⁺ → anti-1,2-다이올)'] },
+  { id:'aldehyde', type:'FG', ko:'알데하이드', en:'Aldehyde', alias:['알데히드'], formula:'R–CHO', hyb:'sp² (카보닐 C)', angle:'120°', pka:17, ox:2, ir:'1720–1740 cm⁻¹ (C=O), 2720 & 2820 cm⁻¹ (C–H 이중선)', nmr:'9.5–10.2 ppm (CHO, 고유 피크)', polarity:'극성 (쌍극자-쌍극자)', reactivity:'케톤보다 입체장애가 작고 전자 밀도 낮아 친핵성 첨가 반응성이 더 큼', reactions:['환원(NaBH₄ → 1차 알코올)', '산화(KMnO₄/Jones/Tollens → 카복실산)', '그리냐르 첨가(→ 2차 알코올)', '아세탈 형성', '알돌 반응', 'Wittig 반응'] },
+  { id:'ketone', type:'FG', ko:'케톤', en:'Ketone', alias:['케톤류'], formula:'R–C(=O)–R′', hyb:'sp² (카보닐 C)', angle:'120°', pka:20, ox:2, ir:'1705–1720 cm⁻¹ (C=O)', nmr:'2.0–2.5 ppm (α-CH), ¹³C 200–220 ppm', polarity:'극성 (쌍극자-쌍극자)', reactivity:'알데하이드보다 덜 반응적(알킬기 2개의 입체장애 + 전자공여), 일반 산화제에 산화 안 됨', reactions:['환원(NaBH₄ → 2차 알코올)', '그리냐르 첨가(→ 3차 알코올)', '아세탈 보호', '엔올레이트 알돌·알킬화', 'Wittig 반응'] },
+  { id:'carboxylic_acid', type:'FG', ko:'카복실산', en:'Carboxylic Acid', alias:['카르복실산'], formula:'R–COOH', hyb:'sp² (카보닐 C)', angle:'120°', pka:4.8, ox:3, ir:'1700–1725 cm⁻¹ (C=O), 2500–3300 cm⁻¹ (매우 넓은 O–H)', nmr:'10–13 ppm (COOH)', polarity:'매우 강한 극성 (이합체 수소결합 → 끓는점 최고)', reactivity:'유기산 중 대표 강산(카복실레이트 공명 안정화), NaHCO₃와 반응해 CO₂ 발생', reactions:['피셔 에스터화(ROH/H⁺)', '산염화물 전환(SOCl₂)', '강환원(LiAlH₄ → 1차 알코올; NaBH₄는 불가)'] },
+  { id:'acyl_chloride', type:'FG', ko:'산염화물(아실 클로라이드)', en:'Acyl Chloride', alias:['아실클로라이드','염화아실'], formula:'R–COCl', hyb:'sp²', angle:'120°', pka:16, ox:3, ir:'1780–1815 cm⁻¹ (매우 높은 C=O)', nmr:'¹³C 165–175 ppm', polarity:'강한 극성', reactivity:'카복실산 유도체 중 반응성 1위(Cl⁻가 뛰어난 이탈기 + 강한 유도 전자끌기, 공명 기증 약함)', reactions:['물/알코올/아민과 즉시 반응해 카복실산·에스터·아마이드 생성', '프리델-크래프츠 아실화(AlCl₃)', '길만 시약(R₂CuLi → 케톤)'] },
+  { id:'anhydride', type:'FG', ko:'산무수물', en:'Acid Anhydride', alias:['무수물'], formula:'R–C(=O)–O–C(=O)–R', hyb:'sp²', angle:'120°', pka:16, ox:3, ir:'1750 & 1810 cm⁻¹ (C=O 2개 피크)', nmr:'¹³C 165–175 ppm', polarity:'극성', reactivity:'카복실산 유도체 반응성 2위(산염화물 다음, 카복실레이트 이탈기 우수)', reactions:['아실화(알코올→에스터, 아민→아마이드, 아스피린 합성)'] },
+  { id:'ester', type:'FG', ko:'에스터', en:'Ester', alias:['에스테르'], formula:'R–COOR′', hyb:'sp²', angle:'120°', pka:25, ox:3, ir:'1735–1750 cm⁻¹ (C=O), 1050–1250 cm⁻¹ (C–O)', nmr:'3.7–4.3 ppm (O–CH), 2.0–2.4 ppm (α-CH)', polarity:'극성 (수소결합 주개 없음, 과일 향)', reactivity:'유도체 반응성 3위(산염화물·무수물보다 낮고 아마이드보다 높음)', reactions:['산/염기 가수분해(비누화)', 'LiAlH₄ 환원(→ 1차 알코올)', 'DIBAL-H 환원(→ 알데하이드)', '그리냐르 2당량(→ 3차 알코올)', '클라이젠 축합'] },
+  { id:'amide', type:'FG', ko:'아마이드', en:'Amide', alias:['아미드','펩타이드'], formula:'R–CONR′₂', hyb:'sp² (N도 공명으로 평면 sp²)', angle:'120°', pka:16, ox:3, ir:'1630–1690 cm⁻¹ (낮은 C=O), 3100–3500 cm⁻¹ (N–H)', nmr:'5–8 ppm (NH)', polarity:'매우 강한 극성·수소결합 (단백질 펩타이드 결합)', reactivity:'카복실산 유도체 중 반응성 가장 낮음(N의 강한 공명 기증 + NR₂⁻는 매우 나쁜 이탈기)', reactions:['강한 산/염기 가열 가수분해', 'LiAlH₄ 환원(→ 아민)'] },
+  { id:'amine', type:'FG', ko:'아민', en:'Amine', alias:['아민류'], formula:'R–NH₂ / R₂NH / R₃N', hyb:'sp³ (삼각뿔)', angle:'~107°', pka:36, ox:1, ir:'3300–3500 cm⁻¹ (1차: 2개, 2차: 1개, 3차: 없음)', nmr:'0.5–3.0 ppm (NH), 2.5–3.0 ppm (CH–N)', polarity:'극성·수소결합 (알코올보다 약함)', reactivity:'대표적 유기 약염기·친핵체(짝산 pKa ≈ 10~11; 아닐린은 공명 때문에 염기도 낮음 pKa≈4.6)', reactions:['산-염기 중화(암모늄염)', '아실화(→ 아마이드)', '이민/엔아민 형성', '환원성 아민화'] },
+  { id:'nitrile', type:'FG', ko:'나이트릴(사이아나이드)', en:'Nitrile', alias:['니트릴','시아노'], formula:'R–C≡N', hyb:'sp', angle:'180°', pka:25, ox:3, ir:'2210–2260 cm⁻¹ (날카로운 C≡N)', nmr:'¹³C 115–120 ppm', polarity:'강한 극성', reactivity:'카복실산 유도체 계열(산화수 +3)', reactions:['산/염기 가수분해(→ 카복실산)', 'LiAlH₄ 환원(→ 1차 아민)', '그리냐르 첨가 후 가수분해(→ 케톤)'] },
+
+  // --- Intermediates ---
+  { id:'carbocation', type:'INT', ko:'카르보양이온', en:'Carbocation', alias:['탄소양이온','카보양이온'], formula:'R₃C⁺ (전자 6개, 빈 p-오비탈)', hyb:'sp² (평면 삼각형)', angle:'120°', reactivity:'강한 친전자체(루이스 산); 안정성: 벤질/알릴 ≈ 3차 > 2차 > 1차 > 메틸 (초공액 + 유도 효과)', reactions:['SN1/E1 중간체, 더 안정한 자리로 1,2-하이드라이드/메틸 자리옮김(rearrangement) 발생'] },
+  { id:'radical', type:'INT', ko:'라디칼(자유 라디칼)', en:'Radical', alias:['자유라디칼','유리기'], formula:'R₃C• (전자 7개, 홀전자)', hyb:'sp² (평면~얕은 피라미드)', angle:'~120°', reactivity:'중성 전자부족 중간체; 안정성: 벤질/알릴 > 3차 > 2차 > 1차 > 메틸 (자리옮김 거의 안 일어남!)', reactions:['라디칼 할로젠화(Br₂/Cl₂, hν)', '반마르코브니코프 HBr/ROOR 첨가', 'NBS 알릴/벤질 브롬화'] },
+  { id:'carbanion', type:'INT', ko:'탄소음이온(카바니온)', en:'Carbanion', alias:['카바니온','카르바니온'], formula:'R₃C:⁻ (전자 8개, 비공유쌍 1)', hyb:'sp³ (삼각뿔; 공명 시 sp²)', angle:'~109°', reactivity:'초강염기·강친핵체; 안정성(카르보양이온과 반대!): 메틸 > 1차 > 2차 > 3차 (s-성격 sp > sp² > sp³ 및 EWG로 안정화)', reactions:['그리냐르/유기리튬 친핵 공격', '말단 알카인 알킬화'] },
+  { id:'enolate', type:'INT', ko:'엔올레이트', en:'Enolate', alias:['에놀레이트'], formula:'R–C(O⁻)=CR′₂ ↔ R–C(=O)–C⁻R′₂', hyb:'sp² (공명 비편재화)', angle:'120°', reactivity:'양면 친핵체(주로 α-탄소가 친핵 공격); LDA(-78°C)는 속도론적(덜 치환), NaOEt(실온)는 열역학적(더 치환) 엔올레이트 생성', reactions:['알돌 반응', '클라이젠 축합', 'α-알킬화', '마이클 1,4-첨가'] },
+
+  // --- Key Mechanisms ---
+  { id:'sn2', type:'MECH', ko:'SN2 반응', en:'SN2', alias:['sn2','이분자 친핵성 치환'], formula:'속도 = k[기질][친핵체] (1단계 동시)', reactivity:'기질: 메틸 > 1차 > 2차 (3차 불가) | 친핵체: 강친핵체 필수 | 용매: 극성 비양성자성(DMSO, DMF, 아세톤) | 입체: 100% 월든 반전(inversion)', reactions:['할로알케인·토실레이트의 치환'] },
+  { id:'sn1', type:'MECH', ko:'SN1 반응', en:'SN1', alias:['sn1','일분자 친핵성 치환'], formula:'속도 = k[기질] (2단계, 카르보양이온 중간체)', reactivity:'기질: 3차 > 2차 (1차·메틸 불가) | 친핵체: 약친핵체(용매) 가능 | 용매: 극성 양성자성(H₂O, ROH) | 입체: 라세미화 + 자리옮김 가능', reactions:['3차 할로알케인 가용매분해'] },
+  { id:'e2', type:'MECH', ko:'E2 반응', en:'E2', alias:['e2','이분자 제거'], formula:'속도 = k[기질][염기] (1단계 동시 제거)', reactivity:'강염기 필수 | 입체조건: β-H와 이탈기 anti-periplanar(180°) 필수 | 작은 염기(NaOEt)→Zaitsev(더 치환), 큰 염기(t-BuOK)→Hofmann(덜 치환)', reactions:['할로알케인 → 알켄'] },
+  { id:'e1', type:'MECH', ko:'E1 반응', en:'E1', alias:['e1','일분자 제거'], formula:'속도 = k[기질] (2단계, 카르보양이온 중간체)', reactivity:'기질: 3차 > 2차 | 약염기/산 촉매 + 가열 | 입체 제약 없음 | Zaitsev(더 치환된 trans-알켄) 주생성물, 자리옮김 가능', reactions:['알코올 산 촉매 탈수(H₂SO₄, heat)'] },
+
+  // --- Key Reagents ---
+  { id:'nabh4', type:'REAG', ko:'NaBH₄ (수소화붕소나트륨)', en:'NaBH4', alias:['nabh4','수소화붕소나트륨'], formula:'NaBH₄ (MeOH/EtOH)', reactivity:'온화한 선택적 환원제 — 알데하이드·케톤만 환원(에스터·카복실산·아마이드·알켄은 건드리지 않음)', reactions:['알데하이드 → 1차 알코올', '케톤 → 2차 알코올'] },
+  { id:'lialh4', type:'REAG', ko:'LiAlH₄ (수소화알루미늄리튬)', en:'LiAlH4', alias:['lialh4','lah','수소화알루미늄리튬'], formula:'1) LiAlH₄, 무수 THF/에터; 2) H₃O⁺', reactivity:'강력한 비선택적 환원제 — 알데하이드·케톤·에스터·카복실산·산염화물·아마이드·나이트릴 모두 환원 (물과 폭발 반응)', reactions:['카복실산/에스터/알데하이드 → 1차 알코올', '케톤 → 2차 알코올', '아마이드/나이트릴 → 아민'] },
+  { id:'pcc', type:'REAG', ko:'PCC (피리디늄 클로로크로메이트)', en:'PCC', alias:['pcc','피리디늄 클로로크로메이트'], formula:'PCC, CH₂Cl₂ (무수)', reactivity:'온화한 선택적 산화제 — 물이 없어 1차 알코올을 카복실산으로 과산화시키지 않고 알데하이드에서 멈춤', reactions:['1차 알코올 → 알데하이드', '2차 알코올 → 케톤'] },
+  { id:'jones', type:'REAG', ko:'Jones 시약 / KMnO₄ (강산화제)', en:'Jones / KMnO4', alias:['jones','존스','kmno4','과망가니즈산칼륨','cro3'], formula:'CrO₃, H₂SO₄, H₂O 또는 KMnO₄', reactivity:'수용액 강산화제 — 1차 알코올을 알데하이드를 거쳐 카복실산까지 완전 산화', reactions:['1차 알코올 → 카복실산', '2차 알코올 → 케톤', '알데하이드 → 카복실산', '벤질 C–H → 벤조산'] },
+  { id:'socl2', type:'REAG', ko:'SOCl₂ (염화티오닐)', en:'SOCl2', alias:['socl2','염화티오닐'], formula:'SOCl₂ (피리딘)', reactivity:'OH를 Cl로 깔끔하게 치환(부산물 SO₂·HCl 기체로 날아감), 자리옮김 방지', reactions:['카복실산 → 산염화물(RCOCl)', '1·2차 알코올 → 염화알킬(RCl)'] },
+  { id:'pbr3', type:'REAG', ko:'PBr₃ (삼브로민화인)', en:'PBr3', alias:['pbr3','삼브로민화인'], formula:'PBr₃, 에터', reactivity:'1·2차 알코올의 OH를 자리옮김 없이 SN2 입체 반전으로 Br로 치환', reactions:['1·2차 알코올 → 브로모알케인(RBr)'] },
+  { id:'grignard', type:'REAG', ko:'그리냐르 시약 (RMgBr)', en:'Grignard Reagent', alias:['그리냐르','rmgbr','rmgx'], formula:'1) R–MgBr, 무수 THF/에터; 2) H₃O⁺', reactivity:'강한 탄소 친핵체(C–C 결합 형성)이자 초강염기(물·알코올·COOH 등 산성 양성자가 있으면 즉시 분해됨!)', reactions:['폼알데하이드 → 1차 알코올', '알데하이드 → 2차 알코올', '케톤/에스터(2eq) → 3차 알코올', 'CO₂ → 카복실산', '에폭사이드 → 탄소 2개 늘어난 알코올'] },
+  { id:'mcpba', type:'REAG', ko:'mCPBA (과산)', en:'mCPBA', alias:['mcpba','과산','rco3h'], formula:'mCPBA, CH₂Cl₂', reactivity:'입체보존(syn)으로 알켄에 산소 1개를 넣어 에폭사이드를 생성; 케톤에는 Baeyer-Villiger 산화로 에스터 생성', reactions:['알켄 → 에폭사이드', '케톤 → 에스터'] },
+  { id:'tbuok', type:'REAG', ko:'t-BuOK (부피 큰 강염기)', en:'t-BuOK', alias:['t-buok','tbuok','포타슘 tert-뷰톡사이드'], formula:'(CH₃)₃CO⁻K⁺', reactivity:'입체장애가 매우 큰 비친핵성 강염기 — SN2 대신 E2 제거를 유도하며 덜 치환된 Hofmann 알켄 생성', reactions:['할로알케인 → Hofmann(덜 치환) 알켄'] },
+  { id:'naoet', type:'REAG', ko:'NaOEt (작은 강염기/친핵체)', en:'NaOEt', alias:['naoet','에톡사이드','나트륨 에톡사이드'], formula:'CH₃CH₂O⁻Na⁺, EtOH', reactivity:'작은 강염기·강친핵체 — 1차 기질은 SN2(에터), 2·3차 기질은 E2(더 치환된 Zaitsev 알켄) 우세', reactions:['2·3차 할로알케인 → Zaitsev 알켄', '클라이젠 축합'] }
+];
+
+// Directed Transformation Graph: [fromFG, toFG, reagent, mechanism/note]
+const _ONTO_TRANS = [
+  ['alkane', 'alkyl_halide', 'Br₂(또는 Cl₂), hν', '라디칼 할로젠화 (Br₂는 3차 C 선택성 매우 높음)'],
+  ['alkyl_halide', 'alkene', 'NaOEt(Zaitsev) 또는 t-BuOK(Hofmann)', 'E2 제거 반응 (anti-periplanar)'],
+  ['alkyl_halide', 'alcohol', 'NaOH/H₂O (1차: SN2) 또는 H₂O/가열 (3차: SN1)', '친핵성 치환'],
+  ['alkyl_halide', 'ether', 'R′O⁻Na⁺ (1차 기질)', 'Williamson 에터 합성 (SN2)'],
+  ['alkyl_halide', 'nitrile', 'NaCN, DMSO/DMF', 'SN2 치환 (탄소 1개 증가)'],
+  ['alkene', 'alkane', 'H₂, Pd/C (또는 Pt, Ni)', '촉매 수소화 (syn-첨가)'],
+  ['alkene', 'alkyl_halide', 'HBr(마르코브니코프) 또는 HBr + ROOR(반마르코브니코프)', '친전자성/라디칼 첨가'],
+  ['alkene', 'alcohol', 'H₃O⁺ 또는 Hg(OAc)₂/NaBH₄(마르코브니코프) / 1) BH₃·THF; 2) H₂O₂, NaOH(반마르코브니코프)', '수화 또는 하이드로붕소화-산화'],
+  ['alkene', 'epoxide', 'mCPBA (CH₂Cl₂)', 'syn-에폭사이드화'],
+  ['alkene', 'aldehyde', '1) O₃; 2) DMS (또는 Zn/H₂O)', '환원적 오존 분해 (치환도에 따라 알데하이드/케톤)'],
+  ['alkene', 'ketone', '1) O₃; 2) DMS', '환원적 오존 분해'],
+  ['alkyne', 'alkene', 'H₂, Lindlar 촉매(cis-알켄) 또는 Na, NH₃(l)(trans-알켄)', '부분 환원'],
+  ['alkyne', 'alkane', 'H₂ (과량), Pd/C', '완전 수소화'],
+  ['alkyne', 'ketone', 'H₂O, H₂SO₄, HgSO₄', '마르코브니코프 수화 후 엔올-케토 토토머화'],
+  ['alkyne', 'aldehyde', '1) R₂BH (또는 BH₃); 2) H₂O₂, NaOH (말단 알카인)', '반마르코브니코프 하이드로붕소화-산화 후 토토머화'],
+  ['alcohol', 'alkene', 'H₂SO₄(또는 H₃PO₄), 가열 (또는 POCl₃, 피리딘)', '산 촉매 탈수 (E1/E2)'],
+  ['alcohol', 'alkyl_halide', 'SOCl₂(→RCl) 또는 PBr₃(→RBr) 또는 HBr/HCl', 'OH 이탈기 활성화 후 치환'],
+  ['alcohol', 'aldehyde', 'PCC, CH₂Cl₂ (또는 Swern 산화, 1차 알코올)', '온화한 무수 산화 (과산화 방지)'],
+  ['alcohol', 'ketone', 'PCC 또는 Jones 시약(CrO₃/H₂SO₄) (2차 알코올)', '2차 알코올 산화'],
+  ['alcohol', 'carboxylic_acid', 'Jones 시약(CrO₃, H₂SO₄, H₂O) 또는 KMnO₄ (1차 알코올)', '강산화'],
+  ['alcohol', 'ester', 'R′COOH + H₂SO₄ 촉매 (또는 R′COCl + 피리딘)', '피셔 에스터화 또는 아실화'],
+  ['epoxide', 'alcohol', '1) RMgBr 또는 LiAlH₄; 2) H₃O⁺ (또는 H₂O/H⁺ → 1,2-다이올)', '고리 변형 해소 친핵성 고리 열림'],
+  ['aldehyde', 'alcohol', 'NaBH₄, MeOH (→ 1차 알코올) 또는 1) RMgBr; 2) H₃O⁺ (→ 2차 알코올)', '친핵성 환원 또는 그리냐르 첨가'],
+  ['aldehyde', 'carboxylic_acid', 'KMnO₄, Jones 시약 또는 Ag₂O/NH₄OH (Tollens)', '알데하이드 산화'],
+  ['aldehyde', 'alkene', 'Ph₃P=CR₂ (Wittig 시약)', 'Wittig 반응 (C=O → C=C)'],
+  ['ketone', 'alcohol', 'NaBH₄, MeOH (→ 2차 알코올) 또는 1) RMgBr; 2) H₃O⁺ (→ 3차 알코올)', '친핵성 환원 또는 그리냐르 첨가'],
+  ['ketone', 'alkene', 'Ph₃P=CR₂ (Wittig 시약)', 'Wittig 반응'],
+  ['ketone', 'ester', 'mCPBA (과산)', 'Baeyer-Villiger 산화'],
+  ['carboxylic_acid', 'acyl_chloride', 'SOCl₂ (염화티오닐)', '친핵성 아실 치환'],
+  ['carboxylic_acid', 'ester', 'R′OH, H₂SO₄ 촉매 (가열)', '피셔 에스터화'],
+  ['carboxylic_acid', 'alcohol', '1) LiAlH₄, 무수 THF; 2) H₃O⁺ (NaBH₄는 불가!)', '강환원 (→ 1차 알코올)'],
+  ['carboxylic_acid', 'amide', 'SOCl₂로 산염화물 전환 후 R′NH₂ (또는 DCC 짝지음 시약)', '아실화 / 펩타이드 결합'],
+  ['acyl_chloride', 'ester', 'R′OH, 피리딘', '친핵성 아실 치환'],
+  ['acyl_chloride', 'amide', 'R′NH₂ (2당량 또는 피리딘)', '친핵성 아실 치환'],
+  ['acyl_chloride', 'carboxylic_acid', 'H₂O', '가수분해'],
+  ['acyl_chloride', 'ketone', '1) R′₂CuLi (길만 시약); 2) H₃O⁺', '선택적 1회 첨가'],
+  ['ester', 'carboxylic_acid', 'H₃O⁺/열 또는 1) NaOH, H₂O, 열; 2) H₃O⁺', '산 가수분해 또는 비누화'],
+  ['ester', 'alcohol', '1) LiAlH₄, THF; 2) H₃O⁺ (→ 1차) 또는 1) 2 eq RMgBr; 2) H₃O⁺ (→ 3차)', '강환원 또는 그리냐르 첨가'],
+  ['ester', 'aldehyde', '1) DIBAL-H (−78°C); 2) H₃O⁺', '저온 부분 환원'],
+  ['ester', 'amide', 'R′NH₂ (가열)', '가아민분해'],
+  ['amide', 'amine', '1) LiAlH₄, THF; 2) H₃O⁺', '카보닐 C=O → CH₂ 환원'],
+  ['amide', 'carboxylic_acid', 'H₃O⁺(또는 NaOH), 강한 가열', '아마이드 가수분해'],
+  ['nitrile', 'carboxylic_acid', 'H₃O⁺, 가열 (또는 NaOH/열 후 산성화)', '나이트릴 가수분해'],
+  ['nitrile', 'amine', '1) LiAlH₄, THF; 2) H₃O⁺ (또는 H₂/Pd)', '환원 (→ 1차 아민)'],
+  ['nitrile', 'ketone', '1) RMgBr; 2) H₃O⁺', '그리냐르 첨가 후 이민 가수분해']
+];
+
+const _ONTO_BY_ID = new Map(_ONTO_NODES.map(n => [n.id, n]));
+
+function _findOntoEntities(q) {
+  const hits = [];
+  const low = q.toLowerCase();
+  for (const node of _ONTO_NODES) {
+    const names = [node.ko.replace(/\([^)]*\)/g, '').trim(), node.en.toLowerCase(), ...(node.alias || [])];
+    let bestPos = -1, bestLen = 0;
+    for (const nm of names) {
+      if (!nm || nm.length < 2) continue;
+      const idx = low.indexOf(nm.toLowerCase());
+      if (idx >= 0) {
+        // For short ASCII names (e.g. 'sn1','e2','pcc'), enforce word boundary
+        if (/^[a-z0-9-]+$/i.test(nm) && nm.length <= 5) {
+          const re = new RegExp('(?:^|[^a-z0-9])' + nm.replace(/[-]/g, '\\-') + '(?:$|[^a-z0-9])', 'i');
+          if (!re.test(q)) continue;
+        }
+        if (nm.length > bestLen || (nm.length === bestLen && idx < bestPos)) {
+          bestPos = idx; bestLen = nm.length;
+        }
+      }
+    }
+    if (bestPos >= 0) hits.push({ node, pos: bestPos, len: bestLen });
+  }
+  // Remove overlapping shorter matches (e.g. '알코올' inside something, or '에터' inside '에스터')
+  hits.sort((a, b) => a.pos - b.pos || b.len - a.len);
+  const filtered = [];
+  for (const h of hits) {
+    const overlap = filtered.some(x => (h.pos >= x.pos && h.pos < x.pos + x.len) || (x.pos >= h.pos && x.pos < h.pos + h.len));
+    if (!overlap) filtered.push(h);
+  }
+  return filtered.map(h => h.node);
+}
+
+function _bfsSynthesisPath(srcId, dstId) {
+  if (srcId === dstId) return null;
+  const q = [[srcId, []]];
+  const vis = new Set([srcId]);
+  while (q.length) {
+    const [cur, path] = q.shift();
+    if (path.length >= 2) continue; // up to 2-step synthesis paths
+    for (const edge of _ONTO_TRANS) {
+      if (edge[0] !== cur) continue;
+      const nxt = edge[1];
+      const nextPath = [...path, edge];
+      if (nxt === dstId) return nextPath;
+      if (!vis.has(nxt)) { vis.add(nxt); q.push([nxt, nextPath]); }
+    }
+  }
+  return null;
+}
+
+function ontologyReason(q) {
+  if (_OFFTOPIC_BLOCK.test(q)) return null;
+  const ents = _findOntoEntities(q);
+  if (!ents.length) return null;
+
+  // 1) SYNTHESIS / TRANSFORMATION PATHFINDING: "A를 B로 바꾸려면 / 만들려면 / 전환 / 합성"
+  if (ents.length >= 2 && /(?:바꾸|만들|전환|합성|변환|얻으려|어떻게\s*가|시약|경로|convert|synthesiz|turn\s+.*into|from\s+.*to|->|→)/i.test(q)) {
+    const fgs = ents.filter(e => e.type === 'FG');
+    if (fgs.length >= 2) {
+      const [src, dst] = fgs;
+      const path = _bfsSynthesisPath(src.id, dst.id);
+      if (path) {
+        if (path.length === 1) {
+          const [, , reag, mech] = path[0];
+          return {
+            answered: true,
+            method: '화학 온톨로지 추론(합성 경로)',
+            answer: '**' + src.ko + ' → ' + dst.ko + '** 전환(1단계): 시약 **' + reag + '**을 사용합니다. (원리: ' + mech + ')',
+            why: ['온톨로지 작용기 변환 그래프(1-hop 경로 탐색): ' + src.id + ' → ' + dst.id],
+            decisive_cause: reag,
+            ignored_words: []
+          };
+        } else {
+          const mid = _ONTO_BY_ID.get(path[0][1]);
+          return {
+            answered: true,
+            method: '화학 온톨로지 추론(다단계 합성 경로)',
+            answer: '**' + src.ko + ' → ' + dst.ko + '** 전환은 **' + mid.ko + '**를 거치는 2단계 경로가 표준입니다: ① **1단계(' + src.ko + ' → ' + mid.ko + '):** ' + path[0][2] + ' (' + path[0][3] + ') ② **2단계(' + mid.ko + ' → ' + dst.ko + '):** ' + path[1][2] + ' (' + path[1][3] + ').',
+            why: ['온톨로지 작용기 변환 그래프 BFS 최단 경로(2-hop): ' + src.id + ' → ' + mid.id + ' → ' + dst.id],
+            decisive_cause: src.ko + '→' + mid.ko + '→' + dst.ko,
+            ignored_words: []
+          };
+        }
+      }
+    }
+  }
+
+  // 2) COMPOSITIONAL COMPARISON (ANY pair of ontology nodes!): "A와 B 차이 / 비교 / 왜 더 강해"
+  if (ents.length >= 2 && /(?:차이|비교|다른\s*점|구분|vs|versus|어느\s*쪽|더\s*(?:강|높|낮|크|안정|빠르|산성|반응)|왜\s*더)/i.test(q)) {
+    const [a, b] = ents;
+    const rows = [];
+    if (a.formula && b.formula) rows.push('• **구조/식:** ' + a.ko + ' (' + a.formula + ') vs ' + b.ko + ' (' + b.formula + ')');
+    if (a.hyb && b.hyb && (a.hyb !== b.hyb || /혼성|각도|구조/.test(q))) rows.push('• **혼성·결합각:** ' + a.ko + ' (' + a.hyb + ', ' + a.angle + ') vs ' + b.ko + ' (' + b.hyb + ', ' + b.angle + ')');
+    if (typeof a.pka === 'number' && typeof b.pka === 'number' && (Math.abs(a.pka - b.pka) >= 1 || /산|pKa/i.test(q))) {
+      const stronger = a.pka < b.pka ? a.ko : b.ko;
+      rows.push('• **산도(pKa):** ' + a.ko + ' (≈' + a.pka + ') vs ' + b.ko + ' (≈' + b.pka + ') → **' + stronger + '**가 더 강한 산');
+    }
+    if (a.polarity && b.polarity && /끓는점|극성|용해도|수소결합|차이|비교/.test(q)) rows.push('• **극성·물성:** ' + a.ko + ' (' + a.polarity + ') vs ' + b.ko + ' (' + b.polarity + ')');
+    if (a.reactivity && b.reactivity) rows.push('• **반응성·핵심 차이:** ' + a.ko + ' — ' + a.reactivity + ' / ' + b.ko + ' — ' + b.reactivity);
+    if (a.ir && b.ir && /IR|스펙트럼|분광/i.test(q)) rows.push('• **IR 피크:** ' + a.ko + ' (' + a.ir + ') vs ' + b.ko + ' (' + b.ir + ')');
+    if (a.nmr && b.nmr && /NMR|스펙트럼|분광/i.test(q)) rows.push('• **¹H NMR:** ' + a.ko + ' (' + a.nmr + ') vs ' + b.ko + ' (' + b.nmr + ')');
+    if (rows.length) {
+      return {
+        answered: true,
+        method: '화학 온톨로지 추론(구조 비교)',
+        answer: '**' + a.ko + ' vs ' + b.ko + ' 핵심 비교**\n' + rows.join('\n'),
+        why: ['온톨로지 지식 그래프에서 두 개념 노드의 속성(구조·pKa·극성·반응성)을 직접 대조했습니다.'],
+        decisive_cause: a.ko + ' vs ' + b.ko,
+        ignored_words: []
+      };
+    }
+  }
+
+  // 3) DIRECT ATTRIBUTE QUERY on single node (IR / NMR / pKa / 혼성화 / 결합각 / 반응)
+  if (ents.length >= 1) {
+    const n = ents[0];
+    if (/\bIR\b|적외선/i.test(q) && n.ir) {
+      return { answered: true, method: '화학 온톨로지 추론(속성 조회)', answer: '**' + n.ko + ' (' + n.formula + ')**의 대표 IR 흡수 피크는 **' + n.ir + '**입니다.', why: ['온톨로지 노드 IR 속성 조회: ' + n.id], decisive_cause: n.ir, ignored_words: [] };
+    }
+    if (/\bNMR\b|화학적\s*이동|ppm/i.test(q) && n.nmr && !/N\+1|갈라짐|분열/.test(q)) {
+      return { answered: true, method: '화학 온톨로지 추론(속성 조회)', answer: '**' + n.ko + ' (' + n.formula + ')**의 대표 NMR 화학적 이동은 **' + n.nmr + '**입니다.', why: ['온톨로지 노드 NMR 속성 조회: ' + n.id], decisive_cause: n.nmr, ignored_words: [] };
+    }
+    if (/pKa|산도|산성도/i.test(q) && typeof n.pka === 'number' && !/ARIO|비교/.test(q)) {
+      return { answered: true, method: '화학 온톨로지 추론(속성 조회)', answer: '**' + n.ko + ' (' + n.formula + ')**의 대표 **pKa ≈ ' + n.pka + '**입니다. (' + n.reactivity + ')', why: ['온톨로지 노드 pKa 속성 조회: ' + n.id], decisive_cause: 'pKa≈' + n.pka, ignored_words: [] };
+    }
+    if (/혼성|결합각|기하/i.test(q) && n.hyb && !/sp3.*sp2|차이|비교|VSEPR/i.test(q)) {
+      return { answered: true, method: '화학 온톨로지 추론(속성 조회)', answer: '**' + n.ko + ' (' + n.formula + ')**의 혼성화는 **' + n.hyb + '**, 결합각은 약 **' + n.angle + '**입니다.', why: ['온톨로지 노드 구조 속성 조회: ' + n.id], decisive_cause: n.hyb + ' / ' + n.angle, ignored_words: [] };
+    }
+
+    // 4) STRUCTURED DEFINITION / REAGENT SCOPE QUERY ("X가 뭐야?", "X 어디에 써?", "X 특징")
+    if (/(?:뭐야|무엇|설명|알려|특징|어디에\s*써|무슨\s*역할|뭘\s*(?:환원|산화|만들|해)|반응\s*종류|대표\s*반응)/i.test(q) && !/->|→|=>/.test(q)) {
+      const parts = ['**' + n.ko + ' (' + n.en + ', ' + n.formula + ')**'];
+      if (n.hyb) parts.push('• **혼성·결합각:** ' + n.hyb + ' (' + n.angle + ')' + (typeof n.pka === 'number' ? ' | 대표 pKa ≈ ' + n.pka : ''));
+      if (n.polarity) parts.push('• **물성·극성:** ' + n.polarity);
+      if (n.reactivity) parts.push('• **반응성·핵심 원리:** ' + n.reactivity);
+      if (n.reactions && n.reactions.length) parts.push('• **대표 반응/용도:** ' + n.reactions.join(', '));
+      if (n.ir) parts.push('• **분광 특징:** IR ' + n.ir + (n.nmr ? ' | NMR ' + n.nmr : ''));
+      return {
+        answered: true,
+        method: '화학 온톨로지 추론(개념·관계 종합)',
+        answer: parts.join('\n'),
+        why: ['온톨로지 지식 그래프 노드(' + n.type + ':' + n.id + ')의 구조·물성·반응성·분광 관계를 종합했습니다.'],
+        decisive_cause: n.ko,
+        ignored_words: []
+      };
+    }
+  }
+
+  return null;
+}
+
+function periodicTableSolve(q) {
+  if (_OFFTOPIC_BLOCK.test(q)) return null;
+
+  // A) Essential inorganic/organic reagent/compound direct lookup ("H2SO4가 뭐야?", "NaOH가 뭐야?")
+  if (/(?:뭐야|무엇|설명|알려|역할|성질|뜻|정체|what\s*is)/i.test(q) && !/->|→|=>|\+/.test(q)) {
+    const cToks = q.match(/\b(?:H2SO4|HNO3|H3PO4|NaHCO3|NaBH4|LiAlH4|KMnO4|SOCl2|PBr3|H2O2|mCPBA|NaOH|KOH|NaCl|H2O|CO2|NH3|CH4|HCl|HBr|HI|PCC|DMSO|DMF|THF|LDA|NBS)\b/g);
+    if (cToks && cToks.length === 1 && _COMMON_COMPOUNDS[cToks[0]]) {
+      return {
+        answered: true,
+        method: '기본 화학·시약 사전',
+        answer: _COMMON_COMPOUNDS[cToks[0]],
+        why: ['유기·일반화학 핵심 화합물/시약 데이터베이스 조회: ' + cToks[0]],
+        decisive_cause: cToks[0],
+        ignored_words: []
+      };
+    }
+  }
+
+  // B) Periodic table element lookup
+  const isElemIntent = /원소\s*기호|무슨\s*원소|어떤\s*원소|원소\s*이름|원자\s*번호|원자량|주기율표|몇\s*족|몇\s*주기|원자가\s*전자|전기음성도|atomic\s*number|atomic\s*mass|element\s*symbol|periodic\s*table/i.test(q);
+  if (!isElemIntent) return null;
+
+  let el = null;
+  let askedBySymbol = false;
+
+  // 1) Atomic number lookup (e.g., "원자번호 16번", "16번 원소")
+  const mZ = q.match(/(?:원자\s*번호|atomic\s*number)[^\d]{0,6}(\d{1,3})/i) || q.match(/\b(\d{1,3})\s*번\s*원소/);
+  if (mZ) {
+    const z = parseInt(mZ[1], 10);
+    el = _PT.find(x => x[0] === z) || null;
+  }
+
+  // 2) Korean name / alias lookup (check longer names first so "플루오린" matches before "인")
+  if (!el) {
+    for (const [alias, sym] of Object.entries(_PT_ALIAS)) {
+      if (q.includes(alias)) {
+        // Guard short 1-char names like '황' or '인' so they don't match inside unrelated words
+        if (alias.length === 1) {
+          const re1 = new RegExp('(?:^|[\\s(\\[,])' + alias + '(?:의|은|는|이|가|을|를|이란|란|[\\s?.,!]|$)');
+          if (!re1.test(q)) continue;
+        }
+        el = _PT.find(x => x[1] === sym) || null;
+        if (el) break;
+      }
+    }
+  }
+  if (!el) {
+    const sortedPT = [..._PT].sort((a, b) => b[2].length - a[2].length);
+    for (const row of sortedPT) {
+      const ko = row[2];
+      if (ko.length === 1) {
+        const re1 = new RegExp('(?:^|[\\s(\\[,])' + ko + '(?:의|은|는|이|가|을|를|이란|란|[\\s?.,!]|$)');
+        if (re1.test(q)) { el = row; break; }
+      } else if (q.includes(ko)) {
+        el = row; break;
+      }
+    }
+  }
+
+  // 3) English name lookup
+  if (!el) {
+    for (const row of _PT) {
+      const reEn = new RegExp('\\b' + row[3] + '\\b', 'i');
+      if (reEn.test(q)) { el = row; break; }
+    }
+  }
+
+  // 4) Exact chemical symbol lookup (case-sensitive for 1-2 letter symbols, e.g. S, Cl, Na, Fe, C, O, N)
+  if (!el) {
+    // Match symbol followed by Korean particle, space, or punctuation
+    const symMatches = q.match(/(?:^|[\s(\[,])([A-Z][a-z]?)(?=의|은|는|이|가|을|를|란|이란|[\s?.,!]|$)/g) || [];
+    for (const rawM of symMatches) {
+      const sym = rawM.replace(/^[\s(\[,]+/, '');
+      const hit = _PT.find(x => x[1] === sym);
+      if (hit) { el = hit; askedBySymbol = true; break; }
+    }
+  }
+
+  if (!el) return null;
+
+  const [Z, sym, ko, en, mass, grp, per, val, enVal] = el;
+  const role = _PT_ROLE[sym] ? ' 유기화학 역할: ' + _PT_ROLE[sym] + '.' : '';
+  const enStr = enVal !== null ? String(enVal) : '비활성 기체(해당 없음)';
+  const profile = '원자번호 **' + Z + '**, ' + grp + '족 ' + per + '주기, 원자량 **' + mass + '**, 원자가 전자 **' + val + '개**, 전기음성도 **' + enStr + '**.' + role;
+
+  let lead = '';
+  if (/원소\s*기호|element\s*symbol/i.test(q)) {
+    lead = askedBySymbol
+      ? '**' + sym + '** 자체가 **' + ko + '(' + en + ')**의 원소기호입니다! '
+      : '**' + ko + '(' + en + ')**의 원소기호는 **' + sym + '**입니다. ';
+  } else if (/전기음성도/i.test(q)) {
+    lead = '**' + ko + '(' + sym + ', ' + en + ')**의 Pauling 전기음성도는 **' + enStr + '**입니다. ';
+  } else if (/원자량|atomic\s*mass/i.test(q)) {
+    lead = '**' + ko + '(' + sym + ', ' + en + ')**의 표준 원자량은 **' + mass + ' g/mol**입니다. ';
+  } else if (/원자가\s*전자/i.test(q)) {
+    lead = '**' + ko + '(' + sym + ', ' + en + ')**의 원자가 전자 수는 **' + val + '개**입니다. ';
+  } else if (/원자\s*번호|atomic\s*number|\d+\s*번\s*원소/i.test(q)) {
+    lead = '원자번호 **' + Z + '번** 원소는 **' + sym + ' — ' + ko + '(' + en + ')**입니다. ';
+  } else {
+    lead = '**' + sym + '**는 **' + ko + '(' + en + ')**입니다. ';
+  }
+
+  return {
+    answered: true,
+    method: '주기율표·원소 엔진(118원소)',
+    answer: lead + profile,
+    why: ['IUPAC 118원소 주기율표 데이터베이스에서 직접 조회: ' + sym + ' (Z=' + Z + ', ' + ko + ')'],
+    decisive_cause: sym + ' (' + ko + ', Z=' + Z + ')',
+    ignored_words: []
+  };
+}
 
 function genChemSolve(q) {
   if (_OFFTOPIC_BLOCK.test(q)) return null;
