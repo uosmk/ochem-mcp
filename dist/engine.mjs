@@ -5153,7 +5153,299 @@ const _P32_ONTOLOGY_NODES = [
     core:'양성자(H⁺) 1개와 π 결합 위치가 실제로 이동하며 빠르게 평형을 이루는 구조 이성질체 쌍',
     criterion:'원자(H) 위치가 실제로 바뀜(별개의 두 분자 평형) — 공명과 근본적으로 다름',
     mechanism:'산·염기 촉매 하에 케토형(C=O) ⇌ 에놀형(C=C–OH) 상호 전환',
-    examples:'아세톤 케토-에놀 평형, 아미노산/핵산 염기 호변이성' }
+    examples:'아세톤 케토-에놀 평형, 아미노산/핵산 염기 호변이성' },
+
+  // 8. 오비탈 · 혼성 · 구조 확장 (Orbitals & Structure)
+  { id:'sp3', name:'sp³ 혼성', domain:'화학 결합', re:/(?:sp3|sp³)/i,
+    core:'s 오비탈 1개와 p 오비탈 3개가 섞여 동등한 4개의 혼성 오비탈을 이루는 상태',
+    criterion:'입체수(SN)=4, 정사면체 109.5°, 모두 단일(σ) 결합, s 성격 25%',
+    mechanism:'4개의 방향성 오비탈이 정사면체 꼭짓점으로 최대 이격',
+    examples:'CH₄, 알케인 탄소, NH₃, H₂O' },
+  { id:'sp2', name:'sp² 혼성', domain:'화학 결합', re:/(?:sp2|sp²)/i,
+    core:'s 오비탈 1개와 p 오비탈 2개가 섞이고 p 오비탈 1개가 남는 혼성 상태',
+    criterion:'입체수(SN)=3, 평면 삼각형 120°, σ 3개 + π 1개(이중결합), s 성격 33%',
+    mechanism:'남은 p 오비탈이 측면 겹침으로 π 결합 형성',
+    examples:'알켄(C=C), 벤젠, 카보닐(C=O), 탄소양이온' },
+  { id:'sp', name:'sp 혼성', domain:'화학 결합', re:/(?:\bsp\b(?!2|3)|sp\s*혼성)/i,
+    core:'s 오비탈 1개와 p 오비탈 1개가 섞이고 p 오비탈 2개가 남는 혼성 상태',
+    criterion:'입체수(SN)=2, 직선형 180°, σ 2개 + π 2개(삼중결합·누적 이중결합), s 성격 50%(전기음성도 최대)',
+    mechanism:'s 성격이 50%라 전자를 핵 가까이 당겨 말단 알카인 C–H 산성도 증가(pKa~25)',
+    examples:'알카인(C≡C), CO₂, HCN, 나이트릴(C≡N)' },
+  { id:'octet', name:'옥텟 규칙', domain:'화학 결합', re:/(?:옥텟\s*규칙|팔전자\s*규칙|octet)/i,
+    core:'원자가 최외각 전자 8개를 채워 비활성 기체와 같은 안정한 전자배치를 이루려는 경향',
+    criterion:'2주기(C, N, O, F)는 절대 8전자 초과 불가; 3주기 이상(P, S, Cl)은 확장 옥텟 가능',
+    mechanism:'2주기 원소는 2s(1개)+2p(3개)=총 4개 오비탈만 존재해 최대 8전자 수용',
+    examples:'CH₄, NH₃, H₂O, CO₂' },
+  { id:'formal_charge', name:'형식전하', domain:'화학 결합', re:/(?:형식\s*전하|formal\s*charge)/i,
+    core:'공유 전자를 균등 분배한다고 가정했을 때 특정 원자가 갖는 겉보기 전하',
+    criterion:'FC = 원자가 전자(V) − 비공유 전자(N) − 결합선 수(B/2); 0에 가까울수록 안정한 공명 기여체',
+    mechanism:'루이스 구조와 공명 구조의 상대적 안정성 평가 지표',
+    examples:'NH₄⁺의 N(+1), BH₄⁻의 B(−1), 오존 O₃' },
+  { id:'mo_theory', name:'분자 오비탈(HOMO/LUMO)', domain:'화학 결합', re:/(?:분자\s*오비탈|HOMO|LUMO)/i,
+    core:'원자 오비탈이 결합해 분자 전체에 퍼진 결합성·반결합성 오비탈을 이루는 이론',
+    criterion:'HOMO(전자가 찬 최고 오비탈 = 친핵체) → LUMO(빈 최저 오비탈 = 친전자체) 상호작용',
+    mechanism:'두 오비탈 에너지 차가 작고 대칭이 맞을수록 반응이 빠르게 진행',
+    examples:'딜스-알더 반응, 산소(O₂)의 상자성 설명' },
+  { id:'dipole', name:'쌍극자 모멘트', domain:'화학 결합', re:/(?:쌍극자\s*모멘트|dipole)/i,
+    core:'분자 전체에서 양전하 중심과 음전하 중심이 분리된 정도를 나타내는 벡터량(μ = q·r)',
+    criterion:'μ > 0 극성 분자(H₂O, NH₃), μ = 0 무극성 분자(CO₂, CCl₄ 대칭 상쇄)',
+    mechanism:'개별 결합 쌍극자의 3차원 벡터 합으로 결정',
+    examples:'H₂O(1.85 D) vs CO₂(0 D)' },
+
+  // 9. 원자 · 열역학 · 평형 확장
+  { id:'atomic_num', name:'원자번호(Z)', domain:'원자·주기율', re:/(?:원자\s*번호)/i,
+    core:'원자핵 속 양성자 수(Z)로, 원소의 정체를 유일하게 결정하는 번호',
+    criterion:'양성자 수가 같으면 같은 원소(예: Z=6은 항상 탄소 C)',
+    mechanism:'중성 원자에서는 양성자 수 = 전자 수',
+    examples:'H(1), C(6), N(7), O(8), Na(11), Cl(17)' },
+  { id:'mass_num', name:'질량수(A)', domain:'원자·주기율', re:/(?:질량수)/i,
+    core:'원자핵 속 양성자 수(Z)와 중성자 수(N)의 합 (A = Z + N)',
+    criterion:'같은 원소라도 중성자 수가 다르면 질량수가 달라짐(동위원소)',
+    mechanism:'원자 질량의 대부분이 핵자(양성자+중성자)에 집중',
+    examples:'¹²C(양6+중6), ¹³C(양6+중7), ¹⁴C(양6+중8)' },
+  { id:'isotope', name:'동위원소', domain:'원자·주기율', re:/(?:동위\s*원소|isotope)/i,
+    core:'양성자 수(원자번호)는 같지만 중성자 수(질량수)가 다른 같은 원소의 원자들',
+    criterion:'전자 배치가 같아 화학적 성질은 거의 동일하나 질량·방사성·NMR 활성이 다름',
+    mechanism:'중성자 수 차이로 핵 안정성과 질량 변화',
+    examples:'¹²C/¹³C/¹⁴C, ¹H/²H(D)/³H(T), ³⁵Cl/³⁷Cl(3:1)' },
+  { id:'ea_affinity', name:'전자 친화도', domain:'원자·주기율', re:/(?:전자\s*친화도|electron\s*affinity)/i,
+    core:'기체 중성 원자가 전자 1개를 받아 음이온이 될 때 방출하는 에너지',
+    criterion:'오른쪽 위로 갈수록 커지며 17족 할로젠(Cl > F > Br > I)이 최대',
+    mechanism:'유효핵전하가 클수록 외부 전자를 강하게 끌어당김',
+    examples:'Cl(최대) > F > Br > I' },
+  { id:'zeff', name:'유효핵전하', domain:'원자·주기율', re:/(?:유효\s*핵전하|가리움\s*효과)/i,
+    core:'안쪽 전자의 가리움 효과(S)를 제외하고 최외각 전자가 실제로 느끼는 핵 인력(Z−S)',
+    criterion:'같은 주기 오른쪽으로 갈수록 급증 → 원자 반지름 감소·이온화 에너지/전기음성도 증가',
+    mechanism:'같은 껍질 전자끼리는 서로를 잘 가리지 못해 양성자 증가분이 그대로 인력으로 작용',
+    examples:'2주기 Li → F로 갈수록 Z_eff 증가' },
+  { id:'exothermic', name:'발열 반응', domain:'속도론·열역학', re:/(?:발열\s*반응|exothermic)/i,
+    core:'반응 중 에너지를 주위로 방출해 생성물 에너지가 반응물보다 낮은 반응',
+    criterion:'ΔH < 0, 주변 온도 상승, 새 결합 형성이 끊어지는 결합보다 강함',
+    mechanism:'화학 에너지가 열에너지로 방출',
+    examples:'연소 반응, 산-염기 중화반응' },
+  { id:'endothermic', name:'흡열 반응', domain:'속도론·열역학', re:/(?:흡열\s*반응|endothermic)/i,
+    core:'주위로부터 열을 흡수해 생성물 에너지가 반응물보다 높은 반응',
+    criterion:'ΔH > 0, 주변 온도 하강, 결합을 끊는 데 더 많은 에너지 필요',
+    mechanism:'외부 열에너지가 화학 결합 에너지로 저장',
+    examples:'광합성, 물 전기분해, 라디칼 개시 단계' },
+  { id:'enthalpy', name:'엔탈피(ΔH)', domain:'속도론·열역학', re:/(?:엔탈피|ΔH|반응열)/i,
+    core:'일정 압력 하에서 반응 전후 계가 흡수하거나 방출하는 열에너지 변화량',
+    criterion:'ΔH < 0 발열(결합 안정화), ΔH > 0 흡열; 결합 해리 에너지(BDE) 차로 근사 계산',
+    mechanism:'끊어진 결합 BDE 합 − 새로 생긴 결합 BDE 합',
+    examples:'ΔG = ΔH − TΔS의 열적 항' },
+  { id:'entropy', name:'엔트로피(ΔS)', domain:'속도론·열역학', re:/(?:엔트로피|ΔS|무질서도)/i,
+    core:'계의 무질서도(미시 상태의 수)를 나타내는 열역학 함수',
+    criterion:'분자 수 증가(제거 반응·해리) 또는 기체 생성 시 ΔS > 0, 고온일수록 −TΔS 기여 커짐',
+    mechanism:'제거 반응(1분자 → 2~3분자)이 고온에서 치환 반응보다 유리한 근본 이유',
+    examples:'E2 고온 우세 vs SN2 저온 우세' },
+  { id:'gibbs', name:'깁스 자유에너지(ΔG)', domain:'속도론·열역학', re:/(?:깁스|자유\s*에너지|ΔG)/i,
+    core:'일정 온도·압력에서 화학 반응의 자발성과 평형 상수를 결정하는 종합 지표',
+    criterion:'ΔG = ΔH − TΔS = −RT ln K; ΔG < 0 자발적(생성물 우세), ΔG > 0 비자발적',
+    mechanism:'엔탈피(결합 세기)와 엔트로피(무질서도)의 균형으로 평형 결정',
+    examples:'ΔG° = 0이면 K = 1' },
+  { id:'ea_act', name:'활성화 에너지(Ea)', domain:'속도론·열역학', re:/(?:활성화\s*에너지)/i,
+    core:'반응물이 전이상태 장벽을 넘어 생성물로 진행하는 데 필요한 최소 에너지',
+    criterion:'Ea가 작을수록 반응 속도 빠름(아레니우스 식 k = A·e^(−Ea/RT)); 촉매로 낮출 수 있음',
+    mechanism:'속도론(얼마나 빠른가)을 지배하며 평형(ΔG)과는 독립적',
+    examples:'촉매 첨가 시 Ea 감소 → 속도 증가' },
+  { id:'oxidation', name:'산화', domain:'산·염기', re:/(?:(?<!수소붕소화[\s\-])(?<!스원\s)산화(?!수|물|제|환원)|oxidation)/i,
+    core:'전자를 잃거나 산화수가 증가하는 과정 (유기화학: C–O 증가 또는 C–H 감소)',
+    criterion:'산화수 증가, 알코올 → 알데하이드 → 카복실산',
+    mechanism:'산화제(PCC, CrO₃, KMnO₄)가 전자를 받아가고 기질은 전자를 잃음',
+    examples:'1차 알코올 → 알데하이드(PCC) / 카복실산(Jones)' },
+  { id:'reduction', name:'환원', domain:'산·염기', re:/(?:(?<!버치\s)환원(?!제)|reduction)/i,
+    core:'전자를 얻거나 산화수가 감소하는 과정 (유기화학: C–H 증가 또는 C–O 감소)',
+    criterion:'산화수 감소, 카보닐 → 알코올, 알켄 → 알케인',
+    mechanism:'환원제(NaBH₄, LiAlH₄, H₂/Pd)가 하이드라이드(H⁻) 또는 전자를 공급',
+    examples:'케톤 + NaBH₄ → 2차 알코올' },
+
+  // 10. 입체화학 확장
+  { id:'axial', name:'축방향(Axial)', domain:'입체화학', re:/(?:축\s*방향|axial)/i,
+    core:'사이클로헥세인 의자 형태에서 고리 평균면에 수직(위·아래)으로 뻗은 결합 위치',
+    criterion:'같은 쪽 C3, C5의 축방향 수소와 1,3-이축 입체 반발 발생 → 큰 치환기에 불리',
+    mechanism:'E2 제거 시에는 β-H와 이탈기가 trans-diaxial(축방향)이어야 반평면 배치 충족',
+    examples:'t-Bu기는 축방향 배치가 극도로 불리(A-value ≈ 20 kJ/mol)' },
+  { id:'equatorial', name:'적도방향(Equatorial)', domain:'입체화학', re:/(?:적도\s*방향|equatorial)/i,
+    core:'사이클로헥세인 의자 형태에서 고리 바깥쪽(적도면)으로 비스듬히 뻗은 결합 위치',
+    criterion:'1,3-이축 상호작용이 없어 입체장애가 최소화 → 큰 치환기가 압도적으로 선호',
+    mechanism:'고리 뒤집힘(ring flip) 시 모든 axial ↔ equatorial 위치가 서로 바뀜',
+    examples:'메틸사이클로헥세인의 약 95%가 적도방향 메틸' },
+  { id:'chiral', name:'카이랄성', domain:'입체화학', re:/(?:카이랄|키랄|chiral)/i,
+    core:'분자와 그 거울상이 서로 포개지지 않는 기하학적 비대칭 성질',
+    criterion:'내부 대칭면(σ)·반전 중심(i) 부재, 보통 서로 다른 4개 기가 붙은 sp³ 탄소 존재',
+    mechanism:'광학활성(평면 편광 회전)과 생체 효소 인식 차이의 근원',
+    examples:'2-뷰탄올, 아미노산(글라이신 제외)' },
+  { id:'rs_config', name:'R/S 절대배열', domain:'입체화학', re:/(?:R\s*\/?\s*S\s*배열|절대\s*배열)/i,
+    core:'CIP 우선순위 규칙(원자번호 순)으로 입체중심의 3차원 배열을 지정하는 표기법',
+    criterion:'4순위를 뒤로 보내고 1→2→3이 시계방향이면 R, 반시계방향이면 S',
+    mechanism:'구조로부터 이론적으로 계산하며, 실험 광학회전 부호(+/−)와는 독립적',
+    examples:'(R)-2-브로모뷰테인' },
+  { id:'ez_config', name:'E/Z 배열', domain:'입체화학', re:/(?:E\s*\/?\s*Z|시스\s*트랜스|cis\s*\/?\s*trans)/i,
+    core:'이중결합(C=C) 각 탄소의 CIP 고순위 치환기가 같은 쪽(Z)인지 반대쪽(E)인지 표기',
+    criterion:'양쪽 탄소에 붙은 두 기가 서로 다를 때 적용(Z=같은 쪽, E=반대쪽)',
+    mechanism:'π 결합 때문에 회전이 막혀 기하이성질체 고정',
+    examples:'(Z)-2-뷰텐(cis) vs (E)-2-뷰텐(trans)' },
+
+  // 11. 반응 메커니즘 · 중간체 확장
+  { id:'sn1', name:'SN1 반응', domain:'반응 메커니즘', re:/(?:\bSN1\b|S_?N1)/i,
+    core:'이탈기가 먼저 떠나 탄소양이온 중간체를 만든 뒤 친핵체가 공격하는 2단계 일분자 치환',
+    criterion:'3차 > 2차 기질, 극성 양성자성 용매, 약한 친핵체, 라세미화 + 자리옮김 가능, 속도 = k[RX]',
+    mechanism:'속도결정단계가 이탈기 해리(단분자)라 친핵체 농도·세기에 무관',
+    examples:'t-BuBr + H₂O/EtOH → t-BuOH/t-BuOEt' },
+  { id:'sn2', name:'SN2 반응', domain:'반응 메커니즘', re:/(?:\bSN2\b|S_?N2)/i,
+    core:'친핵체가 이탈기 180° 뒤쪽에서 공격함과 동시에 이탈기가 떠나는 1단계 이분자 치환',
+    criterion:'메틸 > 1차 > 2차 기질(3차 불가), 강한 친핵체, 극성 비양성자성 용매, 100% 월든 반전, 속도 = k[RX][Nu]',
+    mechanism:'단일 전이상태(중간체 없음, 자리옮김 없음)',
+    examples:'1-브로모뷰테인 + NaCN (DMSO)' },
+  { id:'e1', name:'E1 반응', domain:'반응 메커니즘', re:/(?:\bE1\b)/i,
+    core:'이탈기가 먼저 떠나 탄소양이온을 형성한 뒤 약염기가 β-H를 떼어 알켄을 만드는 2단계 제거',
+    criterion:'3차 기질, 약염기(H₂O, ROH) + 가열, 극성 양성자성 용매, 자이체프 생성물 + 자리옮김 가능',
+    mechanism:'SN1과 동일한 탄소양이온 중간체를 공유하며 고온에서 E1 비율 증가',
+    examples:'3차 알코올 + H₂SO₄ 가열 탈수' },
+  { id:'e2', name:'E2 반응', domain:'반응 메커니즘', re:/(?:\bE2\b)/i,
+    core:'강염기가 반평면(anti-periplanar) 위치의 β-H를 뗌과 동시에 이탈기가 빠져나가는 1단계 제거',
+    criterion:'강염기(NaOEt, t-BuOK, DBU), 반평면 180° 배치 필수, 속도 = k[RX][Base], 자리옮김 없음',
+    mechanism:'작은 강염기 → 자이체프(다치환 알켄), 부피 큰 염기(t-BuOK) → 호프만(덜 치환 알켄)',
+    examples:'2-브로모뷰테인 + NaOEt / t-BuOK' },
+  { id:'electrophile', name:'친전자체', domain:'반응 메커니즘', re:/(?:친전자체|친전자성|electrophil)/i,
+    core:'전자가 부족해 친핵체로부터 전자쌍을 받아들이는 화학종(루이스 산)',
+    criterion:'양전하(+), 부분 양전하(δ⁺), 또는 빈 오비탈(BF₃, 카보닐 탄소, C–X 탄소) 보유',
+    mechanism:'낮은 에너지의 LUMO(빈 p, σ*, π*)로 전자쌍 수용',
+    examples:'H⁺, R⁺, Br₂, C=O 탄소, 알킬 할라이드' },
+  { id:'leaving_group', name:'이탈기', domain:'반응 메커니즘', re:/(?:이탈기|leaving\s*group)/i,
+    core:'치환·제거 반응에서 결합 전자쌍을 가지고 떨어져 나가는 원자 또는 원자단',
+    criterion:'약한 염기(강산의 짝염기, 낮은 pKa)일수록 좋은 이탈기: I⁻ > Br⁻ > Cl⁻ ≫ F⁻; TsO⁻ 최고',
+    mechanism:'떨어져 나온 뒤 음전하나 중성(H₂O, N₂) 상태로 얼마나 안정한지가 핵심',
+    examples:'I⁻, Br⁻, Cl⁻, TsO⁻, H₂O (OH⁻는 나쁜 이탈기 → H⁺로 H₂O화)' },
+  { id:'carbocation', name:'탄소양이온', domain:'반응 메커니즘', re:/(?:탄소\s*양이온|carbocation)/i,
+    core:'결합 3개와 빈 p 오비탈을 가진 양전하 탄소 중간체(sp² 평면, 6전자)',
+    criterion:'안정성: 3차 > 2차 ≈ 알릴/벤질 > 1차 > 메틸 (초공액+유도효과); 자리옮김 가능',
+    mechanism:'빈 p 오비탈로 강한 친전자체 작용, SN1/E1/알켄 산첨가 중간체',
+    examples:'(CH₃)₃C⁺ (tert-뷰틸 양이온)' },
+  { id:'carbanion', name:'탄소음이온', domain:'반응 메커니즘', re:/(?:탄소\s*음이온|carbanion)/i,
+    core:'결합 3개와 비공유 전자쌍 1쌍을 가진 음전하 탄소 중간체(sp³ 삼각뿔, 8전자)',
+    criterion:'안정성: 메틸 > 1차 > 2차 > 3차 (탄소양이온과 정반대! EWG·공명·sp 혼성이 안정화)',
+    mechanism:'매우 강한 염기 및 친핵체 작용(그리냐르, 에놀레이트, 아세틸라이드)',
+    examples:'RMgBr, RLi, 에놀레이트, R–C≡C⁻' },
+  { id:'radical', name:'자유 라디칼', domain:'반응 메커니즘', re:/(?:자유\s*라디칼|라디칼|radical)/i,
+    core:'짝짓지 않은 홀전자를 1개 가진 전기적 중성 고반응성 중간체(7전자)',
+    criterion:'안정성: 벤질/알릴 > 3차 > 2차 > 1차 > 메틸 (초공액·공명); 자리옮김 거의 안 함',
+    mechanism:'빛(hν)·열·과산화물(ROOR)에 의한 균일 분해로 개시 → 전파 → 종결 연쇄 반응',
+    examples:'알케인 Br₂/hν, 알켄 HBr/ROOR' },
+  { id:'markovnikov', name:'마르코프니코프 규칙', domain:'반응 메커니즘', re:/(?:(?<!반\s)(?<!반)마르코[프브]니코프|(?<!anti-?)markovnikov)/i,
+    core:'비대칭 알켄에 H–X 첨가 시 H는 수소가 많은 탄소에, X는 더 치환된 탄소에 결합하는 규칙',
+    criterion:'더 안정한 탄소양이온 중간체(3차 > 2차 > 1차)를 거치는 경로가 빠르기 때문',
+    mechanism:'친전자성 첨가(HBr, HCl, H₃O⁺, 옥시수은화)',
+    examples:'프로펜 + HBr → 2-브로모프로페인' },
+  { id:'antimarkovnikov', name:'반마르코프니코프 첨가', domain:'반응 메커니즘', re:/(?:반\s*마르코[프브]니코프|anti-?markovnikov)/i,
+    core:'비대칭 알켄에서 작용기(OH, Br)가 덜 치환된(수소가 많은) 탄소에 붙는 위치선택성',
+    criterion:'수소붕소화-산화(BH₃/H₂O₂·NaOH) 또는 과산화물 라디칼 첨가(HBr/ROOR)',
+    mechanism:'입체장애 최소화(BH₃) 또는 더 안정한 치환 라디칼 경유(Br· 먼저 첨가)',
+    examples:'프로펜 + HBr/ROOR → 1-브로모프로페인' },
+  { id:'zaitsev', name:'자이체프 규칙', domain:'반응 메커니즘', re:/(?:자이체프|자이쩨프|zaitsev)/i,
+    core:'제거 반응에서 치환기가 더 많이 붙은(열역학적으로 더 안정한) 알켄이 주생성물인 규칙',
+    criterion:'작은 강염기(NaOEt, NaOMe, NaOH) 사용 시 내부 다치환 알켄 우세',
+    mechanism:'초공액이 많은 다치환 알켄일수록 전이상태 에너지가 낮음',
+    examples:'2-브로모뷰테인 + NaOEt → 2-뷰텐(주)' },
+  { id:'hofmann_rule', name:'호프만 규칙', domain:'반응 메커니즘', re:/(?:호프만\s*(?:규칙|제거)|hofmann\s*(?:rule|elimination))/i,
+    core:'부피 큰 염기나 나쁜 이탈기 사용 시 덜 치환된 말단 알켄이 주생성물인 제거 규칙',
+    criterion:'입체장애가 큰 염기(t-BuOK, LDA)가 접근하기 쉬운 바깥쪽 1차 β-H를 우선 제거',
+    mechanism:'입체장애에 의한 속도론적 선택성',
+    examples:'2-브로모뷰테인 + t-BuOK → 1-뷰텐(주)' },
+
+  // 12. 방향족 · 카보닐 · 작용기 확장
+  { id:'aromatic', name:'방향족성', domain:'방향족·공액', re:/(?:(?<!반)(?<!비)방향족성?|(?<!anti)(?<!non)aromatic)/i,
+    core:'고리형·평면·완전 공액 구조에 4n+2개(2, 6, 10…)의 π 전자를 가져 특별히 안정한 성질',
+    criterion:'휘켈 규칙 4가지 조건 모두 충족(고리·평면·연속 p오비탈·4n+2 π 전자)',
+    mechanism:'결합성 분자 오비탈이 완전히 채워져 큰 공명 안정화 에너지(~150 kJ/mol) 획득',
+    examples:'벤젠(6π), 피리딘(6π), 피롤(6π), 사이클로펜타다이에닐 음이온(6π)' },
+  { id:'antiaromatic', name:'반방향족성', domain:'방향족·공액', re:/(?:반\s*방향족|antiaromatic)/i,
+    core:'고리형·평면·완전 공액 구조에 4n개(4, 8, 12…)의 π 전자를 가져 오히려 극도로 불안정한 성질',
+    criterion:'고리·평면·완전 공액 + 4n π 전자 (비결합 오비탈에 홀전자 쌍 → 반응성 폭발)',
+    mechanism:'열린 사슬 공액 폴리엔보다 에너지가 더 높아짐',
+    examples:'사이클로뷰타다이엔(4π), 사이클로펜타다이에닐 양이온(4π)' },
+  { id:'nonaromatic', name:'비방향족성', domain:'방향족·공액', re:/(?:비\s*방향족|nonaromatic)/i,
+    core:'고리가 아니거나, sp³ 탄소로 공액이 끊겼거나, 평면이 아니어서 방향족·반방향족 모두 아닌 일반 화합물',
+    criterion:'휘켈의 기하 조건(고리·평면·연속 공액) 중 하나라도 미충족',
+    mechanism:'사이클로옥타테트라엔(8π)은 반방향족 불안정을 피하려 스스로 욕조(tub) 모양으로 휘어 비방향족이 됨',
+    examples:'사이클로헥센, 사이클로옥타테트라엔(8π 욕조형)' },
+  { id:'op_director', name:'오르토/파라 지향기', domain:'방향족·공액', re:/(?:오르토\s*\/?\s*파라|오쏘\s*\/?\s*파라|o\/p\s*지향)/i,
+    core:'벤젠 EAS 반응에서 새 친전자체를 2번(오르토)·4번(파라) 위치로 유도하는 치환기',
+    criterion:'벤젠에 붙은 원자에 비공유 전자쌍(−OH, −NH₂, −OR, −X) 또는 알킬기(−R) 존재',
+    mechanism:'o/p 공격 시 생성되는 아레늄 양이온 중간체를 공명(+R) 또는 초공액(+I)으로 추가 안정화',
+    examples:'−NH₂, −OH, −OCH₃, −CH₃ (활성화) / −F, −Cl, −Br, −I (비활성화 o/p)' },
+  { id:'meta_director', name:'메타 지향기', domain:'방향족·공액', re:/(?:메타\s*지향|meta\s*director)/i,
+    core:'벤젠 EAS 반응에서 고리를 비활성화시키고 3번(메타) 위치로 유도하는 전자끌개',
+    criterion:'벤젠에 붙은 원자가 부분 양전하(δ⁺) 또는 양전하(+)를 띰(−NO₂, −CN, −CF₃, −COOH, −COR)',
+    mechanism:'o/p 공격 시 양전하가 전자끌개 바로 옆에 놓여 극도로 불안정하므로 상대적으로 덜 불리한 메타 공격',
+    examples:'−NO₂, −CF₃, −CN, −SO₃H, −CHO, −COR, −COOH' },
+  { id:'acetal', name:'아세탈', domain:'작용기', re:/(?:(?<!헤미)아세탈|(?<!hemi)acetal)/i,
+    core:'한 탄소에 알콕시기(−OR) 2개가 결합된 구조(R₂C(OR′)₂)로 카보닐 보호기로 활용',
+    criterion:'염기·그리냐르·환원제에 완전 안정, 오직 묽은 산(H₃O⁺) 가수분해로만 카보닐로 복원',
+    mechanism:'알데하이드/케톤 + 알코올 2당량 + 산 촉매(탈수)',
+    examples:'사이클릭 아세탈(에틸렌 글라이콜 보호기), 글리코사이드' },
+  { id:'hemiacetal', name:'헤미아세탈', domain:'작용기', re:/(?:헤미\s*아세탈|hemiacetal)/i,
+    core:'한 탄소에 −OH와 −OR가 하나씩 결합된 구조(R₂C(OH)(OR′))',
+    criterion:'열린 사슬에서는 불안정해 평형으로 머물지만 5·6원자 고리형(단당류 포도당)에서는 매우 안정',
+    mechanism:'카보닐에 알코올 1분자 친핵 첨가 → 산·염기 모두에서 가역적으로 열릴 수 있음(변광회전)',
+    examples:'수용액 속 D-글루코스(피라노스)' },
+  { id:'imine', name:'이민', domain:'작용기', re:/(?:(?<!엔)이민|(?<!en)imine)/i,
+    core:'카보닐과 1차 아민(RNH₂)이 약산(pH 4~5)에서 축합해 만드는 C=N 이중결합 화합물',
+    criterion:'1차 아민 사용 필수, C=N 이중결합 형성',
+    mechanism:'친핵 첨가 → 카비놀아민 → 탈수 → 이민(시프 염기)',
+    examples:'환원성 아민화 중간체, 스트레커 합성 중간체' },
+  { id:'enamine', name:'엔아민', domain:'작용기', re:/(?:엔아민|enamine)/i,
+    core:'카보닐과 2차 아민(R₂NH)이 축합해 만드는 C=C–NR₂ 구조',
+    criterion:'2차 아민 사용(N에 떼어낼 H가 없어 α-H를 제거하며 C=C 형성), β-탄소가 친핵성',
+    mechanism:'질소 비공유 전자쌍의 공명으로 중성 에놀레이트 등가체 역할(스토크 알킬화)',
+    examples:'사이클로헥사논 + 피롤리딘 엔아민' },
+  { id:'carboxylic', name:'카복실산', domain:'작용기', re:/(?:카복실산|카르복실산|carboxylic\s*acid)/i,
+    core:'카보닐기와 하이드록시기가 결합한 −COOH 작용기 화합물',
+    criterion:'유기산 중 강한 편(pKa ≈ 4~5), NaHCO₃와 반응해 CO₂ 기체 발생(페놀과 구분!)',
+    mechanism:'짝염기(RCOO⁻)의 음전하가 두 동등한 산소에 완벽히 공명 분산',
+    examples:'포름산, 아세트산, 벤조산' },
+  { id:'ester', name:'에스터', domain:'작용기', re:/(?:에스터|에스테르|ester)/i,
+    core:'카복실산의 −OH가 −OR′로 치환된 R–COOR′ 화합물',
+    criterion:'수소결합 주개 없음(끓는점 낮음), 과일향, 친핵성 아실 치환(비누화·가수분해·클라이젠)',
+    mechanism:'반응성: 산염화물 > 산무수물 > 에스터 > 아마이드',
+    examples:'아세트산 에틸, 중성지방(트라이글리세라이드)' },
+  { id:'amide', name:'아마이드', domain:'작용기', re:/(?:아마이드|아미드|amide)/i,
+    core:'카복실산의 −OH가 아미노기(−NH₂/NR₂)로 치환된 R–CONR′₂ 화합물',
+    criterion:'카복실산 유도체 중 가장 안정(반응성 최저), C–N 부분 이중결합성으로 평면 강직',
+    mechanism:'질소 비공유 전자쌍의 강한 공명 주개 효과로 카보닐 친전자성 대폭 감소',
+    examples:'단백질 펩타이드 결합, 나일론, DMF' },
+  { id:'aldol', name:'알돌 축합', domain:'반응 메커니즘', re:/(?:알돌|aldol)/i,
+    core:'알데하이드·케톤의 에놀레이트가 다른 알데하이드/케톤 카보닐을 공격해 β-하이드록시 카보닐(또는 α,β-불포화 카보닐)을 만드는 반응',
+    criterion:'알데하이드/케톤 기질(이탈기 없음 → 첨가 후 탈수), 새 C–C 결합 형성',
+    mechanism:'α-H 탈양성자화 → 친핵 첨가 → 양성자화(가열 시 E1cb 탈수)',
+    examples:'아세트알데하이드 2분자 → 3-하이드록시뷰탄알 → 크로톤알데하이드' },
+  { id:'claisen', name:'클라이젠 축합', domain:'반응 메커니즘', re:/(?:클라이젠|claisen)/i,
+    core:'에스터 에놀레이트가 다른 에스터와 친핵성 아실 치환을 일으켜 β-케토 에스터를 만드는 반응',
+    criterion:'에스터 기질(−OR 이탈기 존재 → 치환), α-H 최소 2개 필요(최종 비가역 탈양성자화 구동력)',
+    mechanism:'에스터 에놀레이트 첨가 → 사면체 중간체 → −OR 이탈 → 강산성 β-케토 에스터 탈양성자화',
+    examples:'아세트산 에틸 2분자 + NaOEt → 아세토아세트산 에틸' },
+  { id:'michael', name:'마이클 첨가(1,4-첨가)', domain:'반응 메커니즘', re:/(?:마이클\s*첨가|1,4-?\s*첨가|공액\s*첨가|michael)/i,
+    core:'연성 친핵체(안정화 에놀레이트, 길만 시약 등)가 α,β-불포화 카보닐의 β-탄소를 공격하는 반응',
+    criterion:'연성 친핵체 → β-탄소 1,4-첨가(열역학) vs 경성 친핵체(RLi, RMgBr) → 카보닐 1,2-첨가',
+    mechanism:'β-탄소의 공명 δ⁺ 자리에 첨가되어 에놀레이트 중간체 경유',
+    examples:'다이에틸 말로네이트 + 메틸 비닐 케톤' },
+
+  // 13. 분광학 (Spectroscopy)
+  { id:'ir_spec', name:'IR 적외선 분광법', domain:'분광학', re:/(?:\bIR\b|적외선\s*분광)/i,
+    core:'분자 내 공유결합의 신축·굽힘 진동 에너지 흡수를 통해 작용기를 판별하는 분석법',
+    criterion:'작용기 종류 판별 전용: O–H(3300 넓은 봉), C=O(1700 강하고 날카로움), C≡N/C≡C(2200)',
+    mechanism:'쌍극자 모멘트가 변하는 진동 모드에서 적외선 광자 흡수(파수 cm⁻¹)',
+    examples:'알코올 vs 케톤 vs 카복실산 즉각 구분' },
+  { id:'nmr_spec', name:'NMR 핵자기공명 분광법', domain:'분광학', re:/(?:\bNMR\b|핵자기\s*공명)/i,
+    core:'자기장 속 ¹H·¹³C 원자핵의 화학적 이동·적분비·스핀 갈라짐으로 탄소-수소 골격 전체를 규명',
+    criterion:'분자의 정밀한 2D/3D 연결 구조 규명 (¹H: 화학적 환경 수·적분비·n+1 갈라짐 / ¹³C: 탄소 종류 수)',
+    mechanism:'주변 전자 밀도에 의한 가리움(shielding) 차이를 ppm 단위로 측정',
+    examples:'알데하이드 H 9~10 ppm, 방향족 H 6.5~8.5 ppm' },
+  { id:'ms_spec', name:'질량분석법(MS)', domain:'분광학', re:/(?:질량\s*분석|\bMS\b|mass\s*spec)/i,
+    core:'분자를 이온화·조각내어 질량 대 전하비(m/z)로 분자량과 분자식·동위원소를 확인하는 분석법',
+    criterion:'분자량(M⁺ 피크), 고분해능 분자식, 동위원소 패턴(Cl 3:1, Br 1:1, 질소 규칙 홀수 M⁺)',
+    mechanism:'전자 충격(EI)으로 라디칼 양이온(M⁺·) 생성 후 안정한 조각 이온으로 분열',
+    examples:'M과 M+2가 1:1이면 Br 포함, 3:1이면 Cl 포함' },
 ];
 
 const _P32_ONTOLOGY_EDGES = [
@@ -5302,14 +5594,301 @@ const _P32_ONTOLOGY_EDGES = [
     a: '**수소결합과 공유결합의 결정적 차이:**\n'
       + '• **위치와 본질:** **공유결합**은 분자 **내부**의 원자들을 묶는 진짜 화학결합(O–H 결합 에너지 ~460 kJ/mol)이고, **수소결합**은 분자 **사이**에 작용하는 분자간 인력(O–H···O, ~20 kJ/mol, 공유결합의 약 1/20 세기)입니다.\n'
       + '• **역할:** 물을 끓일 때 끊어지는 것은 분자 내 O–H **공유결합이 아니라** 물 분자 사이의 **수소결합**입니다.'
-  }
+  },
+
+  {
+    pair: ['sp3', 'sp2', 'sp'],
+    title: 'sp³ · sp² · sp 혼성 오비탈 3자 비교',
+    a: '**$sp^3$ · $sp^2$ · $sp$ 혼성 오비탈 핵심 판별 기준:**\n'
+      + '• **$sp^3$ (입체수 4):** 정사면체 **109.5°**, 모두 단일결합(σ 4), s 성격 **25%**, 결합 길이 가장 길음 (예: $\\text{CH}_4$, 알케인).\n'
+      + '• **$sp^2$ (입체수 3):** 평면 삼각형 **120°**, 이중결합(σ 3 + π 1), s 성격 **33%** (예: 알켄, 벤젠, 카보닐).\n'
+      + '• **$sp$ (입체수 2):** 직선형 **180°**, 삼중결합(σ 2 + π 2), s 성격 **50%** → 전자를 핵에 가장 강하게 끌어당겨 **전기음성도 최대·결합 길이 최단·말단 알카인 산성도($\\text{p}K_a \\approx 25$)** 발생!'
+  },
+  {
+    pair: ['aromatic', 'antiaromatic', 'nonaromatic'],
+    title: '방향족 · 반방향족 · 비방향족 3자 판별 기준',
+    a: '**방향족 · 반방향족 · 비방향족 판별 4단계 (휘켈 규칙):**\n'
+      + '1. 먼저 **기하 3조건** 확인: ① 고리형인가? ② 모든 고리 원자가 연속 공액($p$ 오비탈)인가? ③ 평면인가?\n'
+      + '   → 셋 중 **하나라도 아니면 즉시 비방향족(Nonaromatic)**! (예: 사이클로헥센, 욕조형 사이클로옥타테트라엔)\n'
+      + '2. 기하 3조건을 **모두 통과**했다면 π 전자 수 세기:\n'
+      + '   • **$4n+2$개 (2, 6, 10, 14…):** **방향족 (Aromatic)** — 특별히 안정 (예: 벤젠 6π, 피리딘 6π).\n'
+      + '   • **$4n$개 (4, 8, 12…):** **반방향족 (Antiaromatic)** — 극도로 불안정 (예: 사이클로뷰타다이엔 4π).'
+  },
+  {
+    pair: ['carbocation', 'carbanion', 'radical'],
+    title: '탄소양이온 · 탄소음이온 · 자유 라디칼 3대 중간체 비교',
+    a: '**유기화학 3대 탄소 중간체 (양이온 · 음이온 · 라디칼) 핵심 비교:**\n'
+      + '• **탄소양이온 ($\\text{R}_3\\text{C}^+$, 6전자, $sp^2$ 평면):** 전자 부족(친전자체) · 안정성 **3차 > 2차 > 1차 > 메틸** · **자리옮김 활발**.\n'
+      + '• **자유 라디칼 ($\\text{R}_3\\text{C}\\cdot$, 7전자, $sp^2$ 평면):** 홀전자(중성) · 안정성 **3차 > 2차 > 1차 > 메틸** · 자리옮김 거의 없음.\n'
+      + '• **탄소음이온 ($\\text{R}_3\\text{C}^-$, 8전자, $sp^3$ 삼각뿔):** 전자 과잉(강친핵체·강염기) · 안정성 **메틸 > 1차 > 2차 > 3차** (정반대! 알킬기 +I가 음전하를 불안정화).'
+  },
+  {
+    pair: ['sn1', 'sn2'],
+    title: 'SN1 vs SN2 판별 기준 및 핵심 비교',
+    a: '**$\\text{S}_\\text{N}1$ vs $\\text{S}_\\text{N}2$ 5대 판별 기준:**\n'
+      + '• **기질 구조:** $\\text{S}_\\text{N}2$는 **메틸 > 1차 > 2차**(3차 불가), $\\text{S}_\\text{N}1$은 **3차 > 2차**(벤질·알릴 우수, 1차 불가).\n'
+      + '• **친핵체:** $\\text{S}_\\text{N}2$는 **강한 친핵체** 필요(속도 = $k[\\text{RX}][\\text{Nu}]$), $\\text{S}_\\text{N}1$은 **약한 친핵체**로 충분(속도 = $k[\\text{RX}]$).\n'
+      + '• **용매:** $\\text{S}_\\text{N}2$는 **극성 비양성자성**(DMSO, 아세톤, DMF), $\\text{S}_\\text{N}1$은 **극성 양성자성**($\\text{H}_2\\text{O}$, EtOH).\n'
+      + '• **입체화학 & 자리옮김:** $\\text{S}_\\text{N}2$는 **100% 월든 반전 · 자리옮김 없음**, $\\text{S}_\\text{N}1$은 **라세미화 · 탄소양이온 자리옮김 가능**.'
+  },
+  {
+    pair: ['e1', 'e2'],
+    title: 'E1 vs E2 판별 기준 및 핵심 비교',
+    a: '**E1 vs E2 핵심 구분 기준:**\n'
+      + '• **염기 세기 (가장 확실한 기준):** **강염기**($\\text{NaOEt}, t\\text{-BuOK}, \\text{NaOH}$)면 **E2**(1단계), **약염기+가열**($\\text{H}_2\\text{O}, \\text{ROH}, \\text{H}_2\\text{SO}_4/\\Delta$)이면 **E1**(2단계 탄소양이온).\n'
+      + '• **입체조건:** E2는 **반평면 배치(anti-periplanar, 180°)**가 필수이고 자리옮김이 없지만, E1은 비입체특이적이며 자리옮김이 일어납니다.\n'
+      + '• **위치선택성:** E1은 항상 자이체프(다치환 알켄) 우세, E2는 작은 염기면 자이체프·부피 큰 염기($t\\text{-BuOK}$)면 호프만(덜 치환 알켄).'
+  },
+  {
+    pair: ['sn2', 'e2'],
+    title: 'SN2 vs E2 경쟁 판별 기준',
+    a: '**$\\text{S}_\\text{N}2$ vs E2 경쟁 결정 3대 기준:**\n'
+      + '1. **기질 입체장애:** **1차**는 대부분 $\\text{S}_\\text{N}2$(단, 부피 큰 염기 $t\\text{-BuOK}$면 E2), **3차**는 $\\text{S}_\\text{N}2$ 절대 불가 → **100% E2**.\n'
+      + '2. **시약 성격 (2차 기질 핵심):** **강친핵체·약염기**($\\text{I}^-, \\text{Br}^-, \\text{CN}^-, \\text{RS}^-, \\text{N}_3^-$) → **$\\text{S}_\\text{N}2$** / **강염기**($\\text{RO}^-, \\text{OH}^-, t\\text{-BuO}^-$) → **E2**.\n'
+      + '3. **온도:** 고온($\\Delta$)은 엔트로피($\\Delta S > 0$) 유리로 **E2** 촉진.'
+  },
+  {
+    pair: ['zaitsev', 'hofmann_rule'],
+    title: '자이체프 규칙 vs 호프만 규칙 구분 기준',
+    a: '**자이체프(Zaitsev) vs 호프만(Hofmann) 제거 판별 기준:**\n'
+      + '• **자이체프 생성물 (더 치환된 내부 알켄):** 열역학적으로 더 안정 → **작은 강염기**($\\text{NaOEt}, \\text{NaOMe}, \\text{NaOH}$)나 E1 조건에서 주생성물.\n'
+      + '• **호프만 생성물 (덜 치환된 말단 알켄):** 입체장애가 적은 바깥 β-H 우선 제거 → **부피 큰 염기**($t\\text{-BuOK}, \\text{LDA}, \\text{DBU}$) 또는 4차 암모늄염($-\\text{NR}_3^+$) 이탈기일 때 주생성물.'
+  },
+  {
+    pair: ['markovnikov', 'antimarkovnikov'],
+    title: '마르코프니코프 vs 반마르코프니코프 구분 기준',
+    a: '**마르코프니코프 vs 반마르코프니코프 첨가 판별 기준:**\n'
+      + '• **마르코프니코프 (작용기가 더 치환된 탄소에 결합):** $\\text{HBr}, \\text{HCl}, \\text{H}_3\\text{O}^+$, 옥시수은화($\\text{Hg(OAc)}_2$) — 더 안정한 탄소양이온 중간체 경유.\n'
+      + '• **반마르코프니코프 (작용기가 덜 치환된 탄소에 결합):** ① **수소붕소화-산화**($\\text{BH}_3\\cdot\\text{THF} / \\text{H}_2\\text{O}_2, \\text{NaOH}$ → syn 알코올), ② **$\\text{HBr}/\\text{ROOR}$**(과산화물 라디칼 첨가 → 말단 브로모알케인).'
+  },
+  {
+    pair: ['axial', 'equatorial'],
+    title: '축방향(Axial) vs 적도방향(Equatorial) 구분 및 안정성',
+    a: '**사이클로헥세인 축방향(Axial) vs 적도방향(Equatorial) 비교:**\n'
+      + '• **배향:** 축방향은 고리면에 **수직(위/아래)**, 적도방향은 고리 **바깥쪽(수평 근처)**.\n'
+      + '• **안정성 기준:** 큰 치환기는 **1,3-이축 입체 반발**을 피하기 위해 항상 **적도방향**을 압도적으로 선호합니다(예: $t$-Bu기는 사실상 100% 적도방향으로 고리 고정).\n'
+      + '• **반응 예외:** E2 제거 시에는 반평면(180°) 조건 때문에 이탈기와 β-H가 반드시 **trans-diaxial(축방향)**에 놓여야 합니다.'
+  },
+  {
+    pair: ['op_director', 'meta_director'],
+    title: '오르토/파라 지향기 vs 메타 지향기 초간단 판별 기준',
+    a: '**벤젠 치환기 지향성 (o/p vs 메타) 판별 기준:**\n'
+      + '• **오르토/파라(o/p) 지향기:** 벤젠 고리에 **직접 붙은 원자에 비공유 전자쌍**이 있거나($-\\text{NH}_2, -\\text{OH}, -\\text{OR}, -\\text{X}$), **알킬기**($-\\text{CH}_3$)인 경우 (할로젠만 비활성화 o/p, 나머지는 활성화).\n'
+      + '• **메타(m) 지향기 (전부 비활성화):** 벤젠에 직접 붙은 원자가 **부분 양전하($\\delta^+$)나 양전하(+)**를 띠는 전자끌개($-\\text{NO}_2, -\\text{CN}, -\\text{CF}_3, -\\text{C=O}, -\\text{COOH}, -\\text{SO}_3\\text{H}$).'
+  },
+  {
+    pair: ['acetal', 'hemiacetal'],
+    title: '아세탈 vs 헤미아세탈 구분 기준',
+    a: '**아세탈(Acetal) vs 헤미아세탈(Hemiacetal) 구분 기준:**\n'
+      + '• **구조:** 중심 탄소에 **−OH 1개 + −OR 1개**면 **헤미아세탈**, **−OR 2개**면 **아세탈**.\n'
+      + '• **안정성·반응성:** 헤미아세탈은 산·염기 모두에서 쉽게 열려 알데하이드/케톤과 평형을 이루지만(단당류 변광회전·환원당), 아세탈은 **염기·그리냐르에 완전 안정**하고 오직 **산 가수분해**로만 끊어집니다(카보닐 보호기·비환원당 글리코사이드).'
+  },
+  {
+    pair: ['imine', 'enamine'],
+    title: '이민 vs 엔아민 생성 조건 및 구조 차이',
+    a: '**이민(Imine) vs 엔아민(Enamine) 결정적 구분 기준:**\n'
+      + '• **아민 차수 (핵심 기준):** 카보닐 + **1차 아민($\\text{RNH}_2$)** → **이민($\\text{C=N}$)** / 카보닐 + **2차 아민($\\text{R}_2\\text{NH}$)** → **엔아민($\\text{C=C–NR}_2$)**.\n'
+      + '• **이유:** 2차 아민은 이미늄 중간체($\\text{C=N}^+\\text{R}_2$)의 질소에 떼어낼 수소가 없어서 대신 이웃 **α-탄소의 수소**를 떼며 $\\text{C=C}$ 이중결합을 만듭니다.'
+  },
+  {
+    pair: ['aldol', 'claisen'],
+    title: '알돌 축합 vs 클라이젠 축합 구분 기준',
+    a: '**알돌 축합 vs 클라이젠 축합 핵심 비교:**\n'
+      + '• **기질과 반응 유형:** **알돌**은 이탈기가 없는 **알데하이드·케톤**의 **친핵성 첨가** → **β-하이드록시 카보닐**(가열 시 α,β-불포화 카보닐). **클라이젠**은 이탈기($-\\text{OR}$)가 있는 **에스터**의 **친핵성 아실 치환** → **β-케토 에스터**.\n'
+      + '• **염기 조건:** 알돌은 촉매량 염기로 진행 가능하지만, 클라이젠은 최종 생성물(β-케토 에스터)을 비가역 탈양성자화하기 위해 **1당량 이상의 알콕사이드 염기**와 **α-수소 최소 2개**가 필요합니다.'
+  },
+  {
+    pair: ['ir_spec', 'nmr_spec', 'ms_spec'],
+    title: 'IR · NMR · MS 3대 유기 분광학 역할 구분 기준',
+    a: '**유기 구조 규명 3대 분광학 (IR · NMR · MS) 역할 분담:**\n'
+      + '1. **MS (질량분석법):** **분자량($\\text{M}^+$)**, 분자식, 동위원소(Cl 3:1, Br 1:1) 확인.\n'
+      + '2. **IR (적외선 분광법):** 어떤 **작용기**가 있는지 즉각 판별 (O–H ~3300, C=O ~1700, C≡N ~2250 $\\text{cm}^{-1}$).\n'
+      + '3. **NMR ($^1\\text{H}, ^{13}\\text{C}$):** **탄소-수소 연결 골격과 대칭성·이웃 수소 개수($n+1$ 규칙)**를 정밀하게 결정해 최종 구조 확정.'
+  },
+  {
+    pair: ['ir_spec', 'nmr_spec'],
+    title: 'IR 분광법 vs NMR 분광법 역할 차이',
+    a: '**IR vs NMR 구분 및 병용 기준:**\n'
+      + '• **IR:** 결합 진동을 측정해 **작용기 유무**만 빠르게 확인(예: 카보닐 C=O vs 알코올 O–H). 탄소 골격 연결 순서는 알기 어렵습니다.\n'
+      + '• **NMR:** 원자핵 자기공명으로 **화학적 환경·수소 개수(적분)·이웃 수소 수(스핀 갈라짐)**까지 읽어내어 **전체 분자 구조와 이성질체**를 정확히 구별합니다.'
+  },
+  {
+    pair: ['nucleophile', 'electrophile'],
+    title: '친핵체 vs 친전자체 판별 기준',
+    a: '**친핵체(Nucleophile) vs 친전자체(Electrophile) 구분 기준:**\n'
+      + '• **친핵체 (전자 주개 · 루이스 염기):** 비공유 전자쌍, 음전하(−), 또는 π 결합을 가져 전자가 풍부하며 **화살표의 출발점**입니다 (예: $\\text{OH}^-, \\text{CN}^-, \\text{NH}_3$, 알켄).\n'
+      + '• **친전자체 (전자 받개 · 루이스 산):** 양전하(+), 부분 양전하($\\delta^+$), 또는 빈 오비탈을 가져 전자가 부족하며 **화살표의 도착점**입니다 (예: $\\text{H}^+, \\text{R}_3\\text{C}^+, \\text{C=O}$ 탄소, $\\text{R–Br}$의 α-탄소).'
+  },
+  {
+    pair: ['nucleophile', 'base'],
+    title: '친핵성 vs 염기성 구분 기준',
+    a: '**친핵성(Nucleophilicity) vs 염기성(Basicity) 핵심 차이:**\n'
+      + '• **공격 대상과 개념:** **염기성**은 **양성자($\\text{H}^+$)**에 대한 **열역학적 친화도**($\\text{p}K_a$로 평가), **친핵성**은 **탄소(친전자체)**를 공격하는 **속도론적 빠르기**입니다.\n'
+      + '• **갈라지는 2대 사례:** ① **입체장애:** $t\\text{-BuO}^-$는 강염기지만 덩치가 커서 약친핵체(E2 우세). ② **양성자성 용매 내 할로젠화 이온:** 염기성은 $\\text{F}^- > \\text{Cl}^- > \\text{Br}^- > \\text{I}^-$이지만, 친핵성은 용매화 덜 되고 편극도 큰 **$\\text{I}^- > \\text{Br}^- > \\text{Cl}^- > \\text{F}^-$**로 정반대!'
+  },
+  {
+    pair: ['exothermic', 'endothermic'],
+    title: '발열 반응 vs 흡열 반응 판별 기준',
+    a: '**발열 반응 vs 흡열 반응 확인 기준:**\n'
+      + '• **$\\Delta H$ 부호:** **발열은 $\\Delta H < 0$**(열 방출, 주변 온도 ↑), **흡열은 $\\Delta H > 0$**(열 흡수, 주변 온도 ↓).\n'
+      + '• **에너지 도표:** 생성물이 반응물보다 낮으면 발열, 높으면 흡열.\n'
+      + '• **온도 상승 시 평형 이동(르샤틀리에):** 온도를 올리면 열을 흡수하는 **흡열 방향**으로 평형이 이동합니다.'
+  },
+  {
+    pair: ['enthalpy', 'entropy'],
+    title: '엔탈피(ΔH)와 엔트로피(ΔS)의 관계 (ΔG = ΔH − TΔS)',
+    a: '**엔탈피($\\Delta H$)와 엔트로피($\\Delta S$)가 반응 자발성($\\Delta G$)을 결정하는 관계:**\n'
+      + '• **핵심 식:** $\\Delta G = \\Delta H - T\\Delta S$ (자발적 진행 조건: $\\Delta G < 0$).\n'
+      + '• **4가지 조합:**\n'
+      + '  - $\\Delta H < 0, \\Delta S > 0$: **모든 온도에서 자발적**\n'
+      + '  - $\\Delta H > 0, \\Delta S < 0$: **모든 온도에서 비자발적**\n'
+      + '  - $\\Delta H < 0, \\Delta S < 0$: **저온에서 자발적** (첨가·결합 생성)\n'
+      + '  - $\\Delta H > 0, \\Delta S > 0$: **고온에서 자발적** (제거 반응·해리).'
+  },
+  {
+    pair: ['atomic_num', 'mass_num'],
+    title: '원자번호(Z) vs 질량수(A) 구분 기준',
+    a: '**원자번호($Z$) vs 질량수($A$) 구분 기준:**\n'
+      + '• **원자번호($Z$) = 양성자 수:** 원소의 종류를 결정(바뀌면 다른 원소, 기호 왼쪽 아래 표기).\n'
+      + '• **질량수($A$) = 양성자 수 + 중성자 수:** 원자핵의 총 핵자 수(기호 왼쪽 위 표기).\n'
+      + '• **중성자 수 계산:** $\\text{중성자 수} = A - Z$ (예: $^{14}_6\\text{C}$는 양성자 6, 중성자 8).'
+  },
+  {
+    pair: ['ie', 'ea_affinity'],
+    title: '이온화 에너지(IE) vs 전자 친화도(EA) 차이',
+    a: '**이온화 에너지(IE) vs 전자 친화도(EA) 핵심 비교:**\n'
+      + '• **방향 차이:** **이온화 에너지**는 중성 원자에서 전자를 **떼어내 양이온($+$)**으로 만드는 데 드는 에너지(흡열), **전자 친화도**는 중성 원자가 전자를 **받아 음이온($-$)**이 될 때 방출하는 에너지입니다.\n'
+      + '• **공통 경향:** 둘 다 주기율표 **오른쪽 위로 갈수록 커지며**, IE와 EA의 평균이 곧 멀리컨(Mulliken) 전기음성도 척도입니다.'
+  },
+  {
+    pair: ['atom', 'ion'],
+    title: '원자(Atom) vs 이온(Ion) 구분 기준',
+    a: '**원자(Atom) vs 이온(Ion) 핵심 구분 기준:**\n'
+      + '• **전하 여부:** **원자**는 양성자 수 = 전자 수로 **전기적 중성(0)**이고, **이온**은 전자를 잃거나 얻어 **양전하(+) 또는 음전하(−)**를 띱니다.\n'
+      + '• **크기 변화:** 양이온($\\text{Na}^+$)은 껍질이 줄어 원래 원자보다 **작아지고**, 음이온($\\text{Cl}^-$)은 전자 반발이 늘어 원래 원자보다 **커집니다**.'
+  },
+  {
+    pair: ['oxidation', 'reduction'],
+    title: '산화 vs 환원 판별 기준',
+    a: '**산화(Oxidation) vs 환원(Reduction) 3대 판별 기준:**\n'
+      + '1. **전자 이동 (가장 본질적):** **산화 = 전자 잃음**, **환원 = 전자 얻음**.\n'
+      + '2. **산화수 변화:** **산화 = 산화수 증가**, **환원 = 산화수 감소**.\n'
+      + '3. **유기화학 실전:** **산화 = C–O 결합 증가 / C–H 감소**, **환원 = C–H 결합 증가 / C–O 감소**.'
+  },
+  {
+    pair: ['carboxylic', 'ester', 'amide'],
+    title: '카복실산 · 에스터 · 아마이드 반응성 및 구분 기준',
+    a: '**카복실산 · 에스터 · 아마이드 비교 (친핵성 아실 치환 반응성):**\n'
+      + '• **반응성 순서:** 산 염화물 > 산 무수물 > **에스터 ≈ 카복실산** > **아마이드**(최저).\n'
+      + '• **이유:** 이탈기 안정성과 공명 주개 효과(질소의 $+R$ 공명이 산소보다 훨씬 강해 아마이드 카보닐의 친전자성이 가장 낮음).\n'
+      + '• **산성도 구분:** 카복실산($\\text{p}K_a \\approx 4.8$)만 $\\text{NaHCO}_3$ 수용액과 반응해 $\\text{CO}_2$ 기포를 발생시킵니다.'
+  },
 ];
+
+
+// ============================================================================
+// PHASE 33: UNIFIED AUTO-PROMOTED FULL-DB ONTOLOGY (1,000+ NODES)
+// ============================================================================
+
+let _P33_PROMOTED_NODES = null;
+const _P33_STOP_KEYS = new Set([
+  '물','산','염','열','빛','힘','핵','축','기','수','합','차','종','예','법','식','값','도','색','층',
+  '반응','결합','구조','화합물','분자','원자','이온','전자','수소','탄소','산소','질소','염기','촉매',
+  '차이','비교','기준','구분','관계','원리','이유','특징','정의','설명','방법','종류','효과','현상',
+  'and','the','for','with','from','ion','gas','law','map','set','key','end','one','two','add','sub','syn','anti','cis','trans'
+]);
+
+function _p33BuildPromotedOntology() {
+  if (_P33_PROMOTED_NODES) return _P33_PROMOTED_NODES;
+  const list = [];
+  const seenKeys = new Set();
+
+  const addPromoted = (key, title, domain, def) => {
+    const k = String(key || '').trim();
+    const low = k.toLowerCase();
+    if (!k || k.length < 2) return;
+    if (/^[a-z0-9\-]+$/.test(low) && low.length < 3) return;
+    if (_P33_STOP_KEYS.has(low) || seenKeys.has(low)) return;
+    const cleanDef = String(def || '').replace(/\s+/g, ' ').trim();
+    if (cleanDef.length < 8) return;
+    seenKeys.add(low);
+    list.push({
+      id: 'db_' + low.replace(/[^a-z0-9가-힣]/g, '_'),
+      key: low,
+      name: title || k,
+      domain: domain || '화학 개념 DB',
+      core: cleanDef.length > 180 ? cleanDef.slice(0, 177) + '…' : cleanDef,
+      criterion: `DB 온톨로지 표제어 '${title || k}' (${domain || '화학 개념'}) 핵심 속성`,
+      mechanism: cleanDef.length > 180 ? cleanDef.slice(0, 177) + '…' : cleanDef,
+      examples: ''
+    });
+  };
+
+  // 1) Promote all 135 DATA.facts (= id|en|ko|cat|def|aliases)
+  if (typeof DATA !== 'undefined' && DATA.facts) {
+    for (const ln of String(DATA.facts).split('\n')) {
+      if (!ln.startsWith('= ')) continue;
+      const parts = ln.slice(2).split('|');
+      if (parts.length < 5) continue;
+      const [, en, ko, cat, def, alStr] = parts;
+      const title = ko && en ? `${ko} (${en})` : (ko || en);
+      if (ko) addPromoted(ko, title, cat || '유기화학 팩트', def);
+      if (en) addPromoted(en, title, cat || '유기화학 팩트', def);
+      for (const al of (alStr || '').split(',')) {
+        if (al.trim().length >= 2) addPromoted(al.trim(), title, cat || '유기화학 팩트', def);
+      }
+    }
+  }
+
+  // 2) Promote all 823 DATA.terms
+  if (typeof DATA !== 'undefined' && DATA.terms) {
+    for (const [k, v] of Object.entries(DATA.terms)) {
+      const def = typeof v === 'string' ? v : (v && (v.def || v.ko || v.t)) || '';
+      addPromoted(k, k, '화학 용어 온톨로지', def);
+    }
+  }
+
+
+  // 3) Promote all 41 _P30_CONCEPT_GRAPH nodes & 27 _P31_FOUNDATION_CONCEPTS
+  if (typeof _P30_CONCEPT_GRAPH !== 'undefined') {
+    for (const item of _P30_CONCEPT_GRAPH) {
+      const koTitle = String(item.title || '').split('(')[0].trim();
+      const firstLine = String(item.a || '').split('\n')[0].replace(/\*\*/g, '');
+      if (koTitle) addPromoted(koTitle, item.title, '심층 개념 그래프', firstLine);
+    }
+  }
+  if (typeof _P31_FOUNDATION_CONCEPTS !== 'undefined') {
+    for (const item of _P31_FOUNDATION_CONCEPTS) {
+      const koTitle = String(item.title || '').split('(')[0].trim();
+      const firstLine = String(item.a || '').split('\n')[0].replace(/\*\*/g, '');
+      if (koTitle && koTitle.length <= 14) addPromoted(koTitle, item.title, '기초 화학 개념', firstLine);
+    }
+  }
+  // Key Korean reagent/reaction aliases frequently compared
+  const koExtra = [
+    ['린들러 촉매', '린들러 촉매 (Lindlar Catalyst)', '환원·촉매', '알카인(C≡C)을 시스(Z)-알켄 단계에서 선택적으로 멈추게 하는 피독된 팔라듐 촉매(Pd/CaCO₃/Pb(OAc)₂)입니다.'],
+    ['버치 환원', '버치 환원 (Birch Reduction)', '환원·방향족', '액체 암모니아(NH₃) 속 Na/Li과 EtOH로 벤젠을 비공액 1,4-사이클로헥사다이엔으로 부분 환원하는 반응(또는 알카인을 trans-알켄으로 환원)입니다.'],
+    ['존스 시약', '존스 시약 (Jones Reagent, CrO₃/H₂SO₄)', '산화·환원', '수용성 산성 크롬산 산화제로 1차 알코올을 카복실산까지 완전 산화, 2차 알코올을 케톤으로 산화합니다.'],
+    ['스원 산화', '스원 산화 (Swern Oxidation)', '산화·환원', 'DMSO/(COCl)₂/Et₃N 조건에서 독성 크롬 없이 1차 알코올을 알데하이드에서 멈추는 온화한 산화 반응입니다.'],
+    ['그리냐르 시약', '그리냐르 시약 (RMgX)', '유기금속·C–C결합', '탄소가 강한 δ⁻ 친핵체·강염기로 작용해 카보닐에 1,2-첨가해 새 C–C 결합을 만드는 핵심 시약(무수 조건 필수)입니다.'],
+    ['윌리엄슨 에터 합성', '윌리엄슨 에터 합성 (Williamson Ether Synthesis)', '에터·SN2', '알콕사이드(RO⁻)가 1차 할로젠화 알킬(R′–X)을 SN2 공격해 비대칭 에터(R–O–R′)를 합성하는 반응입니다.'],
+  ];
+  for (const [k, t, d, def] of koExtra) addPromoted(k, t, d, def);
+
+  // Sort longest key first so compound terms ("수소붕소화 산화", "린들러 촉매") match before shorter fragments
+  list.sort((a, b) => b.key.length - a.key.length);
+  _P33_PROMOTED_NODES = list;
+  return list;
+}
 
 function _p32OntologyReason(q, dstCtx) {
   if (!q || (typeof _OFFTOPIC_BLOCK !== 'undefined' && _OFFTOPIC_BLOCK.test(q))) return null;
   const s = q.trim();
 
-  // Detect all matching ontology nodes in query
+  // Exclude compound patterns explicitly handled by specialized Phase 31/26 handlers
+  if (/알케인.*알켄.*알카인|알칸.*알켄.*알킨/i.test(s)) return null;
+
+  // Step 1: Match Curated 5-Facet Ontology Nodes (112 nodes)
   const matched = [];
   const seen = new Set();
   for (const node of _P32_ONTOLOGY_NODES) {
@@ -5319,16 +5898,41 @@ function _p32OntologyReason(q, dstCtx) {
     }
   }
 
-  // Only fire on multi-concept queries (>= 2 distinct concepts)!
-  // (Single-concept queries fall cleanly through to Phase 31/30/27!)
-  if (matched.length < 2) return null;
+  // Step 2: If relational/comparative multi-concept query has < 2 curated hits,
+  // also scan the 1,000+ Auto-Promoted Full-DB Ontology!
+  const isRelationalQ = /(?:차이|비교|vs|기준|구별|구분|확인|판별|관계|영향|충돌|같이|둘\s*다|와\s+[가-힣A-Za-z]|과\s+[가-힣A-Za-z]|랑\s+[가-힣A-Za-z]|하고\s+[가-힣A-Za-z])/i.test(s);
+  if (matched.length < 2 && isRelationalQ) {
+    const promoted = _p33BuildPromotedOntology();
+    const lowS = s.toLowerCase();
+    const matchedNamesLower = matched.map(m => m.name.toLowerCase());
+    let consumed = lowS;
+    for (const pNode of promoted) {
+      if (matched.length >= 3) break;
+      const k = pNode.key;
+      if (k.length < 2) continue;
+      // Avoid duplicating an already matched curated concept
+      if (matchedNamesLower.some(mn => mn.includes(k) || k.includes(mn))) continue;
+      let hit = false;
+      if (/^[a-z0-9\s\-]+$/.test(k)) {
+        const esc = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        hit = new RegExp(`(?<![a-z0-9])${esc}(?![a-z0-9])`, 'i').test(consumed);
+      } else {
+        hit = consumed.includes(k);
+      }
+      if (hit && !seen.has(pNode.id)) {
+        seen.add(pNode.id);
+        matched.push(pNode);
+        consumed = consumed.replace(k, ' ');
+      }
+    }
+  }
 
-  // Exclude false-positive compound collisions (e.g., "알케인 알켄 알카인" handled by P31, or "SN1 vs SN2" handled by P26)
-  if (/알케인.*알켄.*알카인|알칸.*알켄.*알킨/i.test(s)) return null;
+  // Fire only on multi-concept queries (>= 2 distinct concepts)
+  if (matched.length < 2) return null;
 
   const ids = new Set(matched.map(m => m.id));
 
-  // 1) Tier 1: Check explicit relational edges (prefer 3-way match before 2-way match)
+  // Tier 1: Explicit Multi-Concept Relational Edges (42 edges; 3-way preferred over 2-way)
   const sortedEdges = [..._P32_ONTOLOGY_EDGES].sort((a,b) => b.pair.length - a.pair.length);
   for (const edge of sortedEdges) {
     if (edge.pair.every(id => ids.has(id))) {
@@ -5343,7 +5947,7 @@ function _p32OntologyReason(q, dstCtx) {
     }
   }
 
-  // 2) Tier 2: Dynamic Compositional Synthesis for ANY unseen combination of 2+ ontology nodes!
+  // Tier 2: Dynamic Compositional Synthesis across ALL 1,000+ Curated + Promoted DB Ontology Nodes!
   const isCriterion = /(?:기준|구별|구분|확인|판별|어떻게\s*알|어떻게\s*나눠)/.test(s);
   const isRelation  = /(?:관계|영향|연관|연결|어떻게\s*작용|충돌|같이|둘\s*다)/.test(s);
   const nodes = matched.slice(0, 3);
@@ -5351,24 +5955,28 @@ function _p32OntologyReason(q, dstCtx) {
   const sameDomain = nodes.every(n => n.domain === nodes[0].domain);
 
   const lines = [];
-  lines.push(`**${names} ${isCriterion ? '판별 기준 및 비교' : isRelation ? '개념 관계 및 비교' : '핵심 비교'} (온톨로지 종합)**`);
+  lines.push(`**${names} ${isCriterion ? '판별 기준 및 비교' : isRelation ? '개념 관계 및 비교' : '핵심 비교'} (통합 온톨로지 추론)**`);
   for (const n of nodes) {
     lines.push(`• **${n.name}** (${n.domain}): ${n.core}`);
-    lines.push(`  - **확인·판별 기준:** ${n.criterion}`);
-    lines.push(`  - **원리 / 대표 예:** ${n.mechanism} (예: ${n.examples})`);
+    if (n.id.startsWith('db_')) {
+      // Promoted DB node: keep clean without repeating core verbatim
+    } else {
+      lines.push(`  - **확인·판별 기준:** ${n.criterion}`);
+      lines.push(`  - **원리 / 대표 예:** ${n.mechanism}${n.examples ? ` (예: ${n.examples})` : ''}`);
+    }
   }
   if (sameDomain) {
-    lines.push(`• **종합 비교 포인트:** 두 개념은 모두 **${nodes[0].domain}** 영역에 속하므로, 위의 **판별 기준**(구성 요소·에너지·구조 조건)을 대조하면 정확히 구분할 수 있습니다.`);
+    lines.push(`• **종합 비교 포인트:** 위 개념들은 모두 **${nodes[0].domain}** 범주에 속하므로, 각각의 **작용 조건·구조·선택성 차이**를 대조하면 명확히 구분됩니다.`);
   } else {
-    lines.push(`• **영역 간 연결:** **${nodes[0].name}**(${nodes[0].domain})의 원리가 **${nodes[1].name}**(${nodes[1].domain})의 성질과 반응성을 결정하는 인과 축으로 연결됩니다.`);
+    lines.push(`• **영역 간 연결:** **${nodes[0].name}**(${nodes[0].domain})과 **${nodes[1].name}**(${nodes[1].domain})의 원리가 반응성·구조·물성을 결정하는 인과 축으로 연결됩니다.`);
   }
 
   return {
     answered: true,
-    method: '심층 화학 온톨로지 (동적 복합 개념 합성)',
+    method: '통합 화학 온톨로지 (1,000+ 노드 동적 합성)',
     answer: lines.join('\n'),
-    why: [`온톨로지 노드 ${nodes.map(n => `'${n.name}'`).join(', ')}의 정의·판별 기준·메커니즘을 동적으로 조합해 응답했습니다.`],
-    decisive_cause: `${names} 복합 온톨로지 추론`,
+    why: [`통합 온톨로지에서 ${nodes.map(n => `'${n.name}'`).join(', ')} 노드를 추출해 동적으로 대조·종합했습니다.`],
+    decisive_cause: `${names} 통합 온톨로지 추론`,
     ignored_words: []
   };
 }
