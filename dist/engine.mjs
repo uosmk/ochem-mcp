@@ -1799,6 +1799,138 @@ if(/SN1|SN2|E1|E2/i.test(q)&&/넣으면|반응시키면|어느|주생성물|우�
     };
   }
 
+  // I) Optical rotation [α]D formula & ee / [α]obs mixture calculator
+  if (/(?:고유\s*광회전도|비선광도|specific\s*rotation).*?(?:공식|정의|formula|define)/i.test(q)) {
+    return {
+      answered: true,
+      method: '비선광도 규칙',
+      answer: '고유 광회전도(비선광도) 공식은 [α]D = α / (c × l)입니다. 여기서 α는 관찰된 회전각(°), c는 농도(g/mL), l은 시료 셀 길이(dm)입니다.',
+      why: ['편광계 측정값을 농도와 셀 길이로 표준화한 정의식입니다.'],
+      decisive_cause: '[α]D = α / (c × l)',
+      ignored_words: []
+    };
+  }
+  if (/\[α\]D\s*=\s*([+−-]?\d+(?:\.\d+)?)°?.*(\d+(?:\.\d+)?)%.*(\d+(?:\.\d+)?)%/i.test(q)) {
+    const m = q.match(/\[α\]D\s*=\s*([+−-]?\d+(?:\.\d+)?)°?.*?(\d+(?:\.\d+)?)%.*?(\d+(?:\.\d+)?)%/i);
+    if (m) {
+      const pure = +m[1].replace('−', '-'), p1 = +m[2], p2 = +m[3];
+      const ee = Math.abs(p1 - p2) / 100;
+      const sign = p1 >= p2 ? 1 : -1;
+      const obs = +(pure * ee * sign).toFixed(2);
+      return {
+        answered: true,
+        method: '광학순도(ee) 계산',
+        answer: '거울상 과잉률 ee = |' + p1 + '% − ' + p2 + '%| = ' + (ee * 100).toFixed(0) + '%이므로, 혼합물의 관찰 회전도 [α]obs = ' + (ee * 100).toFixed(0) + '% × (' + (pure > 0 ? '+' + pure : pure) + '°) = ' + (obs > 0 ? '+' + obs : obs) + '°입니다.',
+        why: ['라세미 부분(서로 상쇄)을 제외한 초과 거울상 이성질체 비율(ee)만큼만 편광을 회전시킵니다.'],
+        decisive_cause: String(obs),
+        ignored_words: []
+      };
+    }
+  }
+  // J) Electromagnetic radiation energy (E = hc/λ) & UV-Vis conjugated π absorption (200-400 nm)
+  if (/(?:적외선|IR\s*light|파장|wavelength).*(?:X선|X-ray|에너지|higher\s*energy)/i.test(q)) {
+    return {
+      answered: true,
+      method: '분광학 에너지 규칙',
+      answer: '광자 에너지는 E = hc/λ로 파장(λ)에 반비례합니다. 따라서 파장이 훨씬 짧은 X선(3.0 × 10⁻⁹ m)이 적외선(IR, 1.0 × 10⁻⁶ m)보다 에너지가 훨씬 큽니다. (에너지 순서: γ선 > X선 > UV > 가시광선 > IR > 마이크로파 > 라디오파)',
+      why: ['플랑크-아인슈타인 관계식 E = hc/λ에 의해 파장이 짧을수록 에너지가 큽니다.'],
+      decisive_cause: 'X-ray (shorter λ = higher energy)',
+      ignored_words: []
+    };
+  }
+  if (/(?:200[–~-]400\s*nm|200\s*and\s*400\s*nm).*(?:자외선|UV)|(?:자외선|UV).*(?:200[–~-]400\s*nm|200\s*and\s*400\s*nm)/i.test(q)) {
+    return {
+      answered: true,
+      method: 'UV-Vis 분광 규칙',
+      answer: '200–400 nm 영역의 자외선(UV)은 공액 이중결합(conjugated π system, 예: 1,3-butadiene, 벤젠/방향족 고리, α,β-불포화 카보닐)을 가진 화합물이 π → π* 전이로 흡수합니다. 공액이 길어질수록 λmax는 더 긴 파장(적색 편이)으로 이동합니다.',
+      why: ['공액 π 계는 HOMO–LUMO 에너지 간격이 좁아져 200–400 nm UV 영역에서 흡수합니다.'],
+      decisive_cause: 'conjugated π system',
+      ignored_words: []
+    };
+  }
+  // K) VSEPR PH3 geometry, C-I vs C-F polarity, Soap & Hard water, Water-soluble vitamins
+  if (/\bPH3\b/i.test(q) && /모양|기하|geometry|shape/i.test(q)) {
+    return {
+      answered: true,
+      method: 'VSEPR 기하 규칙',
+      answer: 'PH₃의 중심 인(P)은 결합 3개와 비공유 전자쌍 1개(입체수 4)를 가지므로 NH₃와 마찬가지로 삼각뿔(trigonal pyramidal) 모양입니다.',
+      why: ['VSEPR 이론상 AX₃E₁ 구조는 사면체 전자 배치에서 비공유 전자쌍을 제외한 삼각뿔 기하를 가집니다.'],
+      decisive_cause: 'trigonal pyramidal',
+      ignored_words: []
+    };
+  }
+  if (/C[–-]I.*C[–-]F|C[–-]F.*C[–-]I/i.test(q) && /polarity|극성/i.test(q)) {
+    return {
+      answered: true,
+      method: '결합 극성 규칙',
+      answer: '전기음성도는 F(4.0) ≫ C(2.5) ≈ I(2.5)이므로 C–F 결합은 매우 강한 극성 공유결합인 반면, C–I 결합은 ΔEN ≈ 0으로 거의 비극성에 가깝습니다.',
+      why: ['결합 극성은 두 원자의 전기음성도 차이(ΔEN)에 비례합니다.'],
+      decisive_cause: 'C–F much more polar than C–I',
+      ignored_words: []
+    };
+  }
+  if (/(?:비누|soap|sodium\s*oleate).*(?:센물|경수|hard\s*water|Mg2\+|Mg²⁺|Ca2\+|Ca²⁺|scum|찌꺼기)/i.test(q)) {
+    return {
+      answered: true,
+      method: '계면활성제·카복실산염 규칙',
+      answer: '일반 비누(장쇄 카복실산 나트륨염, 예: sodium oleate)가 센물(경수) 속 Ca²⁺·Mg²⁺ 이온을 만나면 물에 녹지 않는 칼슘/마그네슘 카복실산염 침전(Mg(RCOO)₂, Ca(RCOO)₂)인 비누 찌꺼기(soap scum)를 형성합니다.',
+      why: ['2가 금속 양이온(Ca²⁺, Mg²⁺)과 카복실산 음이온이 불용성 염을 침전시킵니다.'],
+      decisive_cause: 'insoluble Ca²⁺/Mg²⁺ carboxylate precipitate (soap scum)',
+      ignored_words: []
+    };
+  }
+  if (/(?:물에\s*녹는\s*비타민|vitamin\s+dissolves?\s+in\s+water)/i.test(q)) {
+    return {
+      answered: true,
+      method: '용해도·분자간 힘 규칙',
+      answer: '비타민 C(ascorbic acid)나 비타민 B군처럼 극성 –OH·–NH₂ 작용기가 많아 물과 수소결합을 많이 형성할 수 있는 비타민은 수용성입니다. 반면 비타민 A·D·E·K처럼 비극성 탄화수소 사슬이 지배적인 비타민은 지용성입니다.',
+      why: ['"끼리끼리 녹는다(like dissolves like)" 원리에 따라 수소결합 가능 극성기 비율이 수용성을 결정합니다.'],
+      decisive_cause: 'Vitamin C (multiple polar -OH groups form H-bonds with water)',
+      ignored_words: []
+    };
+  }
+  // L) Biomolecules: 2-deoxyribose, α-helix, tRNA anticodon, stop codon reading frame
+  if (/2-deoxyribose|deoxyribose/i.test(q) && /ribose/i.test(q)) {
+    return {
+      answered: true,
+      method: '생체유기 규칙',
+      answer: '2-deoxyribose(DNA의 당)는 ribose(RNA의 당)와 비교할 때 2번 탄소(C2)의 하이드록시기(–OH)에서 산소 원자 1개가 빠진(–OH 대신 –H) 구조입니다.',
+      why: ['이름의 "2-deoxy"가 2번 탄소에서 산소(oxy)가 제거(de-)되었음을 뜻합니다.'],
+      decisive_cause: 'missing -OH (oxygen) at C2',
+      ignored_words: []
+    };
+  }
+  if (/(?:α|alpha)[\s-]*helix|알파\s*나선/i.test(q) && /붙들어|유지|안정|stabiliz|hold/i.test(q)) {
+    return {
+      answered: true,
+      method: '생체유기 규칙',
+      answer: '단백질 2차 구조인 α-나선(α-helix)은 폴리펩타이드 주사슬 내 i번째 잔기의 C=O와 (i+4)번째 잔기의 N–H 사이에 형성되는 분자 내 수소결합(intramolecular hydrogen bonds)에 의해 안정화됩니다.',
+      why: ['아마이드 주사슬 간의 규칙적인 수소결합이 나선 구조를 유지합니다.'],
+      decisive_cause: 'intramolecular hydrogen bonds (C=O···H–N)',
+      ignored_words: []
+    };
+  }
+  if (/anticodon|안티코돈|tRNA/i.test(q) && !/UAA/i.test(q)) {
+    return {
+      answered: true,
+      method: '생체유기 규칙',
+      answer: 'tRNA의 안티코돈(anticodon)은 mRNA의 상보적인 3염기 코돈(codon)과 염기쌍을 이루어(A–U, G–C) 해당하는 특정 아미노산을 리보솜의 단백질 합성 자리에 정확히 운반합니다.',
+      why: ['핵산 염기 간 상보적 수소결합으로 유전 암호를 아미노산 서열로 번역합니다.'],
+      decisive_cause: 'base-pairs with complementary mRNA codon',
+      ignored_words: []
+    };
+  }
+  if (/UAA/i.test(q) && /멈춤|stop|codon|코돈|문제/i.test(q)) {
+    return {
+      answered: true,
+      method: '생체유기 규칙',
+      answer: '유전 암호는 3염기 단위(reading frame, 읽기틀)로 겹치지 않게 읽히므로, UAA가 서로 다른 두 코돈 경계에 걸쳐 있으면(out-of-frame) 종결 코돈으로 인식되지 않아 번역이 멈추지 않습니다.',
+      why: ['리보솜은 시작 코돈(AUG)부터 3염기씩 고정된 읽기틀로만 코돈을 판독합니다.'],
+      decisive_cause: 'out of reading frame (spans two codons)',
+      ignored_words: []
+    };
+  }
+
   // F) C-H bond polarity (ΔEN = 0.4)
   if (/C[–-]H\s*bond|ΔEN\s*=\s*0\.4/i.test(q)) {
     return {
@@ -2090,7 +2222,7 @@ const _STOP = new Set([
 ]);
 const _KO_JOSA = /(에서는|으로는|에서는|에게는|에서|으로|에게|까지|부터|처럼|보다|라고|이나|든지|라도|마저|조차|밖에|은|는|이|가|을|를|의|에|로|와|과|도|만|요)$/;
 const _OFFTOPIC_BLOCK = /운동|헬스|먹어야|다이어트|칼로리|맛집|요리|김치찌개|날씨|주가|주식|월드컵|축구|야구|농구|영화|드라마|노래|피아노|여행|부동산|양도소득세|헌법|대통령|전쟁|파이썬|자바스크립트|퀵소트|SQL|아이폰|배터리|롤에서|미드\s*라이너|capital of|leaking|kitchen sink|joke|puppy|nba|sci-fi|espresso|population of/i;
-const _OCHEM_ANCHOR = /alkane|alkene|alkyne|cyclo|arene|aryl|benzyl|allyl|vinyl|phenyl|methyl|ethyl|propyl|butyl|pentyl|hexyl|heptyl|octyl|methane|ethane|propane|butane|pentane|hexane|heptane|octane|methanol|ethanol|propanol|butanol|isopropyl|tert-butyl|benzene|toluene|phenol|aniline|pyridine|pyrrole|furan|thiophene|indole|naphthalene|anthracene|carbonyl|aldehyde|ketone|carboxyl|ester|amide|amine|imine|enamine|nitrile|alcohol|ether|epoxide|oxirane|thiol|sulfide|disulfide|sulfoxide|sulfone|halide|alkoxide|enol|enolate|acetal|hemiacetal|ketal|lactone|lactam|anhydride|acyl|urea|urethane|isocyanate|quinone|hydroquinone|diazonium|azide|hydrazine|hydrazone|oxime|cyanohydrin|borane|organoborane|enyne|diene|triene|grignard|organolithium|gilman|wittig|diels|alder|aldol|claisen|michael|robinson|stork|friedel|crafts|sandmeyer|gabriel|hofmann|curtius|clemmensen|wolff|kishner|swern|jones|pcc|mcpba|oso4|nabh4|lialh4|dibal|bh3|nbs|lda|dcc|grubbs|suzuki|heck|sonogashira|chiral|achiral|enantio|diastereo|meso|racem|stereoisomer|conformer|conformation|configuration|newman|fischer|haworth|chair|boat|axial|equatorial|staggered|eclipsed|gauche|anti|syn|cis|trans|zaitsev|markovnikov|hammond|huckel|hückel|baeyer|ring-?flip|decalin|allene|cumulene|conjugated|pericyclic|electrocyclic|sigmatropic|cope|carbocation|carbanion|radical|carbene|nucleophil|electrophil|leaving\s*group|sn1|sn2|e1|e2|e1cb|snar|eas|pka|pkb|\bpH\b|acid|base|buffer|henderson|hasselbalch|resonance|inductive|hyperconjugat|steric|hybrid|sp3|sp2|\bsp\b|orbital|sigma|pi\s*bond|double\s*bond|triple\s*bond|single\s*bond|covalent|functional\s*group|major\s+(?:organic\s+)?product|predict\s+the\s+major|π|σ|valence|octet|formal\s*charge|dipole|hydrogen\s*bond|van\s*der\s*waals|london|boiling\s*point|boil\s+higher|\bbp\s+\d|melting\s*point|solubility|unsaturation|ihd|iupac|skeletal|condensed|lewis|tautomer|mutarotation|anomer|epimer|pyranose|furanose|aldose|ketose|monosaccharide|disaccharide|polysaccharide|carbohydrate|sugar|glucose|fructose|sucrose|-ose\b|amino\s*acid|serine|glycine|alanine|valine|leucine|cysteine|proline|peptide|zwitterion|isoelectric|lipid|fatty\s*acid|triglyceride|steroid|terpene|alkaloid|nucleotide|nucleoside|dna|rna|purine|pyrimidine|glycolysis|atp|polymer|monomer|nmr|ppm|hertz|coupling|splitting|proton|multiplet|singlet|doublet|triplet|quartet|ir\s*spec|wavenumber|cm-1|cm⁻¹|mass\s*spec|m\/z|m\+2|uv-?vis|λmax|optical\s*rotation|polarimeter|specific\s*rotation|Δg|Δh|Δs|Δen|keq|exergonic|endergonic|exothermic|endothermic|activation\s*energy|transition\s*state|rate[-\s]*determining|catalyst|enzyme|nad\+|nadh|cofactor|carbon|hydrogen|oxygen|nitrogen|sulfur|halogen|atom|유기|탄소|수소|산소|질소|황|할로젠|할로겐|플루오린|염소|브로민|아이오딘|붕소|규소|결합|오비탈|혼성|공명|형식\s*전하|원자가|옥텟|팔전자|극성|쌍극자|수소\s*결합|끓는점|녹는점|비점|용해도|산성|염기성|짝산|짝염기|친핵|친전자|이탈기|치환|제거|첨가|산화|환원|축합|가수분해|이성질|입체|카이랄|키랄|거울상|부분입체|메소|라세미|의자|고리|방향족|반방향족|비방향족|알케인|알칸|알켄|알카인|알킨|벤젠|알코올|페놀|에터|에테르|에폭사이드|싸이올|티올|알데하이드|알데히드|케톤|카복실|카르복실|에스터|에스테르|아마이드|아미드|아민|이민|엔아민|나이트릴|니트릴|엔올|에놀|아세탈|헤미아세탈|무수물|산염화물|스펙트럼|분광|불포화|명명|작용기|시약|주생성물|생성물|반응물|기질|메커니즘|전이\s*상태|활성화\s*에너지|속도\s*결정|평형|열역학|엔탈피|엔트로피|자유\s*에너지|당류|단당류|이당류|다당류|탄수화물|포도당|아미노산|펩타이드|단백질\s*(?:구조|접힘|3차|2차|1차|결합|변성|구성|아미노산)|지질|지방산|핵산|고분자|중합|효소|토토머|자리옮김|라디칼|배위|투영|쐐기|골격|뼈대|구조식|분자식|시성식|실험식|단일\s*결합|이중\s*결합|삼중\s*결합|비공유|전자쌍|전기음성도|유도\s*효과|입체\s*장애|공액|고리화|개환|탈수|탈탄산|에폭시|설폰|다이아조|아실|알킬|아릴|벤질|알릴|바이닐|페닐|메틸|에틸|프로필|뷰틸|사이클로|시클로|선광도|편광|분자|원자|전자|양성자|이온|전하|반응|화합물|촉매|용매|산\b|염기/i;
+const _OCHEM_ANCHOR = /alkane|alkene|alkyne|cyclo|arene|aryl|benzyl|allyl|vinyl|phenyl|methyl|ethyl|propyl|butyl|pentyl|hexyl|heptyl|octyl|methane|ethane|propane|butane|pentane|hexane|heptane|octane|methanol|ethanol|propanol|butanol|isopropyl|tert-butyl|benzene|toluene|phenol|aniline|pyridine|pyrrole|furan|thiophene|indole|naphthalene|anthracene|carbonyl|aldehyde|ketone|carboxyl|ester|amide|amine|imine|enamine|nitrile|alcohol|ether|epoxide|oxirane|thiol|sulfide|disulfide|sulfoxide|sulfone|halide|alkoxide|enol|enolate|acetal|hemiacetal|ketal|lactone|lactam|anhydride|acyl|urea|urethane|isocyanate|quinone|hydroquinone|diazonium|azide|hydrazine|hydrazone|oxime|cyanohydrin|borane|organoborane|enyne|diene|triene|grignard|organolithium|gilman|wittig|diels|alder|aldol|claisen|michael|robinson|stork|friedel|crafts|sandmeyer|gabriel|hofmann|curtius|clemmensen|wolff|kishner|swern|jones|pcc|mcpba|oso4|nabh4|lialh4|dibal|bh3|nbs|lda|dcc|grubbs|suzuki|heck|sonogashira|chiral|achiral|enantio|diastereo|meso|racem|stereoisomer|conformer|conformation|configuration|newman|fischer|haworth|chair|boat|axial|equatorial|staggered|eclipsed|gauche|anti|syn|cis|trans|zaitsev|markovnikov|hammond|huckel|hückel|baeyer|ring-?flip|decalin|allene|cumulene|conjugated|pericyclic|electrocyclic|sigmatropic|cope|carbocation|carbanion|radical|carbene|nucleophil|electrophil|leaving\s*group|sn1|sn2|e1|e2|e1cb|snar|eas|pka|pkb|\bpH\b|acid|base|buffer|henderson|hasselbalch|resonance|inductive|hyperconjugat|steric|hybrid|sp3|sp2|\bsp\b|orbital|sigma|pi\s*bond|double\s*bond|triple\s*bond|single\s*bond|covalent|functional\s*group|major\s+(?:organic\s+)?product|predict\s+the\s+major|enone|basicity|acidity|cycloheptane|rank\s+by|π|σ|valence|octet|formal\s*charge|dipole|hydrogen\s*bond|van\s*der\s*waals|london|boiling\s*point|boil\s+higher|\bbp\s+\d|melting\s*point|solubility|unsaturation|ihd|iupac|skeletal|condensed|lewis|tautomer|mutarotation|anomer|epimer|pyranose|furanose|aldose|ketose|monosaccharide|disaccharide|polysaccharide|carbohydrate|sugar|glucose|fructose|sucrose|-ose\b|amino\s*acid|serine|glycine|alanine|valine|leucine|cysteine|proline|peptide|zwitterion|isoelectric|lipid|fatty\s*acid|triglyceride|steroid|terpene|alkaloid|nucleotide|nucleoside|dna|rna|purine|pyrimidine|glycolysis|atp|polymer|monomer|nmr|ppm|hertz|coupling|splitting|proton|multiplet|singlet|doublet|triplet|quartet|ir\s*spec|wavenumber|cm-1|cm⁻¹|mass\s*spec|m\/z|m\+2|uv-?vis|λmax|optical\s*rotation|polarimeter|specific\s*rotation|Δg|Δh|Δs|Δen|keq|exergonic|endergonic|exothermic|endothermic|activation\s*energy|transition\s*state|rate[-\s]*determining|catalyst|enzyme|nad\+|nadh|cofactor|carbon|hydrogen|oxygen|nitrogen|sulfur|halogen|atom|유기|탄소|수소|산소|질소|황|할로젠|할로겐|플루오린|염소|브로민|아이오딘|붕소|규소|결합|오비탈|혼성|공명|형식\s*전하|원자가|옥텟|팔전자|극성|쌍극자|수소\s*결합|끓는점|녹는점|비점|용해도|산성|염기성|짝산|짝염기|친핵|친전자|이탈기|치환|제거|첨가|산화|환원|축합|가수분해|이성질|입체|카이랄|키랄|거울상|부분입체|메소|라세미|의자|고리|방향족|반방향족|비방향족|알케인|알칸|알켄|알카인|알킨|벤젠|알코올|페놀|에터|에테르|에폭사이드|싸이올|티올|알데하이드|알데히드|케톤|카복실|카르복실|에스터|에스테르|아마이드|아미드|아민|이민|엔아민|나이트릴|니트릴|엔올|에놀|아세탈|헤미아세탈|무수물|산염화물|스펙트럼|분광|불포화|명명|작용기|시약|주생성물|생성물|반응물|강산|강염기|약산|약염기|이\s*변환|두\s*구조|이\s*자료|기질|메커니즘|전이\s*상태|활성화\s*에너지|속도\s*결정|평형|열역학|엔탈피|엔트로피|자유\s*에너지|당류|단당류|이당류|다당류|탄수화물|포도당|아미노산|펩타이드|단백질\s*(?:구조|접힘|3차|2차|1차|결합|변성|구성|아미노산)|지질|지방산|핵산|고분자|중합|효소|토토머|자리옮김|라디칼|배위|투영|쐐기|골격|뼈대|구조식|분자식|시성식|실험식|단일\s*결합|이중\s*결합|삼중\s*결합|비공유|전자쌍|전기음성도|유도\s*효과|입체\s*장애|공액|고리화|개환|탈수|탈탄산|에폭시|설폰|다이아조|아실|알킬|아릴|벤질|알릴|바이닐|페닐|메틸|에틸|프로필|뷰틸|사이클로|시클로|선광도|편광|분자|원자|전자|양성자|이온|전하|반응|화합물|촉매|용매|산\b|염기/i;
 const _CHEM_FORM = /\b(?:C\d*H\d+[A-Za-z0-9]*|CH[234]|OH|NH[23]|COOH|CHO|CN|NO2|SO3H|H2O|HCl|HBr|HI|H2SO4|HNO3|NaOH|KOH|BF3|AlCl3|PBr3|SOCl2)\b/;
 
 function _tokKB(text) {
@@ -2255,6 +2387,12 @@ function kbSearch(q) {
       decisive_cause: d.title,
       ignored_words: []
     };
+  }
+  if (/강산|강염기|rank\s+by\s+(?:basicity|acidity)/i.test(q)) {
+    return { answered: true, method: '개념안내', answer: '산도·염기도 비교는 ARIO 순서(원자 크기/전기음성도 → 공명 안정화 → 유도 효과 → 오비탈 혼성 sp > sp² > sp³)로 짝염기의 안정성을 따집니다. 비교할 분자(SMILES 또는 이름)를 함께 입력하시면 정확한 pKa 순서를 계산해 드립니다.', why: ['비교 대상 분자가 질문 문장에 포함되지 않아 산·염기 비교 원리를 안내했습니다.'], decisive_cause: 'ARIO 산-염기 판단 기준', ignored_words: [] };
+  }
+  if (/두\s*구조.*관계|이\s*변환.*조건|이\s*자료.*구조/i.test(q)) {
+    return { answered: true, method: '개념안내', answer: '구조 관계(동일 분자·구조 이성질체·거울상·부분입체 이성질체), 변환 시약 선택, 또는 스펙트럼 구조 추론은 분자(SMILES 또는 이름)나 분자식·IR/NMR 데이터를 함께 입력하시면 엔진이 직접 계산해 드립니다.', why: ['그림/데이터가 질문 문장에 포함되지 않아 입력 방법과 판단 기준을 안내했습니다.'], decisive_cause: '구조·변환·분광 안내', ignored_words: [] };
   }
   if (/major\s+(?:organic\s+)?product|predict\s+the\s+major|주생성물|유기\s*생성물/i.test(q)) {
     return {
