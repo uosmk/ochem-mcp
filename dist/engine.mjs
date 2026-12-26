@@ -4902,6 +4902,223 @@ function howToGuideSolve(q) {
 
 
 
+
+// ============================================================================
+// PHASE 28: SEMANTIC FRAME PARSER & MICRO-CAUSAL ELECTRON-DENSITY SIMULATOR
+// ============================================================================
+
+function _p28AnalyzeElectronicGraph(smiles) {
+  let m;
+  try { m = Mol.parse(smiles); } catch { return null; }
+  if (!m || !m.a || !m.a.length) return null;
+  const EN = typeof _EN_BASE !== 'undefined' ? _EN_BASE : { H:2.20, C:2.55, N:3.04, O:3.44, F:3.98, P:2.19, S:2.58, Cl:3.16, Br:2.96, I:2.66, B:2.04, Si:1.90 };
+  const arom = m.arom ? m.arom() : new Set();
+
+  const electrophiles = [];
+  const nucleophiles = [];
+  const acidicSites = [];
+  const leavingGroups = [];
+  let hasHBondDonor = false;
+  let hasHBondAcceptor = false;
+  let maxDeltaEN = 0;
+
+  for (let i = 0; i < m.a.length; i++) {
+    const atom = m.a[i];
+    const el = atom.e;
+    const enI = EN[el] || 2.5;
+    const nbs = m.nb(i);
+    const hCnt = m.H(i);
+
+    // Compute bond-order weighted polarization sum (positive = electron-poor delta+, negative = electron-rich delta-)
+    let pol = (atom.q || 0) * 1.5;
+    let hasDoubleO = false, hasTripleN = false, hasHal = null, hasDoubleC = false;
+    let cDeg = 0;
+    for (const j of nbs) {
+      const nbEl = m.a[j].e;
+      const ord = m.bond(i, j);
+      const enJ = EN[nbEl] || 2.5;
+      const d = enJ - enI;
+      if (Math.abs(d) > maxDeltaEN) maxDeltaEN = Math.abs(d);
+      pol += ord * d;
+      if (nbEl === 'O' && ord === 2) hasDoubleO = true;
+      if (nbEl === 'N' && ord === 3) hasTripleN = true;
+      if (nbEl === 'C' && ord >= 2) hasDoubleC = true;
+      if (nbEl === 'C') cDeg++;
+      if (/^(Cl|Br|I|F)$/.test(nbEl) && ord === 1) hasHal = nbEl;
+    }
+
+    // Hydrogen bonding detection
+    if ((el === 'O' || el === 'N') && hCnt > 0) hasHBondDonor = true;
+    if (el === 'O' || el === 'N' || el === 'F') hasHBondAcceptor = true;
+
+    // 1) Electrophilic carbon centers (delta+)
+    if (el === 'C') {
+      if (hasDoubleO) {
+        const hasCl = nbs.some(j => m.a[j].e === 'Cl');
+        const hasOH = nbs.some(j => m.a[j].e === 'O' && m.bond(i, j) === 1 && m.H(j) > 0);
+        const hasOR = nbs.some(j => m.a[j].e === 'O' && m.bond(i, j) === 1 && m.H(j) === 0);
+        const hasN = nbs.some(j => m.a[j].e === 'N' && m.bond(i, j) === 1);
+        const kind = hasCl ? '산염화물 카보닐 탄소(최강 친전자체, Cl⁻ 이탈기 + 강한 −I)'
+          : hasOH ? '카복실산 카보닐 탄소(C=O 분극 δ⁺, ΔEN=0.89)'
+          : hasOR ? '에스터 카보닐 탄소(C=O 분극 δ⁺, 친핵성 아실 치환 자리)'
+          : hasN ? '아마이드 카보닐 탄소(N의 +R 공명으로 친전자성 약화)'
+          : (hCnt > 0 ? '알데하이드 카보닐 탄소(강한 δ⁺ + 작은 입체장애)' : '케톤 카보닐 탄소(C=O 분극 δ⁺, π* LUMO 수용 자리)');
+        electrophiles.push(`C#${i+1}: **${kind}** (편극도 +${pol.toFixed(2)})`);
+      } else if (hasHal && !arom.has(i)) {
+        const degLabel = cDeg === 0 ? '메틸' : `${cDeg}°`;
+        const mechHint = cDeg <= 1 ? 'SN2 이면공격 우세' : (cDeg === 2 ? 'SN2/E2 경쟁(염기·용매 의존)' : '입체장애 커서 SN1/E1/E2 우세');
+        electrophiles.push(`C#${i+1} (${degLabel} C–${hasHal}): **할로젠 유도효과(−I)로 δ⁺ 친전자성 탄소** (${mechHint})`);
+      } else if (hasTripleN) {
+        electrophiles.push(`C#${i+1} (C≡N): **나이트릴 친전자성 탄소** (N의 강한 전기음성도 분극)`);
+      }
+      // Alpha-C-H acidity next to C=O
+      const adjCO = nbs.some(j => m.a[j].e === 'C' && m.nb(j).some(k => m.a[k].e === 'O' && m.bond(j, k) === 2));
+      if (adjCO && hCnt > 0 && !arom.has(i)) {
+        acidicSites.push(`C#${i+1}의 α-수소(${hCnt}개): 인접 C=O로 짝염기(엔올레이트) 공명 안정화 → 약산성(강염기 반응 자리)`);
+      }
+    }
+
+    // 2) Nucleophilic / Basic sites (delta- / lone pairs / pi bonds)
+    if (el === 'N' && atom.q <= 0) {
+      const lp = atom.q < 0 ? 2 : 1;
+      nucleophiles.push(`N#${i+1}: **비공유전자쌍 ${lp}개 보유 (δ⁻, ΔEN 편극 ${pol.toFixed(2)})** → 루이스 염기 및 친핵체 중심`);
+    } else if (el === 'O' && atom.q <= 0) {
+      const isCarbO = nbs.some(j => m.a[j].e === 'C' && m.bond(i, j) === 2);
+      nucleophiles.push(`O#${i+1}: **비공유전자쌍 2개 (δ⁻, EN=3.44)** → ${isCarbO ? '산 촉매 양성자화(C=O 활성화) 및 수소결합 받개 자리' : '약한 친핵체·수소결합 중심'}`);
+      if (hCnt > 0) {
+        const onCO = nbs.some(j => m.a[j].e === 'C' && m.nb(j).some(k => k !== i && m.a[k].e === 'O' && m.bond(j, k) === 2));
+        const onArom = nbs.some(j => arom.has(j));
+        acidicSites.unshift(onCO ? `O#${i+1}–H (카복실산): 짝염기 RCOO⁻의 동등한 O–O 공명 안정화 → 강한 유기산(pKa ≈ 4–5)`
+          : onArom ? `O#${i+1}–H (페놀): 짝염기 음전하가 벤젠 고리로 공명 분산 → 약산성(pKa ≈ 10)`
+          : `O#${i+1}–H (알코올): 산성 양성자(pKa ≈ 16) 및 분자 간 수소결합 주개`);
+      }
+    } else if (el === 'S' && atom.q <= 0) {
+      nucleophiles.push(`S#${i+1}: **큰 원자 반지름·고편극성 비공유전자쌍** → 매우 강한 친핵체 중심`);
+    } else if (el === 'C' && hasDoubleC && !arom.has(i) && !electrophiles.some(x => x.includes(`C#${i+1}`))) {
+      if (!nucleophiles.some(x => x.includes('π 결합'))) {
+        nucleophiles.push(`C=C π 결합: 핵 축 위아래로 노출된 **전자 풍부 π 구름** → 친전자성 첨가(H⁺, Br₂ 등)의 친핵체 역할`);
+      }
+    }
+
+    // 3) Leaving groups
+    if (/^(I|Br|Cl)$/.test(el) && nbs.length === 1 && !arom.has(nbs[0])) {
+      const lgRank = el === 'I' ? '최상급 이탈기(HI pKa≈−10)' : el === 'Br' ? '우수한 이탈기(HBr pKa≈−9)' : '좋은 이탈기(HCl pKa≈−7)';
+      leavingGroups.push(`${el}#${i+1}⁻: ${lgRank}`);
+    }
+  }
+
+  if (arom.size >= 6) {
+    nucleophiles.push('방향족 π 전자계(4n+2): 전자가 풍부하지만 방향족성 보존을 위해 첨가 대신 **친전자성 방향족 치환(EAS)** 수행');
+  }
+
+  return { electrophiles, nucleophiles, acidicSites, leavingGroups, hasHBondDonor, hasHBondAcceptor, maxDeltaEN, aromSize: arom.size };
+}
+
+function _p28MicroCausalFrameSolve(q) {
+  if (!q || (typeof _OFFTOPIC_BLOCK !== 'undefined' && _OFFTOPIC_BLOCK.test(q))) return null;
+  const ents = _p25ExtractEntities(q);
+
+  // Predicate 1: Reactive Site / Partial Charge / Electrophile-Nucleophile Role Analysis on ANY Molecule
+  const isSitePred = /(?:반응\s*자리|어느\s*(?:탄소|원자|자리|부분)|어디가\s*(?:공격|반응)|부분\s*전하|전자\s*밀도|친전자체(?:야|인가|인지|로)|친핵체(?:야|인가|인지|로)|왜\s*반응성|친핵성\s*첨가.*왜|반응성\s*분석)/i.test(q);
+  if (isSitePred && ents.mols.length >= 1) {
+    const target = ents.mols[0];
+    try {
+      const mInfo = T.call('molecule', { molecule: target.queryName || target.name });
+      if (mInfo && mInfo.ok && mInfo.smiles) {
+        const sim = _p28AnalyzeElectronicGraph(mInfo.smiles);
+        if (sim) {
+          const sections = [];
+          sections.push(`**${target.name} (${mInfo.formula}, SMILES: ${mInfo.smiles}) 전자밀도·반응 자리 제1원리 분석**`);
+          if (sim.electrophiles.length) sections.push(`• **친전자성 자리 (δ⁺, 친핵체 공격 수용):**\n  - ` + sim.electrophiles.slice(0, 3).join('\n  - '));
+          if (sim.nucleophiles.length) sections.push(`• **친핵성·염기성 자리 (δ⁻ / 비공유전자쌍 / π 전자):**\n  - ` + sim.nucleophiles.slice(0, 3).join('\n  - '));
+          if (sim.acidicSites.length) sections.push(`• **산성 양성자(H⁺) 자리:**\n  - ` + sim.acidicSites.slice(0, 2).join('\n  - '));
+          if (sim.leavingGroups.length) sections.push(`• **이탈기 후보:** ` + sim.leavingGroups.join(', '));
+          if (!sim.electrophiles.length && !sim.nucleophiles.length) {
+            sections.push('• 뚜렷한 극성 결합(δ⁺/δ⁻)이나 π 결합이 없는 포화 탄화수소로, 이온 반응에 비활성이며 라디칼 치환만 가능합니다.');
+          }
+          return {
+            answered: true,
+            method: '미시 인과 전자밀도 시뮬레이터 (Micro-Causal)',
+            answer: sections.join('\n'),
+            why: [`분자 그래프(${mInfo.smiles})의 모든 결합에 폴링 전기음성도 차이(ΔEN)·비공유전자쌍·이탈기·π 결합을 직접 계산해 반응 자리를 도출했습니다.`],
+            decisive_cause: `${target.name} 전자밀도 분석`,
+            ignored_words: []
+          };
+        }
+      }
+    } catch {}
+  }
+
+  // Predicate 2: Causal "WHY" on Molecule Solubility / Boiling Point / Acidity / Reactivity derived directly from Graph!
+  const isWhyPred = /왜|이유|까닭|때문/.test(q);
+  if (isWhyPred && ents.mols.length >= 1 && !/비교|차이|반응\s*생성물/.test(q)) {
+    const target = ents.mols[0];
+    const wantsSolOrBP = /물에.*녹|용해도|끓는점|비점|수소\s*결합/.test(q);
+    const wantsAcid = /산성|pKa|신맛/.test(q);
+    const wantsBase = /염기성|알칼리/.test(q);
+    const wantsEAS = /치환.*첨가|첨가.*치환|방향족/.test(q);
+    if (wantsSolOrBP || wantsAcid || wantsBase || wantsEAS) {
+      try {
+        const mInfo = T.call('molecule', { molecule: target.queryName || target.name });
+        if (mInfo && mInfo.ok && mInfo.smiles) {
+          const sim = _p28AnalyzeElectronicGraph(mInfo.smiles);
+          if (sim) {
+            const reasons = [];
+            if (wantsSolOrBP) {
+              if (sim.hasHBondDonor) {
+                reasons.push(`**분자 간 수소결합(O–H 또는 N–H):** ${target.name}(${mInfo.formula})은 수소결합 주개와 받개를 모두 가져 분자 간 인력이 매우 강하므로 끓는점이 높고 물(H₂O)과 수소결합을 형성해 잘 녹습니다.`);
+              } else if (sim.hasHBondAcceptor && sim.maxDeltaEN >= 0.5) {
+                reasons.push(`**쌍극자-쌍극자 인력 및 수소결합 받개:** 자체 O–H/N–H는 없어 알코올보다 끓는점은 낮지만, 전기음성도가 큰 산소/질소(ΔEN=${sim.maxDeltaEN.toFixed(2)})가 물의 H와 수소결합을 받아 소형 분자는 물에 잘 녹습니다.`);
+              } else {
+                reasons.push(`**무극성·런던 분산력 우세:** 극성 결합(최대 ΔEN=${sim.maxDeltaEN.toFixed(2)})과 수소결합 자리가 없어 물과 섞이지 않고 끓는점이 분자량·표면적(분산력)에 의해서만 결정됩니다.`);
+              }
+            }
+            if (wantsAcid && sim.acidicSites.length) {
+              reasons.push(`**산성도 원인 (ARIO 짝염기 안정화):** ${sim.acidicSites[0]}${mInfo.pKa != null ? ` (예측 pKa ≈ ${mInfo.pKa})` : ''}`);
+            }
+            if (wantsBase && sim.nucleophiles.length) {
+              reasons.push(`**염기성 원인:** ${sim.nucleophiles[0]}`);
+            }
+            if (wantsEAS && sim.aromSize >= 6) {
+              reasons.push(`**방향족성 보존(휘켈 4n+2):** 첨가 반응은 안정한 방향족 고리 공명을 깨뜨려 에너지가 크게 높아지므로, 중간체 생성 후 H⁺를 잃어 방향족성을 회복하는 **친전자성 방향족 치환(EAS)**을 선호합니다.`);
+            }
+            if (reasons.length) {
+              return {
+                answered: true,
+                method: '미시 인과 분자 추론 (Micro-Causal)',
+                answer: `**${target.name} (${mInfo.formula}) 인과 분석:**\n• ` + reasons.join('\n• '),
+                why: [`분자 그래프(${mInfo.smiles})의 수소결합·극성·공명 안정화 구조를 직접 분석해 원인을 도출했습니다.`],
+                decisive_cause: `${target.name} 인과 도출`,
+                ignored_words: []
+              };
+            }
+          }
+        }
+      } catch {}
+    }
+  }
+
+  // Predicate 3: Causal "WHY" on Elements ("탄소가 왜 결합을 4개 해?", "탄소가 왜 생명체/유기화합물의 중심이야?")
+  if (isWhyPred && ents.els.length >= 1 && !ents.mols.length) {
+    const sym = ents.els[0].sym;
+    if (sym === 'C' && /4\s*개|사면체|생명|중심|뼈대|다양|유기\s*화합물|사슬/.test(q)) {
+      return {
+        answered: true,
+        method: '제1원리 원소 인과 도출 (Micro-Causal)',
+        answer: '**탄소(C, 원자번호 6, 2주기 14족)가 4결합을 맺고 유기·생명화합물의 중심 골격이 되는 이유:**\n'
+          + '• **원자가 전자 4개 & 옥텟 완성:** 최외각 전자배치가 $2s^2 2p^2$이므로 4개의 전자를 더 공유해 옥텟(8전자)을 채우려 하며, $sp^3/sp^2/sp$ 혼성으로 단일·이중·삼중결합을 모두 만듭니다.\n'
+          + '• **탁월한 연쇄성(Catenation):** C–C 결합에너지(348 kJ/mol)가 Si–Si(222 kJ/mol)보다 훨씬 강해 수천 개 탄소가 사슬·가지·고리로 이어져도 안정합니다.\n'
+          + '• **중간 전기음성도(2.55):** 전자를 일방적으로 잃거나 빼앗지 않고 H·O·N·S·할로젠과 모두 안정한 공유결합을 형성해 무한한 구조 다양성을 만듭니다.',
+        why: ['탄소의 전자배치(2s²2p²), 결합에너지(C–C), 전기음성도(2.55)로부터 제1원리로 도출했습니다.'],
+        decisive_cause: '탄소 4가 결합 및 연쇄성',
+        ignored_words: []
+      };
+    }
+  }
+
+  return null;
+}
+
 // ============================================================================
 // PHASE 27: COMPOSITIONAL SEMANTIC PARSER (SUBJECT x ASPECT) & DERIVATION
 // ============================================================================
@@ -5527,7 +5744,7 @@ function _p25ExtractEntities(q) {
   // Detect molecule names/formulas via T.call('molecule') on candidate tokens
   const mols = [];
   const stopMol = /^(IR|NMR|1H|13C|MS|UV|pH|pKa|SN1|SN2|E1|E2|R\/S|E\/Z|IHD|IUPAC|왜|뭐야|어때|그럼|아니라|말고|대신|전자|결합|옥텟|규칙|이상|이하|초과|예외|이유|방법|차이|비교|예시|분자량|분자식|작용기|혼성화|입체이성질체|끓는점|산성|염기|용매|시약|생성물|주생성물|반응|처리|바꾸면|쓰면|넣으면|하면|알려줘|설명해줘)$/i;
-  const toks = q.replace(/[?？!.,'"()\[\]]/g, ' ').split(/\s+/).filter(Boolean);
+  const toks = q.replace(/[?？!.,'"]/g, ' ').split(/\s+/).filter(Boolean);
   for (const rawT of toks) {
     const clean = rawT.replace(/(에서는|에서|에게|으로|로|은|는|이|가|을|를|의|에|와|과|도|만|랑|이야|야|인가요|인가|예요|이에요)$/,'');
     if (!clean || clean.length < 2 || stopMol.test(clean)) continue;
@@ -5855,6 +6072,9 @@ function _p25AskOfflineEntry(a, runCoreFn) {
   }
   if (!res && !dstCtx.isOffTopic) {
     res = _p27CompositionalDerive(effectiveQ);
+  }
+  if (!res && !dstCtx.isOffTopic) {
+    res = _p28MicroCausalFrameSolve(effectiveQ);
   }
 
   // Step 4: Core Deterministic Pipeline (Phases 1-24)
