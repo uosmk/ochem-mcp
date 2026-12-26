@@ -1481,8 +1481,8 @@ const LIST=[
 {name:'stereo_relation',description:'입체 표시가 있는 두 SMILES의 관계(같은 분자, 거울상, 부분입체, 구조 이성질체)를 정한다. meso 확인은 한 분자와 모든 중심을 뒤집은 분자를 넣는다.',inputSchema:S({a:str('SMILES'),b:str('SMILES')}),run:a=>{const r=Stereo.relation(a.a.trim(),a.b.trim());if(!r)throw err('SMILES를 읽지 못했습니다.');return{relation:r}}},
 {name:'reason_from_text',description:'주어진 자료 문장만으로 질문에 답하고, 쓴 문장을 순서대로 준다. 자료에 없으면 모른다고 한다. 과목은 상관없다. 문장 예: "A가 늘면 B가 줄어든다", "A는 B보다 크다", "A는 B의 한 종류다", "B에는 A가 필요하다".',inputSchema:S({text:str('자료. 한 문장에 한 사실'),question:str('질문')}),run:a=>{if(a.text.length>40000)throw err('자료가 너무 깁니다(4만 자까지).');const s=new Learn.Store().load(a.text),r=s.ask(a.question);return{understood:s.src.length,not_understood:s.bad.slice(0,30),answer:r?r.t:'이 자료로는 답할 수 없습니다.',proven:!!r&&!['unk','?'].includes(r.kind),used:r?r.why:[]}}},
 {name:'search_notes',description:'유기화학 교재 기반 설명 자료에서 관련 글을 찾는다. 개념 질문의 근거로 쓴다. 글이 질문에 답하지 않으면 그 사실을 말할 것.',inputSchema:S({query:str('찾을 말. 영어 용어와 우리말을 함께 적으면 더 잘 찾는다'),limit:{type:'integer',minimum:1,maximum:8}},0,['query']),run:a=>({results:notes(a.query,a.limit||5),source:'OpenStax Organic Chemistry(CC BY-NC-SA 4.0) 기반 학습 자료, 비상업용'})},
-{name:'ask_offline',description:'질문 한 줄을 그대로 넣으면 AI 없이 엔진만으로 답한다. 이해하지 못하면 답하지 않는다. 검산용.',inputSchema:S({question:str('질문')}),run:a=>{
-const q=String(a.question||'').trim();
+{name:'ask_offline',description:'질문 한 줄(및 선택적 이전 대화 상태 session_state)을 넣으면 AI 없이 결정론적 온톨로지·추론 엔진으로 답한다. 다중 턴 맥락 추적(Chemical DST)과 복합 다단계 계산을 지원한다.',inputSchema:S({question:str('질문'),session_state:str('이전 턴에서 반환된 화학 대화 상태 JSON 문자열 (선택)')},null,['question']),run:a=>{return _p25AskOfflineEntry(a,(_qArg)=>{
+const q=String(_qArg||'').trim();
 const stripKo=w=>w.replace(/(에서는|에서|에게|으로|로|은|는|이|가|을|를|의|에|와|과|도|만|랑|이야|야|인가요|인가|예요|이에요|란|이란|일까요|일까)$/,'').trim();
 const ION_MAP={'NH4+':'[NH4+]','H3O+':'[OH3+]','OH-':'[OH-]','NaOH':'[OH-]','KOH':'[OH-]','CH3COO-':'CC(=O)[O-]','CH3CO2-':'CC(=O)[O-]','AcO-':'CC(=O)[O-]','CN-':'[C-]#N','NaCN':'[C-]#N','NH2-':'[NH2-]','NaNH2':'[NH2-]','CH3O-':'C[O-]','NaOMe':'C[O-]','NaOCH3':'C[O-]','EtO-':'CC[O-]','NaOEt':'CC[O-]','t-BuO-':'CC(C)(C)[O-]','t-BuOK':'CC(C)(C)[O-]','CH3COOH':'CC(=O)O','CH3CO2H':'CC(=O)O','CF3COOH':'FC(F)(F)C(=O)O','CF3CO2H':'FC(F)(F)C(=O)O','CH2=CH2':'C=C','H2O':'O','NH3':'N','HCl':'Cl','HBr':'Br'};
 const normTok=t=>ION_MAP[t]||t;
@@ -2137,7 +2137,7 @@ if(/\bIR\b|NMR|cm-1|스펙트럼|피크/i.test(q)&&!/질량\s*스펙트럼|M\+2/
 
 // === Phase 16 Typo-Tolerant Normalization + First-Principles + GenChem + Tutor ===
 const _normRes = normalizeChemQuery(q);
-const qN = _normRes.q || q;
+let qN = _normRes.q || q;
 const _attachFixes = (res) => {
   if (res && _normRes.fixes.length) {
     res.why = [...(res.why || []), '오타·표기 자동 보정: ' + _normRes.fixes.join(', ')];
@@ -2145,6 +2145,12 @@ const _attachFixes = (res) => {
   return res;
 };
 
+// === Phase 24 Contrastive Negation Filter & First-Principles Bonding/Octet-Exception Engine ===
+qN = _applyNegationFilter(qN);
+{
+  const bo = bondingOctetSolve(qN);
+  if (bo) return _attachFixes(bo);
+}
 // === Phase 17 Periodic Table (118 Elements) & Essential Compound Engine ===
 {
   const pt = periodicTableSolve(qN);
@@ -2198,7 +2204,14 @@ const _attachFixes = (res) => {
 }
 
 const r=Brain.ask(qN);
-if(r.src!=='멈춤'){let ansT=r.t||'';if(/아래와 같아요|다음과 같아요/.test(ansT)&&r.why&&r.why.length)ansT+=' '+r.why.join(' ');return{answered:true,method:r.src,answer:ansT,why:r.why||[],decisive_cause:r.key||null,ignored_words:r.skip||[]};}
+if(r.src!=='멈춤'){
+  let ansT=r.t||'';
+  if(/아래와 같아요|다음과 같아요/.test(ansT)&&r.why&&r.why.length)ansT+=' '+r.why.join(' ');
+  const _mismatch = _isSubjectMismatchFallback(qN, r.src, ansT);
+  if(!_mismatch){
+    return{answered:true,method:r.src,answer:ansT,why:r.why||[],decisive_cause:r.key||null,ignored_words:r.skip||[]};
+  }
+}
 
 const KO_EN=[
   [/디엘스[\s-]*알더|Diels[\s-]*Alder/i,'Diels-Alder'],
@@ -2264,7 +2277,7 @@ if(ns&&ns.length&&ns[0].match>=0.6)return{answered:true,method:'개념노트',an
   const kbAns = kbSearch(q);
   if (kbAns) return kbAns;
 }
-return{answered:false,method:r.src,answer:r.t,why:r.why||[],decisive_cause:r.key||null,ignored_words:r.skip||[]};}}];
+return{answered:false,method:r.src,answer:r.t,why:r.why||[],decisive_cause:r.key||null,ignored_words:r.skip||[]};});}}];
 let brain=null;function notes(q,n){brain??=new Ask.Brain({P:DATA.P,Q:[],terms:DATA.terms},null);const R=brain.rank(q);return brain.pick(R.r,n).map(x=>({title:x.d.h,text:x.d.x,match:r2(x.cov)}))}
 
 let _KB = null;
@@ -4883,6 +4896,566 @@ function howToGuideSolve(q) {
     }
   }
   return null;
+}
+
+
+
+// ============================================================================
+// PHASE 25: SERVER-SIDE CHEMICAL DST, MULTI-TURN CQR, MULTI-HOP & VERIFY GATE
+// ============================================================================
+
+function _p25TypoPreClean(raw) {
+  let s = String(raw || '').trim();
+  const fixes = [];
+  const rules = [
+    [/이상으[롶롢롷로]결합/g, '이상으로 결합', '이상으롶결합→이상으로 결합'],
+    [/으롶/g, '으로 ', '으롶→으로'],
+    [/가능하ㄴ/g, '가능한', '가능하ㄴ→가능한'],
+    [/어덯게|어떡해|어떻개/g, '어떻게', '어떻게 오타 보정'],
+    [/전자쌍(?:을|이)?\s*4\s*개\s*(?:넘게|이상|초과)/g, '8개 전자 초과 옥텟 확장', '전자쌍 4개 초과→옥텟 확장'],
+    [/전자를?\s*8\s*개\s*(?:넘게|이상|초과)/g, '8개 전자 이상 옥텟 확장', '8개 전자 초과→옥텟 확장'],
+    [/옥텟(?:을|이)?\s*(?:넘|초과|깨|위반|확장)/g, '옥텟 확장 예외', null],
+    [/팔전자\s*규칙/g, '옥텟 규칙', null],
+    [/초원자가/g, '초원자가 옥텟 확장', null],
+    [/([A-Z][a-z]?)가\s*([0-9]+)개/g, '$1가 $2개', null]
+  ];
+  for (const [re, rep, note] of rules) {
+    if (re.test(s)) {
+      s = s.replace(re, rep);
+      if (note) fixes.push(note);
+    }
+  }
+  return { q: s.replace(/\s+/g, ' ').trim(), fixes };
+}
+
+function _p25ExtractEntities(q) {
+  const els = [];
+  const el = typeof _detectPrimaryElement === 'function' ? _detectPrimaryElement(q) : null;
+  if (el) els.push({ sym: el[1], ko: el[2], period: el[6], group: el[5] });
+
+  // Detect explicit chemistry reagent / solvent tokens
+  const reagMatch = q.match(/\b(NaBH4|LiAlH4|DIBAL-?H?|NaOEt|NaOMe|t-?BuOK|KOtBu|NaOH|KOH|PCC|DMP|KMnO4|CrO3|O3|HBr|HCl|HI|Br2|Cl2|H2SO4|HNO3|AlCl3|FeBr3|BH3|OsO4|mCPBA|SOCl2|PBr3|TsCl|LDA|DMSO|DMF|THF|EtOH|MeOH|H2O|CH2Cl2|DCM|acetone|아세톤|에탄올|물)\b/i);
+  const reagent = reagMatch ? reagMatch[1] : null;
+
+  // Detect molecule names/formulas via T.call('molecule') on candidate tokens
+  const mols = [];
+  const stopMol = /^(IR|NMR|1H|13C|MS|UV|pH|pKa|SN1|SN2|E1|E2|R\/S|E\/Z|IHD|IUPAC|왜|뭐야|어때|그럼|아니라|말고|대신|전자|결합|옥텟|규칙|이상|이하|초과|예외|이유|방법|차이|비교|예시|분자량|분자식|작용기|혼성화|입체이성질체|끓는점|산성|염기|용매|시약|생성물|주생성물|반응|처리|바꾸면|쓰면|넣으면|하면|알려줘|설명해줘)$/i;
+  const toks = q.replace(/[?？!.,'"()\[\]]/g, ' ').split(/\s+/).filter(Boolean);
+  for (const rawT of toks) {
+    const clean = rawT.replace(/(에서는|에서|에게|으로|로|은|는|이|가|을|를|의|에|와|과|도|만|랑|이야|야|인가요|인가|예요|이에요)$/,'');
+    if (!clean || clean.length < 2 || stopMol.test(clean)) continue;
+    // Skip pure element names/symbols already captured
+    if (el && (clean === el[1] || clean === el[2])) continue;
+    if (reagent && clean.toLowerCase() === reagent.toLowerCase()) continue;
+    const altClean = clean
+      .replace(/메테인/g, '메탄').replace(/에테인/g, '에탄').replace(/프로페인/g, '프로판')
+      .replace(/부테인/g, '부탄').replace(/펜테인/g, '펜탄').replace(/헥세인/g, '헥산')
+      .replace(/헵테인/g, '헵탄').replace(/옥테인/g, '옥탄').replace(/노네인/g, '노난')
+      .replace(/데케인/g, '데칸').replace(/사이클로/g, '시클로');
+    try {
+      let m = T.call('molecule', { molecule: clean });
+      if ((!m || !m.ok) && altClean !== clean) m = T.call('molecule', { molecule: altClean });
+      if (m && m.ok && m.smiles) {
+        if (!mols.some(x => x.smiles === m.smiles)) {
+          mols.push({ name: clean, queryName: (m.ok ? (T.call('molecule',{molecule:clean}).ok ? clean : altClean) : clean), smiles: m.smiles, formula: m.formula });
+        }
+      }
+    } catch {}
+  }
+
+  // Detect semantic intent
+  let intent = null;
+  if (/(?:옥텟|팔전자|8\s*개.*(?:전자|결합)|초원자가|확장\s*옥텟|10\s*개|12\s*개)/i.test(q)) intent = 'octet_hypervalency';
+  else if (/(?:SN1|SN2|E1|E2|치환|제거|친핵체|이탈기|용매)/i.test(q)) intent = 'sn_e_mech';
+  else if (/(?:IR|NMR|MS|스펙트럼|피크|신호|cm-1|ppm)/i.test(q)) intent = 'spectroscopy';
+  else if (/(?:pKa|산성|염기성|ARIO|완충|pH|짝염기)/i.test(q)) intent = 'acid_base';
+  else if (/(?:이름|명명|IUPAC|읽는\s*법)/i.test(q)) intent = 'naming';
+  else if (/(?:R\/S|E\/Z|입체|카이랄|거울상|부분입체|메소|이성질체)/i.test(q)) intent = 'stereochem';
+  else if (/(?:합성|역합성|만들|바꾸|반응|생성물|시약)/i.test(q)) intent = 'synthesis_react';
+  else if (/(?:분자량|몰질량|몰수|희석|반감기|농도)/i.test(q)) intent = 'quant_calc';
+  else if (/(?:왜|이유|원인|까닭)/i.test(q)) intent = 'causal_why';
+  else if (/(?:차이|비교|달라|구분)/i.test(q)) intent = 'compare';
+  else if (/(?:뭐야|무엇|뜻|정의|개념)/i.test(q)) intent = 'concept_def';
+
+  const primaryEntity = mols.length ? mols[0].name : (els.length ? els[0].sym : null);
+  return { els, mols, reagent, intent, primaryEntity };
+}
+
+function _p25ReplaceEntityInQuestion(prevQ, oldEnt, newEnt) {
+  if (!prevQ || !newEnt) return newEnt;
+  if (oldEnt) {
+    // Handle Korean particle adjustment lightly by replacing entity stem
+    const escaped = oldEnt.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp('(^|[\\s,(])' + escaped + '(?=[가-힣]|\\s|$|[?？.,!\\)])', 'g');
+    if (re.test(prevQ)) {
+      return prevQ.replace(re, '$1' + newEnt);
+    }
+  }
+  return newEnt + ' — ' + prevQ;
+}
+
+function _p25RewriteWithDST(rawQ, prevState) {
+  const notes = [];
+  let q = rawQ;
+  const excluded = new Set(prevState && Array.isArray(prevState.excludedEntities) ? prevState.excludedEntities : []);
+
+  // Never hijack off-topic questions with old chemistry context!
+  if (typeof _OFFTOPIC_BLOCK !== 'undefined' && _OFFTOPIC_BLOCK.test(q)) {
+    return { q, notes, excluded: [...excluded], carriedIntent: null, wasRewritten: false, isOffTopic: true };
+  }
+
+  // 1) Contrastive Negation Correction: "수소가 아니라 S", "S 말고 P", "SN1이 아니라 SN2"
+  const negM = q.match(/^(.{1,22}?)(?:이|가|은|는)?\s*(?:아니라|말고|아닌|대신)\s+(.+)$/);
+  if (negM && q.length <= 36 && !/왜.*아니라/.test(q)) {
+    const negPart = negM[1].trim();
+    const posPart = negM[2].trim().replace(/[?？.!]+$/, '');
+    if (negPart) excluded.add(negPart);
+    const negEl = typeof _detectPrimaryElement === 'function' ? _detectPrimaryElement(negPart) : null;
+    if (negEl) { excluded.add(negEl[1]); excluded.add(negEl[2]); }
+    // Ensure posPart is NOT in excluded
+    excluded.delete(posPart);
+    const posEl = typeof _detectPrimaryElement === 'function' ? _detectPrimaryElement(posPart) : null;
+    if (posEl) { excluded.delete(posEl[1]); excluded.delete(posEl[2]); }
+
+    if (prevState && prevState.lastQuestion) {
+      if (prevState.activeIntent === 'octet_hypervalency' && posEl) {
+        q = posEl[1] + '가 8개의 전자 이상으로 결합 가능한 이유는?';
+      } else {
+        q = _p25ReplaceEntityInQuestion(prevState.lastQuestion, prevState.primaryEntity || negPart, posPart);
+      }
+      notes.push(`다중 턴 정정 반영: '${negPart}' 제외 → '${posPart}' 기준으로 이전 질문 맥락 계승`);
+      return { q, notes, excluded: [...excluded], carriedIntent: prevState.activeIntent, wasRewritten: true, isOffTopic: false };
+    } else {
+      q = posPart;
+      notes.push(`대조 부정 정리: '${negPart}' 제외 → '${posPart}'`);
+      return { q, notes, excluded: [...excluded], carriedIntent: null, wasRewritten: true, isOffTopic: false };
+    }
+  }
+
+  // If no previous state, return as-is
+  if (!prevState || !prevState.lastQuestion) {
+    return { q, notes, excluded: [...excluded], carriedIntent: null, wasRewritten: false, isOffTopic: false };
+  }
+
+  // 2) Short Entity Substitution Follow-up: "그럼 P는?", "탄소는?", "XeF4는 어때?", "붕소는?", "그럼 페놀은?"
+  const subM = q.match(/^(?:그럼|그러면|그렇다면|그냥|이번엔|이번에는|혹시|아|또)?\s*([A-Za-z0-9가-힣\-()]{1,22}?)(?:은|는|이|가|도)?\s*(?:어때|어때요|어떻|어떤가|어떤가요|경우는|경우엔|말이야)?\s*[?？!]*$/);
+  if (subM && q.length <= 26 && !/^(왜|이유|예시|설명|비교|차이|분자량|분자식|IR|NMR|pKa|혼성화|작용기|입체|메커니즘|더\s*쉽게|자세히)/.test(subM[1])) {
+    const cand = subM[1].trim();
+    const candEnt = _p25ExtractEntities(cand);
+    if (cand && (candEnt.els.length || candEnt.mols.length || /^[A-Z][a-z]?(\d|[A-Z])/.test(cand))) {
+      const targetName = candEnt.mols.length ? candEnt.mols[0].name : (candEnt.els.length ? candEnt.els[0].sym : cand);
+      excluded.delete(targetName);
+      if (prevState.activeIntent === 'octet_hypervalency' && candEnt.els.length) {
+        q = candEnt.els[0].sym + '가 8개의 전자 이상으로 결합 가능한 이유는?';
+      } else {
+        q = _p25ReplaceEntityInQuestion(prevState.lastQuestion, prevState.primaryEntity, targetName);
+      }
+      notes.push(`다중 턴 주제 전환: 이전 질문 맥락에 '${targetName}' 대입`);
+      return { q, notes, excluded: [...excluded], carriedIntent: prevState.activeIntent, wasRewritten: true, isOffTopic: false };
+    }
+  }
+
+  // 3) Condition / Solvent / Reagent Pivot: "용매를 DMSO로 바꾸면?", "t-BuOK 쓰면?", "강염기 쓰면?"
+  const pivotRe = /^(?:그럼|그러면|만약|여기서|거기서)?\s*(?:용매를?|시약을?|조건을?|염기를?|친핵체를?)?\s*(.+?)\s*(?:로|으로)?\s*(?:바꾸면|바꾸면\s*어떻게|쓰면|넣으면|처리하면|가하면|올리면|높이면|낮추면)/;
+  if (pivotRe.test(q) && q.length <= 42 && prevState.primaryEntity) {
+    const curEnt = _p25ExtractEntities(q);
+    if (!curEnt.mols.length && prevState.activeMolecules && prevState.activeMolecules.length) {
+      q = prevState.activeMolecules[0].name + '에 ' + q;
+      notes.push(`다중 턴 조건 변경: 활성 분자 '${prevState.activeMolecules[0].name}' 유지`);
+      return { q, notes, excluded: [...excluded], carriedIntent: prevState.activeIntent, wasRewritten: true, isOffTopic: false };
+    }
+  }
+
+  // 4) Anaphora / Bare Property Follow-up: "분자량은?", "IR 피크는?", "pKa는?", "입체이성질체는?", "그거 작용기는?"
+  const propFollow = q.match(/^(?:그럼|그러면|그거|이거|그\s*분자|그\s*화합물|저거|그것)?\s*(?:의)?\s*(분자량|몰질량|분자식|화학식|작용기|IR(?:\s*피크)?|NMR|1H\s*NMR|13C\s*NMR|pKa|산성도|혼성화|입체이성질체(?:\s*수)?|이성질체|끓는점|비점|이름|IUPAC\s*이름|예시|예시는|왜\s*그래|이유가\s*뭐야|이유는|메커니즘은?)(?:은|는|이|가)?\s*(?:뭐야|얼마야|어때|알려줘|들려줘|들어줘|설명해줘)?[?？!]*$/i);
+  if (propFollow && prevState.primaryEntity) {
+    const propWord = propFollow[1].trim();
+    if (/^(왜\s*그래|이유가\s*뭐야|이유는)$/.test(propWord)) {
+      q = prevState.primaryEntity + ' ' + prevState.lastQuestion + ' 이유';
+    } else if (/^(예시|예시는)$/.test(propWord)) {
+      q = prevState.primaryEntity + ' 대표 화합물 예시 ' + (prevState.activeIntent === 'octet_hypervalency' ? '옥텟 확장' : '');
+    } else {
+      q = prevState.primaryEntity + '의 ' + propWord;
+    }
+    notes.push(`다중 턴 지시어·속성 연결: '${prevState.primaryEntity}'의 ${propWord}`);
+    return { q, notes, excluded: [...excluded], carriedIntent: prevState.activeIntent, wasRewritten: true, isOffTopic: false };
+  }
+
+  // 5) Comparative Follow-up: "둘이 뭐가 달라?", "둘의 차이는?", "그럼 X랑 비교하면?"
+  if (/^(?:그럼|그러면)?\s*(?:둘이|둘의|두\s*개|이\s*둘).*(?:차이|달라|비교|산성|염기|끓는점)/.test(q) && prevState.primaryEntity && prevState.prevPrimaryEntity) {
+    q = prevState.prevPrimaryEntity + '와 ' + prevState.primaryEntity + ' 비교 차이';
+    notes.push(`다중 턴 비교 연결: '${prevState.prevPrimaryEntity}' vs '${prevState.primaryEntity}'`);
+    return { q, notes, excluded: [...excluded], carriedIntent: 'compare', wasRewritten: true, isOffTopic: false };
+  }
+
+  return { q, notes, excluded: [...excluded], carriedIntent: null, wasRewritten: false, isOffTopic: false };
+}
+
+function _p25MultiHopSolve(q) {
+  if (typeof _OFFTOPIC_BLOCK !== 'undefined' && _OFFTOPIC_BLOCK.test(q)) return null;
+  // Detect compound queries asking for >= 2 distinct quantitative/structural properties of a molecule
+  const wantsFormula = /분자식|화학식/.test(q);
+  const wantsMass = /분자량|몰질량/.test(q);
+  const wantsFG = /작용기/.test(q);
+  const wantsIR = /\bIR\b|적외선/i.test(q);
+  const wantsNMR = /\bNMR\b|핵자기/i.test(q);
+  const wantsPKa = /\bpKa\b|산성도/i.test(q);
+  const wantsStereo = /입체이성질체|카이랄|입체중심/.test(q);
+  const wantsHyb = /혼성화|혼성/.test(q);
+  const propCount = [wantsFormula, wantsMass, wantsFG, wantsIR, wantsNMR, wantsPKa, wantsStereo, wantsHyb].filter(Boolean).length;
+
+  // Case A: Reaction -> Product property chain (e.g., "2-브로모부테인에 NaOEt 처리한 주생성물의 분자량과 IR 피크")
+  const hasRxnChain = /(?:처리한|반응한|산화한|환원한|반응\s*후|주생성물의|생성물의)/.test(q) && propCount >= 1;
+  const ents = _p25ExtractEntities(q);
+
+  if (hasRxnChain && ents.mols.length >= 1 && ents.reagent) {
+    try {
+      const rx = T.call('react', { substrate: ents.mols[0].queryName || ents.mols[0].name, reagent: ents.reagent });
+      if (rx && rx.ok && rx.products && rx.products.length) {
+        const prod = Array.isArray(rx.products[0]) ? rx.products[0][0] : rx.products[0];
+        const prodSmi = prod.smiles || prod.smi || prod;
+        const mInfo = T.call('molecule', { molecule: prodSmi });
+        const parts = [];
+        parts.push(`1) 반응 예측 (${ents.mols[0].name} + ${ents.reagent}): 주생성물 ${prod.name || prodSmi} (${prodSmi})`);
+        if (mInfo && mInfo.ok) {
+          const sub = [];
+          if (wantsFormula) sub.push(`분자식 ${mInfo.formula}`);
+          if (wantsMass && mInfo.mass) sub.push(`분자량 ${mInfo.mass} g/mol`);
+          if (wantsFG && mInfo.groups) sub.push(`작용기 ${Array.isArray(mInfo.groups) ? mInfo.groups.join(', ') : mInfo.groups}`);
+          if (wantsStereo) sub.push(`입체중심 ${mInfo.stereocenters ?? 0}개`);
+          if (wantsPKa && mInfo.pKa != null) sub.push(`pKa ≈ ${mInfo.pKa}`);
+          if (sub.length) parts.push(`2) 생성물 구조·물성: ${sub.join(' · ')}`);
+        }
+        if (wantsIR || wantsNMR) {
+          const sp = T.call('spectra', { molecule: prodSmi });
+          if (sp && sp.ok) {
+            const sParts = [];
+            if (wantsIR && (sp.IR || sp.ir) && (sp.IR || sp.ir).length) sParts.push(`IR: ${(sp.IR || sp.ir).slice(0, 3).map(x => typeof x === 'string' ? x : (x.range || x.band || JSON.stringify(x))).join(', ')}`);
+            if (wantsNMR && sp.H1) sParts.push(`¹H NMR 신호 ${sp.H1.length}종`);
+            if (sParts.length) parts.push(`3) 분광 예측: ${sParts.join(' | ')}`);
+          }
+        }
+        return {
+          answered: true,
+          method: '다단계 연쇄 추론 (Multi-Hop)',
+          answer: parts.join('\n'),
+          why: [`반응 엔진(react)으로 주생성물(${prodSmi})을 먼저 계산한 뒤 구조·분광 도구를 연쇄 호출했습니다.`],
+          decisive_cause: prodSmi,
+          ignored_words: []
+        };
+      }
+    } catch {}
+  }
+
+  // Case B: Multi-property single-molecule query (e.g., "아세트산의 분자식, 분자량, pKa 알려줘")
+  if (propCount >= 2 && ents.mols.length >= 1 && !/비교|차이|반응|합성|만들/.test(q)) {
+    const target = ents.mols[0];
+    try {
+      const mInfo = T.call('molecule', { molecule: target.queryName || target.name });
+      if (mInfo && mInfo.ok) {
+        const lines = [];
+        if (wantsFormula && mInfo.formula) lines.push(`• 분자식: ${mInfo.formula} (SMILES: ${mInfo.smiles})`);
+        if (wantsMass && mInfo.mass) lines.push(`• 분자량: ${mInfo.mass} g/mol`);
+        if (wantsFG) lines.push(`• 작용기: ${Array.isArray(mInfo.groups) && mInfo.groups.length ? mInfo.groups.join(', ') : '알케인(특수 작용기 없음)'}`);
+        if (wantsPKa && mInfo.pKa != null) lines.push(`• 가장 산성인 H의 pKa: ≈ ${mInfo.pKa}`);
+        if (wantsHyb && mInfo.hybridization) lines.push(`• 혼성화: ${JSON.stringify(mInfo.hybridization)}`);
+        if (wantsStereo) {
+          const st = T.call('stereoisomers', { molecule: target.queryName || target.name });
+          if (st && st.ok) {
+            lines.push(`• 입체화학: 입체중심 ${mInfo.stereocenters ?? 0}개, 가능한 입체이성질체 ${st.count ?? st.total ?? '계산됨'}개${st.meso ? ' (메소 포함)' : ''}`);
+          } else {
+            lines.push(`• 입체중심: ${mInfo.stereocenters ?? 0}개`);
+          }
+        }
+        if (wantsIR || wantsNMR) {
+          const sp = T.call('spectra', { molecule: target.queryName || target.name });
+          if (sp && sp.ok) {
+            if (wantsIR && (sp.IR || sp.ir) && (sp.IR || sp.ir).length) {
+              lines.push(`• 주요 IR 흡수: ${(sp.IR || sp.ir).slice(0, 4).map(x => typeof x === 'string' ? x : (x.peak || x.range || x.label || JSON.stringify(x))).join(' / ')}`);
+            }
+            if (wantsNMR) {
+              const nmrStr = [
+                sp.h_signals != null ? `¹H 신호 ${sp.h_signals}종` : null,
+                sp.c_signals != null ? `¹³C 신호 ${sp.c_signals}종` : null
+              ].filter(Boolean).join(', ');
+              if (nmrStr) lines.push(`• NMR 예측: ${nmrStr}`);
+            }
+          }
+        }
+        if (lines.length >= 2) {
+          return {
+            answered: true,
+            method: '복합 물성 연쇄 계산 (Multi-Hop)',
+            answer: `${target.name} (${mInfo.formula}) 복합 분석 결과:\n` + lines.join('\n'),
+            why: ['분자 그래프(molecule)·분광(spectra)·입체화학(stereoisomers) 도구를 순차 결합해 계산했습니다.'],
+            decisive_cause: mInfo.formula,
+            ignored_words: []
+          };
+        }
+      }
+    } catch {}
+  }
+  return null;
+}
+
+function _p25DetectMisconception(q) {
+  const checks = [
+    [/공명.*(?:평형|왔다갔다|빠르게\s*변|실제로\s*이동)/, '오개념 점검: 공명 구조들은 서로 평형으로 오가는 별개의 분자가 아니라, 실제 단일 전자 비편재화 구조(공명 혼성체)를 종이 위에 근사 표현한 것입니다.'],
+    [/끓(?:을\s*때|는점).*공유\s*결합.*(?:끊|깨)/, '오개념 점검: 유기 화합물이 끓을 때 끊어지는 것은 분자 내 공유결합이 아니라 분자 간 인력(분산력·쌍극자-쌍극자·수소결합)입니다.'],
+    [/3차.*SN2.*(?:빠르|잘\s*일어)/i, '오개념 점검: SN2는 이면 공격(backside attack)이므로 입체장애가 큰 3차 할로젠화 알킬에서는 사실상 일어나지 않으며, 메틸 > 1차 > 2차 순으로 빠릅니다.'],
+    [/수소.*(?:8개|팔전자|옥텟)\s*(?:채워야|만족해야)/, '오개념 점검: 수소(H)는 1s 오비탈만 가지므로 8개(옥텟)가 아니라 2개(듀엣 규칙)로 껍질이 완성됩니다.']
+  ];
+  for (const [re, msg] of checks) {
+    if (re.test(q)) return msg;
+  }
+  return null;
+}
+
+function _p25VerifyGate(res, q, dstCtx) {
+  if (!res || !res.answered) return res;
+  const ans = String(res.answer || '');
+  // Guard 1: Excluded entity violation on legacy note/card/dict methods
+  if (dstCtx && dstCtx.excluded && dstCtx.excluded.length && /개념노트|핵심카드|용어사전|온톨로지/.test(String(res.method || ''))) {
+    const ents = _p25ExtractEntities(q);
+    const targetSyms = ents.els.map(e => e.sym).concat(ents.els.map(e => e.ko));
+    for (const ex of dstCtx.excluded) {
+      if (ex.length >= 2 && ans.includes(ex) && targetSyms.length && !targetSyms.some(t => ans.includes(t))) {
+        return { answered: false, method: '검증게이트 차단', answer: '', why: [`제외된 대상('${ex}') 중심의 레거시 문서를 검증 게이트에서 차단했습니다.`] };
+      }
+    }
+  }
+  return res;
+}
+
+function _p25AskOfflineEntry(a, runCoreFn) {
+  const rawQ = String(a.question || '').trim();
+  let prevState = null;
+  if (a.session_state) {
+    try {
+      prevState = typeof a.session_state === 'string' ? JSON.parse(a.session_state) : a.session_state;
+    } catch { prevState = null; }
+  }
+
+  // Step 1: Mobile typo & paraphrase pre-clean
+  const cleaned = _p25TypoPreClean(rawQ);
+
+  // Step 2: Chemical DST & Multi-Turn Conversational Query Rewriting (CQR)
+  const dstCtx = _p25RewriteWithDST(cleaned.q, prevState);
+  const effectiveQ = dstCtx.q;
+
+  // Step 3: Multi-Hop Compound Query Decomposer (when >= 2 chained tools needed)
+  let res = null;
+  if (!dstCtx.isOffTopic) {
+    res = _p25MultiHopSolve(effectiveQ);
+  }
+
+  // Step 4: Core Deterministic Pipeline (Phases 1-24)
+  if (!res) {
+    res = runCoreFn(effectiveQ);
+  }
+
+  // Step 5: Deterministic Verification Gate (Subject & Exclusion Consistency)
+  res = _p25VerifyGate(res, effectiveQ, dstCtx);
+
+  // Attach rewrite notes & misconception hint cleanly
+  if (res && res.answered) {
+    const extraWhy = [];
+    if (cleaned.fixes.length) extraWhy.push('오타·표현 보정: ' + cleaned.fixes.join(', '));
+    if (dstCtx.notes.length) extraWhy.push(...dstCtx.notes);
+    if (extraWhy.length) res.why = [...(res.why || []), ...extraWhy];
+
+    const misc = _p25DetectMisconception(rawQ);
+    if (misc && !String(res.answer || '').includes('오개념 점검')) {
+      res.answer = String(res.answer || '') + '\n\n💡 ' + misc;
+    }
+  }
+
+  // Step 6: Build & return updated Chemical Dialogue State S_t
+  const curEnt = _p25ExtractEntities(effectiveQ);
+  const isNewTopic = !dstCtx.wasRewritten && curEnt.primaryEntity && (!prevState || curEnt.primaryEntity !== prevState.primaryEntity);
+  const nextState = {
+    turn: (prevState && prevState.turn ? prevState.turn : 0) + 1,
+    primaryEntity: curEnt.primaryEntity || (prevState ? prevState.primaryEntity : null),
+    prevPrimaryEntity: isNewTopic && prevState ? prevState.primaryEntity : (prevState ? prevState.prevPrimaryEntity : null),
+    activeElements: curEnt.els.length ? curEnt.els : (prevState && !dstCtx.isOffTopic ? prevState.activeElements : []),
+    activeMolecules: curEnt.mols.length ? curEnt.mols : (prevState && !dstCtx.isOffTopic ? prevState.activeMolecules : []),
+    activeReagent: curEnt.reagent || (prevState && dstCtx.wasRewritten ? prevState.activeReagent : null),
+    activeIntent: curEnt.intent || dstCtx.carriedIntent || (prevState && !dstCtx.isOffTopic ? prevState.activeIntent : null),
+    excludedEntities: dstCtx.excluded || [],
+    lastQuestion: dstCtx.isOffTopic ? (prevState ? prevState.lastQuestion : '') : effectiveQ,
+    lastAnswerHead: res && res.answered ? String(res.answer || '').slice(0, 80) : (prevState ? prevState.lastAnswerHead : '')
+  };
+
+  if (res && typeof res === 'object') {
+    res.state = nextState;
+    res.session_state = JSON.stringify(nextState);
+    if (dstCtx.wasRewritten) res.rewritten_question = effectiveQ;
+  }
+  return res;
+}
+
+// ============================================================================
+// PHASE 24: ELEMENT-AWARE OCTET/HYPERVALENCY ENGINE + NEGATION + SUBJECT GUARD
+// ============================================================================
+function _applyNegationFilter(q) {
+  if (!q || typeof q !== 'string' || q.length > 22 || /왜|이유|어떻게|뭐야|무엇/.test(q)) return q;
+  // "수소가 아니라 S", "알코올 말고 페놀", "SN1이 아닌 SN2"
+  const m = q.match(/^(.{1,20}?)(?:이|가|은|는)?\s*(?:아니라|말고|아닌|대신)\s+(.+)$/);
+  if (m && m[2].trim().length >= 1) {
+    return m[2].trim();
+  }
+  return q;
+}
+
+function _detectPrimaryElement(q) {
+  if (!q || typeof _PT === 'undefined') return null;
+  // 0) Classic octet/hypervalent formula prefixes (SF6, PCl5, XeF4, BF3, AlCl3, BeCl2, ClF3, IF7, SiF6)
+  const fmEl = q.match(/\b(Xe|Si|Al|Be|Cl|Br|S|P|B|I)(?:F|Cl|Br|H|O)\d*/);
+  if (fmEl) {
+    for (const row of _PT) if (row[1] === fmEl[1]) return row;
+  }
+  // 1) Explicit element symbol with word boundary / Korean particle (e.g., 'S가', 'P는', 'Xe', 'Cl', 'B')
+  const symMap = new Map();
+  for (const row of _PT) symMap.set(row[1], row);
+  // Check 2-letter symbols first, then 1-letter symbols
+  const syms = [...symMap.keys()].sort((a, b) => b.length - a.length);
+  for (const sym of syms) {
+    // Avoid matching common English/chemistry acronyms or single letters inside words
+    if (sym === 'I' && !/(?:^|[\s,(])I(?:가|는|은|의|와|과|랑|원자|원소|결합|\b)/.test(q)) continue;
+    const re = new RegExp('(?:^|[\\s,(])' + sym + '(?=[가-힣]|$|\\s|[?？.,!\\)])');
+    if (re.test(q)) {
+      // Skip if part of a known multi-letter acronym like SN1, SN2, IR, MS, NMR, CFT, pH, pKa, R/S, E/Z
+      if (sym.length === 1 && new RegExp('(?:SN1|SN2|E1|E2|IR|MS|NMR|CFT|VSEPR|IUPAC|IHD|pH|pKa|pOH|pI|R\\s*S|E\\s*Z|HBr|HCl|HF|HI|NaOH|KOH|PCC|DMP|LDA|THF|DMF|DMSO|NBS|O3|H2O|CO2|NH3|CH4|C6H6)', 'i').test(q)) {
+        // Still allow if the single letter is explicitly followed by a Korean particle like 'S가', 'P는', 'C가'
+        const strictKo = new RegExp('(?:^|[\\s,(])' + sym + '(?:이|가|은|는|의|을|를|도|만|와|과|랑)(?:\\s|$|[?？.,!])');
+        if (!strictKo.test(q)) continue;
+      }
+      return symMap.get(sym);
+    }
+  }
+  // 2) Korean element names (prioritize longer names; skip '수소' if it's inside '수소결합'/'수소화'/'탄화수소')
+  const koEls = [
+    ['황', 'S'], ['인', 'P'], ['염소', 'Cl'], ['브로민', 'Br'], ['브롬', 'Br'], ['아이오딘', 'I'], ['요오드', 'I'],
+    ['제논', 'Xe'], ['크세논', 'Xe'], ['규소', 'Si'], ['실리콘', 'Si'], ['비소', 'As'], ['셀레늄', 'Se'],
+    ['탄소', 'C'], ['질소', 'N'], ['산소', 'O'], ['플루오린', 'F'], ['불소', 'F'], ['붕소', 'B'],
+    ['베릴륨', 'Be'], ['알루미늄', 'Al'], ['수소', 'H'], ['헬륨', 'He']
+  ];
+  for (const [ko, sym] of koEls) {
+    if (ko === '인' && !/(?:^|\s)인(?:이|은|의|원자|원소|\s)/.test(q)) continue;
+    if (ko === '황' && !/(?:^|\s)황(?:이|은|의|원자|원소|\s)/.test(q)) continue;
+    if (ko === '수소' && /수소\s*결합|수소화|탄화수소|수소\s*이온/.test(q)) continue;
+    if (q.includes(ko)) return symMap.get(sym);
+  }
+  return null;
+}
+
+const _HYPERVALENT_EXAMPLES = {
+  S: 'SF₆ (12전자, 팔면체), H₂SO₄ / SO₄²⁻ (결합 6개, 12전자 형식), SF₄ (10전자, 시소형), DMSO',
+  P: 'PCl₅ (10전자, 삼각쌍뿔), PF₆⁻ (12전자), H₃PO₄ / PO₄³⁻ (결합 5개 형식)',
+  Cl: 'ClF₃ (10전자, T자형), ClO₄⁻ (과염소산 이온), ClF₅ (12전자)',
+  Br: 'BrF₃ (10전자), BrF₅ (12전자, 사각피라미드)',
+  I: 'IF₅ (12전자), IF₇ (14전자, 오각쌍뿔), I₃⁻ (10전자, 직선형)',
+  Xe: 'XeF₂ (10전자, 직선형), XeF₄ (12전자, 평면사각형), XeO₃',
+  Si: 'SiF₆²⁻ (12전자, 팔면체 — 2주기 탄소는 CF₆²⁻ 불가!)',
+  As: 'AsF₅ (10전자), AsF₆⁻ (12전자)',
+  Se: 'SeF₆ (12전자), H₂SeO₄'
+};
+
+function bondingOctetSolve(q) {
+  if (_OFFTOPIC_BLOCK.test(q)) return null;
+
+  // Detect octet / expanded octet / hypervalency / >8 electrons / max bonds questions (typo-resilient!)
+  const isOctetQ = /(?:옥텟|팔전자|8\s*개.*(?:전자|이상|넘|초과|결합)|(?:전자|결합).*8\s*개|확장\s*옥텟|초원자가|hypervalen|10\s*개|12\s*개|5\s*개\s*결합|6\s*개\s*결합|옥텟\s*예외|옥텟\s*부족)/i.test(q);
+  const el = _detectPrimaryElement(q);
+
+  if (isOctetQ && el) {
+    const [Z, sym, ko, en, mass, group, period] = el;
+    // A) Period >= 3 elements (S, P, Cl, Br, I, Xe, Si, etc.) — Expanded Octet / Hypervalency!
+    if (period >= 3) {
+      const ex = _HYPERVALENT_EXAMPLES[sym] || (sym + '의 고산화수 할로젠화물·산소산 화합물');
+      return {
+        answered: true,
+        method: '제1원리 결합·오비탈 추론(확장 옥텟)',
+        answer: '**' + ko + ' (' + sym + ', 원자번호 ' + Z + ', ' + period + '주기 ' + group + '족)**이 옥텟 규칙(8전자)을 넘어 **10~12개 전자(확장 옥텟·초원자가 결합)**를 가질 수 있는 이유는 크게 3가지입니다:\n' +
+                '① **' + period + '주기 원자의 큰 원자 반지름:** 2주기(C, N, O, F)보다 원자가 껍질(n=' + period + ')이 훨씬 커서 중심 원자 주변에 5~6개의 치환기를 입체 반발 없이 수용할 수 있습니다.\n' +
+                '② **양자화학적 결합 원리 (3중심-4전자 결합, 3c–4e):** 현대 분자오비탈(MO) 이론에서는 전기음성도가 큰 주변 원자(F, O 등)가 전자를 강하게 끌어당겨 **이온성 공명 기여**와 **3중심-4전자 비편재 결합**을 이루기 때문에, 실제로는 옥텟을 깨지 않고도 5~6배위 결합이 안정화됩니다.\n' +
+                '③ **교과서적 설명 (낮은 에너지의 빈 ' + period + 'd 오비탈):** n=' + period + ' 껍질부터는 ' + period + 's, ' + period + 'p 외에 빈 **' + period + 'd 오비탈**이 존재합니다(단, 최신 양자화학에서는 d-오비탈 직접 혼성보다 3c–4e 결합과 큰 반지름을 주원인으로 봅니다).\n' +
+                '• **대표 예시:** ' + ex + '\n' +
+                '• **대조:** 2주기 원소(C, N, O, F)는 2s·2p 오비탈 4개뿐이고 반지름이 작아 **절대 8전자를 넘길 수 없습니다.**',
+        why: ['주기율표 원소 속성(' + sym + ', ' + period + '주기)과 확장 옥텟·3c-4e 초원자가 결합 원리를 결합해 추론했습니다.'],
+        decisive_cause: sym + ' (' + period + '주기 확장 옥텟 · 3c-4e 결합)',
+        ignored_words: []
+      };
+    }
+    // B) Incomplete octet elements: B, Be, Al
+    if (sym === 'B' || sym === 'Be') {
+      return {
+        answered: true,
+        method: '제1원리 결합·오비탈 추론(옥텟 부족)',
+        answer: '**' + ko + ' (' + sym + ', ' + period + '주기 ' + group + '족)**는 원자가 전자가 적어(**' + (sym==='B'?'3개':'2개') + '**) 공유결합을 모두 맺어도 주변 전자가 **' + (sym==='B'?'6개(BF₃, BH₃)':'4개(BeCl₂)') + '**로 옥텟(8개)에 미달하는 대표적 **옥텟 부족 예외**입니다.\n' +
+                '• 비어 있는 **2p 오비탈**을 가지고 있어 전자쌍을 받아들이는 강력한 **루이스 산(Lewis acid)**으로 작용합니다(예: BF₃ + :NH₃ → F₃B⁻–N⁺H₃, BH₃ 하이드로붕소화).',
+        why: ['주기율표 원자가전자 수(' + sym + ')와 빈 2p 오비탈 루이스 산성을 기반으로 추론했습니다.'],
+        decisive_cause: sym + ' (옥텟 부족 · 빈 2p 루이스 산)',
+        ignored_words: []
+      };
+    }
+    // C) Period 2 strict octet elements: C, N, O, F
+    if (period === 2 && (sym === 'C' || sym === 'N' || sym === 'O' || sym === 'F')) {
+      return {
+        answered: true,
+        method: '제1원리 결합·오비탈 추론(2주기 엄격 옥텟)',
+        answer: '**' + ko + ' (' + sym + ', 2주기)**는 최외각 껍질(n=2)에 **2s 오비탈 1개와 2p 오비탈 3개(총 4개 오비탈)**만 존재하고 2d 오비탈이 없으므로, **절대로 전자 8개(결합 4개)를 초과할 수 없습니다.**\n' +
+                '• 따라서 5결합 탄소(Texas carbon)나 10전자 질소(HNO₃의 N을 5결합으로 그리는 실수)는 불가능하며, 반드시 형식전하(예: R–NO₂의 N⁺–O⁻)를 써서 옥텟을 지켜야 합니다.',
+        why: ['2주기 원소(' + sym + ')의 원자가 오비탈 수(2s+2p=4개, 최대 8전자)로 추론했습니다.'],
+        decisive_cause: sym + ' (2주기 최대 8전자 엄격 준수)',
+        ignored_words: []
+      };
+    }
+    // D) Hydrogen (Period 1)
+    if (sym === 'H') {
+      return {
+        answered: true,
+        method: '제1원리 결합·오비탈 추론(1주기 듀엣 규칙)',
+        answer: '**수소(H, 1주기)**는 1s 오비탈 1개만 가지므로 팔전자(8개)가 아니라 **전자 2개(듀엣 규칙, 1s²)**만 채우면 헬륨(He)과 같은 안정한 배치가 됩니다. 따라서 공유결합은 항상 **1개**만 만듭니다.',
+        why: ['1주기 수소(1s 오비탈 1개)의 최대 수용 전자 수(2개)로 추론했습니다.'],
+        decisive_cause: 'H (1s² 듀엣 규칙)',
+        ignored_words: []
+      };
+    }
+  }
+
+  // Standalone single-element fallback after negation stripping (e.g. "수소가 아니라 S" -> "S")
+  if (el && q.trim().length <= 4) {
+    const [Z, sym, ko, en, mass, group, period] = el;
+    const extra = period >= 3 && _HYPERVALENT_EXAMPLES[sym]
+      ? ' ' + period + '주기 원소이므로 8전자를 넘는 **확장 옥텟(초원자가 결합)**이 가능합니다(예: ' + _HYPERVALENT_EXAMPLES[sym] + ').'
+      : '';
+    return {
+      answered: true,
+      method: '주기율표 원소 엔진(직접 조회)',
+      answer: '**' + ko + ' (' + en + ', 원소기호 ' + sym + ')** — 원자번호 **' + Z + '**, 원자량 **' + mass + '**, **' + period + '주기 ' + group + '족** 원소입니다.' + extra,
+      why: ['부정 표현 제거 후 대상 원소(' + sym + ')의 주기율표·결합 특성을 조회했습니다.'],
+      decisive_cause: sym + ' (' + ko + ', Z=' + Z + ')',
+      ignored_words: []
+    };
+  }
+
+  return null;
+}
+
+function _isSubjectMismatchFallback(q, src, ans) {
+  if (!/개념노트|핵심카드|용어사전/.test(src || '')) return false;
+  const el = _detectPrimaryElement(q);
+  if (!el) return false;
+  const [, sym, ko] = el;
+  // If user asked specifically about element X (e.g. S/황), and the fallback answer does NOT mention X at all,
+  // while talking about a DIFFERENT element (like 수소/탄소/질소/산소), reject the hallucinated mismatch!
+  const mentionsTarget = ans.includes(ko) || new RegExp('(?:^|[^A-Za-z])' + sym + '(?:$|[^A-Za-z])').test(ans);
+  if (!mentionsTarget) {
+    const otherEls = ['수소', '탄소', '질소', '산소', '붕소', '염소', '브로민', '플루오린'].filter(x => x !== ko);
+    if (otherEls.some(o => ans.includes(o))) return true;
+  }
+  return false;
 }
 
 function coreOntologyExtraSolve(q) {
