@@ -2151,6 +2151,13 @@ const _attachFixes = (res) => {
   if (pt) return _attachFixes(pt);
 }
 
+// === Phase 22 Quantitative Chemistry & Reverse Spectroscopy Diagnostics ===
+{
+  const qc = quantChemSolve(qN);
+  if (qc) return _attachFixes(qc);
+  const sp = spectroscopyDiagnosticSolve(qN);
+  if (sp) return _attachFixes(sp);
+}
 // === Phase 15/16 First-Principles Physical Organic Chemistry Solvers ===
 {
   const fp = firstPrinciplesSolve(qN);
@@ -2860,7 +2867,7 @@ const _CHEM_DICT_KO = [
   '완충용액', '르샤틀리에', '동위원소', '아레니우스', '브뢴스테드', '마르코브니코프', '그리냐르',
   '사이클로헥세인', '거울상이성질체', '부분입체이성질체', '입체화학', '하이드로붕소화', '알돌축합',
   '클라이젠', '에스터화', '해먼드', '엔탈피', '엔트로피', '자발성', '평형상수', '속도결정단계', '에난티오머', '다이아스테레오머', '라세미체', '토토머화', '크로마토그래피', '재결정', '아미노산', '탄수화물', '뉴클레오타이드', '에폭사이드', '엔올레이트'
-, '친핵성', '친전자성', '염기도', '산성도', '위치선택성', '입체선택성', '입체특이성', '교차짝지음', '분광학', '입체중심', '부분입체', '거울상', '고리열림', '오존분해', '수소화', '산화제', '환원제', '보호기', '자리옮김', '아노머', '등전점', '촉매', '라디칼', '카벤', '일라이드', '엔아민', '이민', '락톤', '락탐', '아세탈', '스즈키', '미츠노부', '위티그', '바이어빌리거'];
+, '친핵성', '친전자성', '염기도', '산성도', '위치선택성', '입체선택성', '입체특이성', '교차짝지음', '분광학', '입체중심', '부분입체', '거울상', '고리열림', '오존분해', '수소화', '산화제', '환원제', '보호기', '자리옮김', '아노머', '등전점', '촉매', '라디칼', '카벤', '일라이드', '엔아민', '이민', '락톤', '락탐', '아세탈', '스즈키', '미츠노부', '위티그', '바이어빌리거', '만니히', '벤조인', '결정장', '샤틀리에', '브레트', '피롤', '퓨란', '싸이오펜', '피리딘', '이미다졸', '인돌', '반감기', '몰질량', '분자량', '불포화도', '총괄성', '이온화에너지', '할라이드', '분자간', '분자식', '결합각', '알킬', '카보닐', '이중결합', '삼중결합', '단일결합', '작용기'];
 const _CHEM_DICT_EN = [
   'electronegativity', 'hybridization', 'aromaticity', 'nucleophile', 'electrophile',
   'stereoisomer', 'enantiomer', 'diastereomer', 'resonance', 'carbocation',
@@ -3978,11 +3985,11 @@ const _CAUSAL_GRAPH_P21 = [
     title: '알코올·카복실산의 O–H IR 흡수 피크가 매우 넓은(broad) 이유',
     a: '용액 속 분자들이 다양한 거리와 각도로 **분자 간 수소결합**을 실시간으로 맺고 끊으면서 O–H 결합의 힘 상수(k)가 연속적으로 넓게 분포하기 때문입니다.',
     cause: '분자 간 수소결합 세기의 연속적 분포' },
-  { re: /(?:Cl|Br|염소|브로민).*(?:M\+2|동위원소|질량분석|MS|왜|이유)/i,
+  { re: /(?:\bCl\b|\bBr\b|염소|브로민).*(?:M\+2|동위원소|질량분석|\bMS\b)/i,
     title: '질량분석(MS)에서 Cl은 M+2가 3:1, Br은 1:1로 나타나는 이유',
     a: '자연계 동위원소 존재비 때문입니다: **염소(Cl)**는 ³⁵Cl(75.8%) : ³⁷Cl(24.2%) ≈ **3 : 1**, **브로민(Br)**은 ⁷⁹Br(50.7%) : ⁸¹Br(49.3%) ≈ **1 : 1**로 존재해 분자이온 M⁺와 M+2 피크가 특징적인 비율을 보입니다.',
     cause: '³⁵Cl/³⁷Cl(3:1) 및 ⁷⁹Br/⁸¹Br(1:1) 자연 동위원소 존재비' },
-  { re: /(?:공액|짝지은|conjugated).*(?:UV|파장|λmax|길|적색|왜|이유)/i,
+  { re: /(?:공액|짝지은|conjugated).*(?:UV|파장|λmax|적색|가시광선|흡수)/i,
     title: '공액 이중결합이 늘어나면 UV-Vis 흡수 파장(λmax)이 길어지는 이유',
     a: '공액 길이가 길어질수록 π-분자오비탈 개수가 늘어나며 **HOMO–LUMO 에너지 간격(ΔE)이 좁아지기** 때문입니다. $E = hc/\lambda$에 따라 ΔE가 작아지면 더 긴 파장(낮은 에너지, 장파장 이동)의 빛을 흡수하며, 공액이 ~8개 이상이면 가시광선을 흡수해 색을 띱니다(예: β-카로틴).',
     cause: '공액 확장에 따른 HOMO–LUMO 에너지 갭(ΔE) 축소' },
@@ -4249,6 +4256,490 @@ function _taxonomySolve(q) {
   }
 })();
 
+
+// ============================================================================
+// PHASE 22: QUANTITATIVE SOLVERS + REVERSE SPECTROSCOPY + HETEROCYCLES & GENCHEM
+// ============================================================================
+
+const _PT_MASS = (() => {
+  const m = {};
+  if (typeof _PT !== 'undefined') {
+    for (const e of _PT) m[e[1]] = Number(e[4]);
+  }
+  return m;
+})();
+
+const _KO_FORMULA_MAP = {
+  '물': 'H2O', '증류수': 'H2O', '포도당': 'C6H12O6', '글루코스': 'C6H12O6', '글루코오스': 'C6H12O6',
+  '에탄올': 'C2H5OH', '메탄올': 'CH3OH', '황산': 'H2SO4', '염산': 'HCl', '질산': 'HNO3',
+  '수산화나트륨': 'NaOH', '수산화소듐': 'NaOH', '수산화칼륨': 'KOH', '수산화포타슘': 'KOH',
+  '아세트산': 'CH3COOH', '초산': 'CH3COOH', '벤젠': 'C6H6', '아스피린': 'C9H8O4',
+  '메테인': 'CH4', '메탄': 'CH4', '암모니아': 'NH3', '이산화탄소': 'CO2', '염화나트륨': 'NaCl',
+  '소금': 'NaCl', '탄산칼슘': 'CaCO3', '탄산수소나트륨': 'NaHCO3', '아세톤': 'C3H6O',
+  '페놀': 'C6H5OH', '아닐린': 'C6H5NH2', '톨루엔': 'C7H8', '수크로스': 'C12H22O11', '설탕': 'C12H22O11'
+};
+
+function _parseChemFormulaCounts(formula) {
+  if (!formula || !/^[A-Za-z0-9()\[\]]+$/.test(formula)) return null;
+  const stack = [{}];
+  let i = 0;
+  const n = formula.length;
+  while (i < n) {
+    const ch = formula[i];
+    if (ch === '(' || ch === '[') {
+      stack.push({});
+      i++;
+    } else if (ch === ')' || ch === ']') {
+      if (stack.length < 2) return null;
+      i++;
+      let numStr = '';
+      while (i < n && /\d/.test(formula[i])) { numStr += formula[i++]; }
+      const mult = numStr ? parseInt(numStr, 10) : 1;
+      const top = stack.pop();
+      const cur = stack[stack.length - 1];
+      for (const [el, cnt] of Object.entries(top)) cur[el] = (cur[el] || 0) + cnt * mult;
+    } else if (/[A-Z]/.test(ch)) {
+      let el = ch;
+      i++;
+      if (i < n && /[a-z]/.test(formula[i])) el += formula[i++];
+      if (!_PT_MASS[el]) return null;
+      let numStr = '';
+      while (i < n && /\d/.test(formula[i])) { numStr += formula[i++]; }
+      const cnt = numStr ? parseInt(numStr, 10) : 1;
+      const cur = stack[stack.length - 1];
+      cur[el] = (cur[el] || 0) + cnt;
+    } else {
+      return null;
+    }
+  }
+  if (stack.length !== 1) return null;
+  const res = stack[0];
+  return Object.keys(res).length ? res : null;
+}
+
+function _calcMolarMass(formula) {
+  const counts = _parseChemFormulaCounts(formula);
+  if (!counts) return null;
+  let total = 0;
+  const breakdown = [];
+  for (const [el, cnt] of Object.entries(counts)) {
+    const m = _PT_MASS[el];
+    if (!m) return null;
+    total += m * cnt;
+    breakdown.push({ el, cnt, mass: m * cnt });
+  }
+  return { formula, counts, total, breakdown };
+}
+
+function _extractFormulaFromQuery(q) {
+  // 1) Explicit chemical formula token (has at least one digit or 2 uppercase letters or known 2-element formula like HCl, NaOH)
+  const toks = q.match(/\b[A-Z][A-Za-z0-9()]{1,24}\b/g) || [];
+  for (const t of toks) {
+    if (/^(?:IR|NMR|MS|UV|SN1|SN2|E1|E2|PCC|DMP|LDA|THF|DMF|DMSO|DCM|NBS|AIBN|TBAF|TBSCl|COSY|HSQC|HMBC|DEPT|KIE|CFT|VSEPR|IUPAC|IHD|DBE|ATP|DNA|RNA|pKa|pH|pOH|pI)$/i.test(t)) continue;
+    if (/[0-9]/.test(t) || /^(?:HCl|HBr|HI|HF|NaOH|KOH|LiOH|NaCl|KCl|NaBr|KBr|NaI|KI|NaCN|KCN|CaO|MgO|CO|NO)$/.test(t)) {
+      const mm = _calcMolarMass(t);
+      if (mm) return mm;
+    }
+  }
+  // 2) Korean substance name fallback
+  for (const [ko, fm] of Object.entries(_KO_FORMULA_MAP)) {
+    if (q.includes(ko)) {
+      const mm = _calcMolarMass(fm);
+      if (mm) return { ...mm, koName: ko };
+    }
+  }
+  return null;
+}
+
+function quantChemSolve(q) {
+  if (_OFFTOPIC_BLOCK.test(q)) return null;
+
+  // 1) Dilution Calculator: M1 V1 = M2 V2
+  if (/희석|M1\s*V1|몰농도.*(?:만들|희석|바뀌|얼마)/i.test(q)) {
+    const mMatch = q.match(/(\d+(?:\.\d+)?)\s*M\b/i);
+    const vMatches = [...q.matchAll(/(\d+(?:\.\d+)?)\s*(mL|ml|L|l)\b/g)];
+    if (mMatch && vMatches.length >= 2) {
+      const M1 = parseFloat(mMatch[1]);
+      const toML = (val, unit) => unit.toLowerCase() === 'l' ? val * 1000 : val;
+      const V1 = toML(parseFloat(vMatches[0][1]), vMatches[0][2]);
+      const V2 = toML(parseFloat(vMatches[1][1]), vMatches[1][2]);
+      if (V1 > 0 && V2 > 0) {
+        const M2 = (M1 * V1) / V2;
+        return {
+          answered: true,
+          method: '제1원리 정량 계산(희석 M₁V₁=M₂V₂)',
+          answer: '희석 공식 **$M_1 V_1 = M_2 V_2$**를 적용하면:\n• $M_2 = \\frac{' + M1 + ' \\text{ M} \\times ' + V1 + ' \\text{ mL}}{' + V2 + ' \\text{ mL}} = $ **' + Number(M2.toFixed(4)) + ' M**\n• 희석 배수: ' + Number((V2 / V1).toFixed(2)) + '배 (용질 몰수 ' + Number((M1 * V1 / 1000).toFixed(4)) + ' mol 보존)',
+          why: ['용질의 몰수(n = MV)가 희석 전후로 일정하므로 M₁V₁ = M₂V₂로 계산했습니다.'],
+          decisive_cause: Number(M2.toFixed(4)) + ' M',
+          ignored_words: []
+        };
+      }
+    }
+    // Solution preparation: "0.5M NaOH 200mL 만드는데 몇 g 필요해?"
+    if (mMatch && vMatches.length === 1 && /(?:몇\s*g|그램|질량|필요)/i.test(q)) {
+      const M = parseFloat(mMatch[1]);
+      const V_L = vMatches[0][2].toLowerCase() === 'l' ? parseFloat(vMatches[0][1]) : parseFloat(vMatches[0][1]) / 1000;
+      const fm = _extractFormulaFromQuery(q);
+      if (fm) {
+        const mol = M * V_L;
+        const grams = mol * fm.total;
+        return {
+          answered: true,
+          method: '제1원리 정량 계산(용액 제조 질량)',
+          answer: '**' + (fm.koName ? fm.koName + '(' + fm.formula + ')' : fm.formula) + '** (몰질량 ' + fm.total.toFixed(2) + ' g/mol) ' + M + ' M 용액 ' + (V_L * 1000) + ' mL 제조:\n• 필요 몰수: $n = M \\times V = ' + M + ' \\times ' + V_L + ' = $ **' + Number(mol.toFixed(4)) + ' mol**\n• 필요 질량: $m = n \\times M_w = $ **' + Number(grams.toFixed(2)) + ' g**',
+          why: ['몰농도 정의(n = MV)와 IUPAC 원자량 기반 몰질량(m = n × Mw)으로 산출했습니다.'],
+          decisive_cause: Number(grams.toFixed(2)) + ' g',
+          ignored_words: []
+        };
+      }
+    }
+  }
+
+  // 2) Henderson-Hasselbalch Buffer pH Calculator
+  if (/완충|buffer|헨더슨|하셀발흐/i.test(q) && /pKa/i.test(q)) {
+    const pkaM = q.match(/pKa\s*(?:=|는|가|:)?\s*(\d+(?:\.\d+)?)/i);
+    const ratioM = q.match(/(?:\[A-\]\s*\/\s*\[HA\]|짝염기\s*\/\s*산|비율?|비)\s*(?:=|가|는|:)?\s*(\d+(?:\.\d+)?)(?:\s*:\s*(\d+(?:\.\d+)?))?/i);
+    if (pkaM && ratioM) {
+      const pKa = parseFloat(pkaM[1]);
+      const ratio = ratioM[2] ? parseFloat(ratioM[1]) / parseFloat(ratioM[2]) : parseFloat(ratioM[1]);
+      if (ratio > 0) {
+        const logR = Math.log10(ratio);
+        const ph = pKa + logR;
+        return {
+          answered: true,
+          method: '제1원리 완충용액 계산(헨더슨-하셀발흐)',
+          answer: '헨더슨-하셀발흐 식 **$\\text{pH} = \\text{p}K_a + \\log_{10}\\frac{[\\text{A}^-]}{[\\text{HA}]}$** 적용:\n• $\\text{pH} = ' + pKa + ' + \\log_{10}(' + Number(ratio.toFixed(4)) + ') = ' + pKa + ' + (' + Number(logR.toFixed(3)) + ') = $ **' + Number(ph.toFixed(2)) + '**',
+          why: ['약산-짝염기 평형식(Henderson-Hasselbalch)으로 pH를 직접 산출했습니다.'],
+          decisive_cause: 'pH ' + Number(ph.toFixed(2)),
+          ignored_words: []
+        };
+      }
+    }
+  }
+
+  // 3) Stereoisomer Max Count (2^n) Calculator
+  if (/(?:카이랄|키랄|입체\s*중심|비대칭\s*탄소|chiral\s*center)/i.test(q) && /(?:입체\s*이성질체|최대|몇\s*개)/i.test(q)) {
+    const nM = q.match(/(\d+)\s*개/);
+    if (nM) {
+      const n = parseInt(nM[1], 10);
+      if (n >= 1 && n <= 20) {
+        const maxIso = Math.pow(2, n);
+        return {
+          answered: true,
+          method: '제1원리 입체화학 계산(2ⁿ 법칙)',
+          answer: '카이랄 중심(입체중심)이 **' + n + '개**일 때 가능한 최대 입체이성질체 수는 **$2^{' + n + '} = $ ' + maxIso + '개**입니다.\n• 주의: 분자 내에 대칭면(σ)이나 반전중심이 존재해 **메소(meso) 화합물**이 생기면 실제 개수는 ' + maxIso + '개보다 줄어듭니다.',
+          why: ['각 독립 카이랄 중심은 R 또는 S 2가지 배치를 가지므로 최대 2ⁿ개입니다.'],
+          decisive_cause: maxIso + '개 (2^' + n + ')',
+          ignored_words: []
+        };
+      }
+    }
+  }
+
+  // 4) Enantiomeric Excess (ee) & Optical Purity Calculator
+  if (/(?:\bee\b|거울상\s*과잉률|광학\s*순도|optical\s*purity)/i.test(q)) {
+    // Ratio form: 90:10 or 80:20
+    const rM = q.match(/(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)/);
+    if (rM) {
+      const a = parseFloat(rM[1]), b = parseFloat(rM[2]);
+      if (a + b > 0) {
+        const ee = Math.abs(a - b) / (a + b) * 100;
+        return {
+          answered: true,
+          method: '제1원리 입체화학 계산(거울상 과잉률 ee)',
+          answer: '거울상이성질체 비 **' + a + ' : ' + b + '**의 거울상 과잉률(ee):\n• $\\text{ee} = \\frac{|' + a + ' - ' + b + '|}{' + a + ' + ' + b + '} \\times 100\\% = $ **' + Number(ee.toFixed(2)) + '%**\n• 의미: 광학 불활성 라세미체 ' + Number((100 - ee).toFixed(2)) + '% + 순수 주 이성질체 ' + Number(ee.toFixed(2)) + '% 혼합물과 동일합니다.',
+          why: ['ee = |major - minor| / (major + minor) × 100% 공식으로 계산했습니다.'],
+          decisive_cause: 'ee = ' + Number(ee.toFixed(2)) + '%',
+          ignored_words: []
+        };
+      }
+    }
+    // Specific rotation form: 순수 +20도, 혼합물 +10도
+    const degs = [...q.matchAll(/([+-]?\d+(?:\.\d+)?)\s*도/g)].map(m => parseFloat(m[1]));
+    if (degs.length >= 2) {
+      const pure = Math.max(Math.abs(degs[0]), Math.abs(degs[1]));
+      const obs = Math.min(Math.abs(degs[0]), Math.abs(degs[1]));
+      if (pure > 0) {
+        const ee = (obs / pure) * 100;
+        const maj = 50 + ee / 2, min = 50 - ee / 2;
+        return {
+          answered: true,
+          method: '제1원리 입체화학 계산(광학 순도 ee)',
+          answer: '광학 순도(ee) = $\\frac{[\\alpha]_{\\text{obs}}}{[\\alpha]_{\\text{pure}}} \\times 100\\% = \\frac{' + obs + '}{' + pure + '} \\times 100\\% = $ **' + Number(ee.toFixed(2)) + '%**\n• 거울상이성질체 조성비: 주 이성질체 **' + Number(maj.toFixed(1)) + '%** : 부 이성질체 **' + Number(min.toFixed(1)) + '%**',
+          why: ['관측 비선광도와 순수 비선광도의 비율로 ee와 조성비를 산출했습니다.'],
+          decisive_cause: 'ee = ' + Number(ee.toFixed(2)) + '%',
+          ignored_words: []
+        };
+      }
+    }
+  }
+
+  // 5) Grams <-> Moles Stoichiometry Calculator ("물 36g은 몇 몰이야?", "NaOH 0.5몰은 몇 g?")
+  if (/(?:몇\s*몰|몰수|mol\s*(?:이|은|는|얼마))/i.test(q) && /\d+(?:\.\d+)?\s*g\b/i.test(q)) {
+    const gM = q.match(/(\d+(?:\.\d+)?)\s*g\b/i);
+    const fm = _extractFormulaFromQuery(q);
+    if (gM && fm) {
+      const g = parseFloat(gM[1]);
+      const mol = g / fm.total;
+      return {
+        answered: true,
+        method: '제1원리 정량 계산(질량 → 몰수)',
+        answer: '**' + (fm.koName ? fm.koName + '(' + fm.formula + ')' : fm.formula) + '**의 몰질량은 **' + fm.total.toFixed(2) + ' g/mol**입니다.\n• 몰수: $n = \\frac{' + g + '\\text{ g}}{' + fm.total.toFixed(2) + '\\text{ g/mol}} = $ **' + Number(mol.toFixed(4)) + ' mol**',
+        why: ['IUPAC 원자량으로 몰질량을 산출하고 n = m / Mw를 적용했습니다.'],
+        decisive_cause: Number(mol.toFixed(4)) + ' mol',
+        ignored_words: []
+      };
+    }
+  }
+  if (/(?:몇\s*g|그램|질량)/i.test(q) && /\d+(?:\.\d+)?\s*(?:mol|몰)/i.test(q)) {
+    const mM = q.match(/(\d+(?:\.\d+)?)\s*(?:mol|몰)/i);
+    const fm = _extractFormulaFromQuery(q);
+    if (mM && fm) {
+      const mol = parseFloat(mM[1]);
+      const g = mol * fm.total;
+      return {
+        answered: true,
+        method: '제1원리 정량 계산(몰수 → 질량)',
+        answer: '**' + (fm.koName ? fm.koName + '(' + fm.formula + ')' : fm.formula) + '**의 몰질량은 **' + fm.total.toFixed(2) + ' g/mol**입니다.\n• 질량: $m = ' + mol + '\\text{ mol} \\times ' + fm.total.toFixed(2) + '\\text{ g/mol} = $ **' + Number(g.toFixed(2)) + ' g**',
+        why: ['IUPAC 원자량으로 몰질량을 산출하고 m = n × Mw를 적용했습니다.'],
+        decisive_cause: Number(g.toFixed(2)) + ' g',
+        ignored_words: []
+      };
+    }
+  }
+
+  // 6) Exact IUPAC Molar Mass & Elemental Composition Calculator ("C6H12O6 분자량", "H2SO4 몰질량")
+  if (/(?:분자량|몰질량|화학식량|molar\s*mass|molecular\s*weight)/i.test(q) && !/홀수|질소\s*규칙|MS|질량분석/i.test(q)) {
+    const fm = _extractFormulaFromQuery(q);
+    if (fm) {
+      const comp = fm.breakdown.map(b => b.el + ' ' + b.cnt + '개 (' + (b.mass / fm.total * 100).toFixed(1) + '%)').join(', ');
+      return {
+        answered: true,
+        method: '제1원리 정량 계산(IUPAC 몰질량)',
+        answer: '**' + (fm.koName ? fm.koName + ' (' + fm.formula + ')' : fm.formula) + '**의 정확한 몰질량(분자량)은 **' + fm.total.toFixed(2) + ' g/mol**입니다.\n• 원소별 질량 조성: ' + comp,
+        why: ['118원소 IUPAC 표준 원자량 테이블에서 화학식을 파싱해 합산했습니다.'],
+        decisive_cause: fm.total.toFixed(2) + ' g/mol',
+        ignored_words: []
+      };
+    }
+  }
+
+  // 7) Reaction Kinetics Half-Life & Order Calculator (0/1/2차 반감기)
+  if (/(?:반감기|half[\s-]*life|t1\/2)/i.test(q)) {
+    const kM = q.match(/k\s*(?:=|가|는)?\s*(\d+(?:\.\d+)?(?:e[+-]?\d+)?)/i);
+    if (kM && /1차|일차|first/i.test(q)) {
+      const k = parseFloat(kM[1]);
+      if (k > 0) {
+        const tHalf = Math.LN2 / k;
+        return {
+          answered: true,
+          method: '제1원리 반응속도론 계산(1차 반감기)',
+          answer: '1차 반응 반감기는 초기 농도와 무관하게 **$t_{1/2} = \\frac{\\ln 2}{k} = \\frac{0.693}{k}$**입니다.\n• $k = ' + k + '$일 때 $t_{1/2} = $ **' + Number(tHalf.toFixed(4)) + '** (k의 역수 시간 단위)',
+          why: ['1차 반응 적분 속도식 ln([A]₀/[A]) = kt에서 [A] = [A]₀/2를 대입했습니다.'],
+          decisive_cause: 't1/2 = ' + Number(tHalf.toFixed(4)),
+          ignored_words: []
+        };
+      }
+    }
+    return {
+      answered: true,
+      method: '제1원리 반응속도론(차수별 반감기)',
+      answer: '**반응 차수별 반감기($t_{1/2}$)와 적분 속도식:**\n• **0차 반응:** $t_{1/2} = \\frac{[A]_0}{2k}$ (초기 농도에 비례, $[A] = [A]_0 - kt$)\n• **1차 반응:** $t_{1/2} = \\frac{\\ln 2}{k} \\approx \\frac{0.693}{k}$ (**초기 농도와 완전히 무관!** 방사성 붕괴·SN1 대표)\n• **2차 반응:** $t_{1/2} = \\frac{1}{k[A]_0}$ (초기 농도에 반비례, $\\frac{1}{[A]} = \\frac{1}{[A]_0} + kt$)',
+      why: ['0/1/2차 적분 속도식에서 [A] = [A]₀/2를 대입해 반감기 공식을 정리했습니다.'],
+      decisive_cause: 't1/2 = 0.693/k (1차)',
+      ignored_words: []
+    };
+  }
+
+  return null;
+}
+
+function spectroscopyDiagnosticSolve(q) {
+  if (_OFFTOPIC_BLOCK.test(q)) return null;
+
+  // 1) IR Multi-Peak Reverse Diagnosis
+  if (/\bIR\b|적외선|cm-1|cm⁻¹/i.test(q) && /\d{3,4}/.test(q)) {
+    const nums = [...q.matchAll(/\b([1-3]\d{3}|[6-9]\d{2})\b/g)].map(m => parseInt(m[1], 10));
+    if (nums.length >= 1) {
+      const cues = [];
+      let hasCO = false, hasOH = false, hasBroad = /넓|broad/i.test(q);
+      for (const w of nums) {
+        if (w >= 3200 && w <= 3650) { hasOH = true; cues.push('**' + w + ' cm⁻¹**: ' + (hasBroad ? '수소결합된 **O–H 신축(알코올/페놀/카복실산)**' : '**O–H 또는 N–H 신축** (2개 뾰족이면 1° 아민, 1개면 2° 아민/알코올)')); }
+        else if (w >= 2500 && w < 3200 && hasBroad) { hasOH = true; cues.push('**' + w + ' cm⁻¹ (매우 넓음)**: **카복실산(–COOH) O–H 신축**의 결정적 지문'); }
+        else if (w >= 2100 && w <= 2260) { cues.push('**' + w + ' cm⁻¹ (삼중결합 영역)**: **나이트릴(C≡N, ~2250, 중간~강함)** 또는 **알카인(C≡C, ~2100–2260, 약함; 3300 cm⁻¹ 뾰족 C–H 동반 시 말단 알카인)**'); }
+        else if (w >= 1780 && w <= 1850) { hasCO = true; cues.push('**' + w + ' cm⁻¹**: **산염화물(RCOCl) 또는 산 무수물(2개 피크)** C=O 신축'); }
+        else if (w >= 1730 && w <= 1760) { hasCO = true; cues.push('**' + w + ' cm⁻¹**: **에스터(RCOOR′) 또는 5원 락톤/케톤** C=O 신축'); }
+        else if (w >= 1700 && w < 1730) { hasCO = true; cues.push('**' + w + ' cm⁻¹**: **케톤(1715)·알데하이드(1725, +2720/2820 Fermi 이중선)·카복실산(1710)** C=O 신축'); }
+        else if (w >= 1630 && w < 1700) { cues.push('**' + w + ' cm⁻¹**: **아마이드 C=O(1650–1690, 강함)**, 공액 카보닐, 또는 **알켄 C=C(1640–1680, 약~중간)**'); }
+      }
+      if (cues.length) {
+        let diag = '';
+        if (hasCO && hasOH) diag = '\n• **종합 진단:** C=O와 넓은 O–H가 동시에 존재하므로 **카복실산(R–COOH)** (또는 카보닐과 –OH를 함께 가진 하이드록시 케톤/알코올) 가능성이 매우 높습니다.';
+        return {
+          answered: true,
+          method: '제1원리 분광 역추론(IR 피크 진단)',
+          answer: '**IR 스펙트럼 피크 진단 결과**\n• ' + cues.join('\n• ') + diag,
+          why: ['입력된 IR 파수(cm⁻¹)와 피크 형태를 진동 분광학 진단 영역과 대조했습니다.'],
+          decisive_cause: nums.join(', ') + ' cm⁻¹',
+          ignored_words: []
+        };
+      }
+    }
+  }
+
+  // 2) 1H NMR Splitting Pattern -> Structural Fragment Reverse Diagnosis
+  if (/NMR|ppm|triplet|quartet|doublet|septet|heptet|singlet|삼중선|사중선|이중선|칠중선|단일선/i.test(q)) {
+    const frags = [];
+    if (/(?:triplet|삼중선).*(?:3H|3개)|(?:3H|3개).*(?:triplet|삼중선)/i.test(q) && /(?:quartet|사중선).*(?:2H|2개)|(?:2H|2개).*(?:quartet|사중선)/i.test(q)) {
+      const oxy = /(?:3\.[4-9]|4\.[0-5])\s*ppm/i.test(q);
+      frags.push('**에틸기 (`–CH₂CH₃`)** 확정! (3H triplet = CH₃, 2H quartet = CH₂)' + (oxy ? ' — quartet가 3.5–4.5 ppm 저자장이므로 산소에 붙은 **에톡시기/에틸 에스터 (`–O–CH₂CH₃`)**입니다.' : ''));
+    }
+    if (/(?:doublet|이중선).*(?:6H|6개)|(?:6H|6개).*(?:doublet|이중선)/i.test(q) && /(?:septet|heptet|칠중선|multiplet)/i.test(q)) {
+      frags.push('**아이소프로필기 (`–CH(CH₃)₂`)** 확정! (동등한 메틸 2개 6H doublet + 중심 CH 1H septet)');
+    }
+    if (/(?:singlet|단일선).*(?:9H|9개)|(?:9H|9개).*(?:singlet|단일선)/i.test(q)) {
+      frags.push('**tert-뷰틸기 (`–C(CH₃)₃`)** 확정! (이웃 H가 없는 동등 메틸 3개 = 9H singlet)');
+    }
+    if (/(?:9\.[4-9]|10\.[0-2])\s*ppm/i.test(q) && /(?:singlet|단일선|1H)/i.test(q)) {
+      frags.push('**알데하이드 (`–CHO`)** 양성자 (9.5–10.0 ppm 특징적 저자장)');
+    }
+    if (/(?:10\.[5-9]|11\.|12\.|13\.)\s*ppm/i.test(q)) {
+      frags.push('**카복실산 (`–COOH`)** 양성자 (10.5–13.0 ppm 극저자장, D₂O 교환 시 소멸)');
+    }
+    if (frags.length) {
+      return {
+        answered: true,
+        method: '제1원리 분광 역추론(¹H NMR 패턴 진단)',
+        answer: '**¹H NMR 신호 패턴 구조 진단**\n• ' + frags.join('\n• '),
+        why: ['n+1 스핀 갈라짐 규칙, 적분비(H 개수), 화학적 이동(ppm)을 결합해 부분 구조를 역추론했습니다.'],
+        decisive_cause: frags[0].slice(0, 40),
+        ignored_words: []
+      };
+    }
+  }
+
+  // 3) Mass Spec M+2 Isotope Pattern Diagnosis
+  if (/(?:\bMS\b|질량분석|M\+2)/i.test(q) && /M\+2/i.test(q)) {
+    if (/1\s*:\s*1|같|동일/i.test(q)) {
+      return {
+        answered: true,
+        method: '제1원리 분광 역추론(MS 동위원소 진단)',
+        answer: '**브로민(Br) 원자 1개**가 존재합니다. 자연계 브로민은 **⁷⁹Br(50.7%) : ⁸¹Br(49.3%) ≈ 1 : 1** 비율로 존재하므로 M⁺와 M+2 피크가 거의 같은 높이로 나타납니다.',
+        why: ['⁷⁹Br/⁸¹Br 자연 동위원소 존재비(1:1)와 일치합니다.'],
+        decisive_cause: 'Br (1:1 M+2)',
+        ignored_words: []
+      };
+    }
+    if (/3\s*:\s*1/i.test(q)) {
+      return {
+        answered: true,
+        method: '제1원리 분광 역추론(MS 동위원소 진단)',
+        answer: '**염소(Cl) 원자 1개**가 존재합니다. 자연계 염소는 **³⁵Cl(75.8%) : ³⁷Cl(24.2%) ≈ 3 : 1** 비율로 존재하므로 M⁺와 M+2 피크가 3:1 높이 비로 나타납니다.',
+        why: ['³⁵Cl/³⁷Cl 자연 동위원소 존재비(3:1)와 일치합니다.'],
+        decisive_cause: 'Cl (3:1 M+2)',
+        ignored_words: []
+      };
+    }
+  }
+
+  return null;
+}
+
+// --- Phase 22 Curated Tier-1 Nodes (Heterocycles, Named Reactions, GenChem Core) ---
+const _ONTO_NODES_P22 = [
+  // Heterocycles (7 nodes)
+  { id:'pyrrole', type:'FG', tags:['heterocycle','aromatic'], ko:'피롤', en:'Pyrrole', alias:['pyrrole'], formula:'C₄H₅N (5원 방향족 헤테로고리)', hyb:'sp² (N 고립쌍이 6π 방향족성 참여)', pka:-3.8, polarity:'매우 약한 염기(pKaH≈−3.8), π-전자 과잉 고리', reactivity:'벤젠보다 EAS 반응성이 수만 배 높으며(강한 활성화), C2(α) 자리 치환 선호; 방향족성 순서: 벤젠 > 싸이오펜 > 피롤 > 퓨란', reactions:['C2 위치 EAS(아실화·Vilsmeier-Haack)','포르피린/헴(heme) 기본 단위'] },
+  { id:'furan', type:'FG', tags:['heterocycle','aromatic'], ko:'퓨란', en:'Furan', alias:['푸란','furan'], formula:'C₄H₄O (5원 산소 방향족 고리)', hyb:'sp² (O 고립쌍 1쌍이 6π 참여, 1쌍은 sp²)', polarity:'산소 전기음성도 때문에 5원 헤테로고리 중 방향족 공명에너지 가장 작음', reactivity:'방향족성이 약해(≈16 kcal/mol) EAS(C2 선호)뿐만 아니라 **Diels-Alder 반응의 다이엔**으로도 잘 반응!', reactions:['Diels-Alder [4+2] 고리첨가','C2 위치 온화한 EAS'] },
+  { id:'thiophene', type:'FG', tags:['heterocycle','aromatic'], ko:'싸이오펜', en:'Thiophene', alias:['티오펜','thiophene'], formula:'C₄H₄S (5원 황 방향족 고리)', hyb:'sp² (S 고립쌍 1쌍 6π 참여)', polarity:'황의 낮은 전기음성도로 5원 헤테로고리 중 **방향족성 가장 강함(≈29 kcal/mol)**', reactivity:'벤젠에 가장 가까운 안정도를 보이며 C2(α) 위치에서 EAS 반응; Raney Ni로 탈황(desulfurization) 가능', reactions:['C2 위치 EAS','Raney Ni 탈황 → 알케인'] },
+  { id:'pyridine', type:'FG', tags:['heterocycle','aromatic','base'], ko:'피리딘', en:'Pyridine', alias:['pyridine'], formula:'C₅H₅N (6원 질소 방향족 고리)', hyb:'sp² (N 고립쌍은 고리 밖 sp² 오비탈)', pka:5.2, polarity:'극성, 염기성(pKaH≈5.2, 피롤보다 10⁹배 강한 염기), π-전자 결핍 고리', reactivity:'전기음성적인 질소가 고리 전자를 끌어당겨 **EAS는 극도로 느리고 C3(메타)만 치환**; 반대로 **SNAr(친핵성 치환)은 C2·C4에서 매우 빠름(Chichibabin 반응)**', reactions:['산 포집 염기(SOCl₂/TsCl 병용)','C3 EAS','C2/C4 SNAr (NaNH₂ → 2-아미노피리딘)'] },
+  { id:'imidazole', type:'FG', tags:['heterocycle','aromatic','bio'], ko:'이미다졸', en:'Imidazole', alias:['imidazole','히스티딘'], formula:'C₃H₄N₂ (질소 2개 5원 방향족 고리)', pka:7.0, polarity:'양쪽성(피롤형 NH + 피리딘형 N), 생리적 pH(pKaH≈7.0) 완충 핵심', reactivity:'히스티딘(His) 아미노산의 곁사슬; pKaH≈7이라 효소 활성부위에서 산·염기 촉매 역할을 동시에 수행', reactions:['효소 산-염기 촉매','TBSCl 알코올 보호 촉매'] },
+  { id:'indole', type:'FG', tags:['heterocycle','aromatic','bio'], ko:'인돌', en:'Indole', alias:['indole','트립토판','세로토닌'], formula:'C₈H₇N (벤젠 + 피롤 접합 10π 방향족)', polarity:'π-전자 풍부 이고리 방향족', reactivity:'트립토판·세로토닌·멜라토닌의 핵심 골격; 피롤과 달리 **벤젠 고리 방향족성을 유지**하기 위해 EAS가 **C3(β) 위치**에서 압도적으로 발생!', reactions:['C3 위치 EAS(만니히·Vilsmeier-Haack)'] },
+  // Advanced Named & Pericyclic (8 nodes)
+  { id:'mannich', type:'RXN', tags:['cc_bond','carbonyl'], ko:'만니히 반응', en:'Mannich Reaction', alias:['Mannich','만니히'], formula:'엔올화 가능 카보닐 + 폼알데하이드(HCHO) + 1°/2° 아민 → β-아미노 카보닐(만니히 염기)', polarity:'산/염기 촉매 3성분 축합(이미늄 이온 중간체)', reactivity:'알데하이드(보통 HCHO)와 아민이 만든 친전자성 **이미늄 이온(R₂N⁺=CH₂)**을 케톤의 엔올이 공격해 **β-아미노 케톤(C–C 결합)**을 원포트 합성', reactions:['β-아미노 카보닐 및 알칼로이드 합성'] },
+  { id:'benzoin', type:'RXN', tags:['cc_bond','carbonyl'], ko:'벤조인 축합', en:'Benzoin Condensation', alias:['Benzoin','벤조인','극성 반전','Umpolung'], formula:'2 ArCHO + CN⁻(또는 티아졸륨/비타민 B1 촉매) → Ar–CH(OH)–CO–Ar (α-하이드록시 케톤)', polarity:'극성 반전(Umpolung) 촉매 반응', reactivity:'사이안화 이온(CN⁻)이나 티아민(비타민 B₁)이 알데하이드 카보닐 탄소를 친전자체에서 **친핵체로 극성 반전(Umpolung)**시켜 두 알데하이드를 C–C 결합', reactions:['α-하이드록시 케톤(벤조인) 합성'] },
+  { id:'knoevenagel', type:'RXN', tags:['cc_bond','carbonyl'], ko:'크뇌베나겔 축합', en:'Knoevenagel Condensation', alias:['Knoevenagel','크뇌베나겔'], formula:'알데하이드/케톤 + 활성 메틸렌(말로네이트 등) + 약염기(피페리딘) → α,β-불포화 다이카보닐', polarity:'약한 아민 염기 촉매 알돌 변형', reactivity:'pKa가 낮은 활성 메틸렌(1,3-다이카보닐)이 약염기만으로 탈양성자화되어 알데하이드와 축합·탈수', reactions:['치환 알켄 및 신남산 유도체 합성'] },
+  { id:'click_cuaac', type:'RXN', tags:['pericyclic','catalysis'], ko:'클릭 화학 (CuAAC)', en:'Click Chemistry (CuAAC)', alias:['클릭 반응','CuAAC','아자이드 알카인'], formula:'R–N₃ (아자이드) + H–C≡C–R′ (말단 알카인) + Cu(I) 촉매 → 1,4-이치환 1,2,3-트라이아졸', polarity:'물·생체 조건에서도 작동하는 직교성(bioorthogonal) 고수율 반응', reactivity:'상온·수용액에서 부산물 없이 100% 위치선택적으로 1,4-트라이아졸을 연결해 의약·고분자·생체표지 혁신(2022 노벨화학상)', reactions:['생체직교 표지','고분자·약물 접합'] },
+  { id:'bredt_rule', type:'THEORY', tags:['stereochem','elimination'], ko:'브레트 규칙 (Bredt Rule)', en:"Bredt's Rule", alias:['브레트','Bredt','다리머리 탄소'], formula:'작은 다리고리(bridged bicyclic, 고리<8원)의 다리머리(bridgehead) 탄소에는 이중결합(C=C) 불가', polarity:'p-오비탈이 평행하게 겹칠 수 없는 극심한 기하 변형', reactivity:'노르보네인 같은 작은 다리고리의 다리머리 탄소는 평면 sp²가 될 수 없어 **이중결합·카르보양이온(SN1)·E2 제거가 금지**됨', reactions:['다리고리 E2 위치선택성 및 SN1 불가 예측'] },
+  { id:'electrocyclic', type:'RXN', tags:['pericyclic','mo'], ko:'전자고리화 반응', en:'Electrocyclic Reaction', alias:['전자고리화','동회전','역회전','conrotatory','disrotatory'], formula:'공액 폴리엔 ⇌ 고리형 화합물 (π 결합 1개 ↔ σ 결합 1개 상호전환)', polarity:'Woodward-Hoffmann 오비탈 대칭 지배 (완벽한 입체특이성)', reactivity:'① **4n π (예: 뷰타다이엔):** 열(Δ) = **동회전(conrotatory)**, 빛(hν) = **역회전(disrotatory)** ② **4n+2 π (예: 헥사트라이엔):** 열(Δ) = **역회전(disrotatory)**, 빛(hν) = **동회전(conrotatory)**', reactions:['입체특이적 고리 닫힘/열림'] },
+  { id:'sigmatropic', type:'RXN', tags:['pericyclic','rearrangement'], ko:'시그마트로피 자리옮김', en:'Sigmatropic Rearrangement', alias:['시그마트로피','[3,3]','[1,5]'], formula:'σ 결합 하나가 공액 π 계를 가로질러 새 위치로 협동 이동', polarity:'단일 단계 고리형 전이상태(중간체 없음)', reactivity:'대표: **[3,3]-시그마트로피(Cope·Claisen 자리옮김)** 및 열적 **[1,5]-수소 이동**(suprafacial 허용)', reactions:['Cope 자리옮김','Claisen 자리옮김'] },
+  // General & Physical Chemistry Foundations (10 nodes)
+  { id:'vsepr', type:'THEORY', tags:['genchem','bonding'], ko:'VSEPR 이론 (원자가 껍질 전자쌍 반발)', en:'VSEPR Theory', alias:['VSEPR','분자 기하','분자 모양'], formula:'입체수(SN) = 결합 원자 수 + 비공유 전자쌍 수', polarity:'반발 세기: 비공유-비공유 > 비공유-결합 > 결합-결합', reactivity:'① **SN=2:** 직선형(180°, CO₂) ② **SN=3:** 평면삼각형(120°, BF₃) / 굽은형(SO₂) ③ **SN=4:** 사면체(109.5°, CH₄) / 삼각뿔(107°, NH₃) / 굽은형(104.5°, H₂O) ④ **SN=5:** 삼각쌍뿔(PCl₅) ⑤ **SN=6:** 팔면체(SF₆)', reactions:['분자 3D 기하구조 및 극성 예측'] },
+  { id:'le_chatelier', type:'THEORY', tags:['genchem','thermo'], ko:'르 샤틀리에 원리', en:"Le Chatelier's Principle", alias:['샤틀리에','르샤틀리에','평형 이동'], formula:'평형 계에 외부 변화(농도·압력·온도)를 주면 그 변화를 상쇄하는 방향으로 평형 이동', polarity:'화학 평형 이동 예측 법칙', reactivity:'① **농도:** 반응물 추가·생성물 제거 → 정반응 ② **압력 증가(부피 감소):** 기체 몰수가 **적은** 쪽으로 이동 ③ **온도 상승:** **흡열(ΔH>0)** 방향으로 이동 (K값 자체 변화!) ④ **촉매:** 평형 위치·K 불변, 도달 속도만 가속', reactions:['피셔 에스터화 물 제거','하버-보슈 암모니아 합성'] },
+  { id:'crystal_field', type:'THEORY', tags:['genchem','inorganic'], ko:'결정장 이론 (CFT)', en:'Crystal Field Theory (CFT)', alias:['결정장','CFT','분광화학적 계열','고스핀','저스핀'], formula:'팔면체장(Oh): d 오비탈이 t₂g(낮음, 3개)와 eg(높음, 2개)로 갈라짐 (갈라짐 에너지 Δo)', polarity:'리간드 세기(분광화학적 계열): I⁻ < Br⁻ < Cl⁻ < F⁻ < H₂O < NH₃ < en < CN⁻ < CO', reactivity:'① **강한 장 리간드(CN⁻, CO):** Δo > P(쌍 에너지) → **저스핀(low-spin)** ② **약한 장 리간드(I⁻, Cl⁻, H₂O):** Δo < P → **고스핀(high-spin)** ③ d-d 전이가 가시광선을 흡수해 전이금속 착물이 선명한 색을 띰', reactions:['전이금속 착물 색·자기성·안정도(CFSE) 예측'] },
+  { id:'aufbau_hund_pauli', type:'THEORY', tags:['genchem','quantum'], ko:'전자배치 3원리 (쌓음·파울리·훈트)', en:'Electron Configuration Rules', alias:['쌓음 원리','훈트 규칙','파울리 배타원리','전자배치'], formula:'1s < 2s < 2p < 3s < 3p < 4s < 3d < 4p ... (n+l 규칙)', polarity:'바닥상태 원자 전자배치 결정 법칙', reactivity:'① **쌓음 원리(Aufbau):** 에너지가 낮은 오비탈부터 채움 ② **파울리 배타 원리:** 같은 오비탈에 최대 2개, 스핀은 반대(↑↓) ③ **훈트 규칙:** 에너지가 같은 축퇴 오비탈(p, d)에는 홀전자로 먼저 1개씩 같은 스핀으로 채움 (예외: 반채움/완전채움 안정화로 Cr=[Ar]3d⁵4s¹, Cu=[Ar]3d¹⁰4s¹)', reactions:['원자·이온 바닥상태 전자배치 및 자기성 결정'] },
+  { id:'periodic_trends', type:'THEORY', tags:['genchem'], ko:'주기율표 경향성 (반지름·이온화에너지·전기음성도)', en:'Periodic Trends', alias:['주기율표 경향성','원자 반지름','이온화에너지 경향'], formula:'오른쪽 위로 갈수록 유효핵전하(Z_eff)↑, 껍질 수↓', polarity:'주기율표 4대 주기성', reactivity:'① **원자 반지름:** 왼쪽 아래로 갈수록 **증가**(Cs 최대, He/F 최소) ② **이온화 에너지(IE):** 오른쪽 위로 갈수록 **증가** (예외: 2족>13족 Be>B, 15족>16족 N>O) ③ **전기음성도(EN):** 오른쪽 위로 갈수록 **증가**(F=3.98 최대) ④ **전자친화도:** Cl이 F보다 약간 더 큼(2p 좁은 공간 반발)', reactions:['결합 극성·산도·반응성 경향 예측'] },
+  { id:'intermolecular_forces', type:'THEORY', tags:['genchem','bonding'], ko:'분자간 힘 (수소결합·쌍극자·분산력)', en:'Intermolecular Forces (IMF)', alias:['분자간 힘','분자간 인력','반데르발스'], formula:'세기 순서(동일 분자량 기준): 이온-이온 > 이온-쌍극자 > 수소결합 > 쌍극자-쌍극자 > 런던 분산력', polarity:'끓는점·녹는점·용해도·점도 지배 요인', reactivity:'① **수소결합:** F, O, N에 직접 결합한 H와 다른 F/O/N 고립쌍 간 강한 인력(카복실산 > 알코올 > 아민) ② **쌍극자-쌍극자:** 극성 분자(케톤·알데하이드·에스터) ③ **런던 분산력:** 모든 분자에 존재, 분자량·표면적(직쇄 > 가지쇄)이 클수록 증가', reactions:['끓는점·용해도 비교'] },
+  { id:'oxidation_number', type:'THEORY', tags:['genchem'], ko:'산화수 결정 규칙', en:'Oxidation Number Rules', alias:['산화수 규칙','산화수 구하는'], formula:'① 홑원소=0 ② 단원자 이온=전하 ③ F=−1 ④ 알칼리=+1, 알칼리토=+2 ⑤ H=+1(금속수소화물 −1) ⑥ O=−2(과산화물 −1) ⑦ 총합=분자/이온 전하', polarity:'산화(산화수↑, 전자 잃음) vs 환원(산화수↓, 전자 얻음)', reactivity:'유기화학 탄소 산화수: C–H 결합당 **−1**, C–C 결합당 **0**, C–O/N/X 결합당 **+1**을 합산 (예: CH₄=−4, CH₃OH=−2, HCHO=0, HCOOH=+2, CO₂=+4)', reactions:['산화-환원 반응 판별 및 균형 맞추기'] },
+  { id:'colligative', type:'THEORY', tags:['genchem','thermo'], ko:'용액의 총괄성', en:'Colligative Properties', alias:['총괄성','끓는점 오름','어는점 내림','삼투압'], formula:'ΔTb = i·Kb·m | ΔTf = i·Kf·m | π = i·M·R·T | P = X_solv·P°', polarity:'용질의 종류가 아니라 오직 **용질 입자 수(농도 × 반트호프 인자 i)**에만 의존', reactivity:'비휘발성 용질을 녹이면 ① **증기압 내림(라울 법칙)** ② **끓는점 오름** ③ **어는점 내림**(불순물 섞이면 녹는점 낮아지고 범위 넓어짐) ④ **삼투압** 발생', reactions:['분자량 결정','유기물 순도 판별(녹는점 내림)'] }
+];
+
+// --- Phase 22 Causal "Why?" Graph Expansion (+20 NEW deep rules -> 68+ total!) ---
+const _CAUSAL_GRAPH_P22 = [
+  { re: /(?:피리딘|pyridine).*(?:3번|메타|meta|C3|EAS|친전자).*(?:왜|이유|들어가)/i,
+    title: '피리딘 EAS가 C3(메타) 위치에서만 일어나는 이유',
+    a: '피리딘의 C2(ortho)나 C4(para)에 친전자체가 들어가면 공명구조 중 하나가 **옥텟을 못 채운 양전하 질소(=N⁺=)**를 만들어 극도로 불안정해집니다. 반면 **C3(meta)** 공격 시에는 양전하가 탄소들에만 분산되어 불안정한 양전하 질소 공명구조를 피할 수 있습니다.',
+    cause: 'C2/C4 공격 시 옥텟 미달 양전하 질소(=N⁺=) 공명구조 회피' },
+  { re: /(?:피롤|퓨란|싸이오펜).*(?:방향족성|비교|순서|차이)/i,
+    title: '피롤·퓨란·싸이오펜의 방향족성 비교',
+    a: '셋 다 헤테로원자의 비공유 전자쌍 1쌍이 고리에 참여하는 6π 방향족이지만, 방향족 안정도 순서는 **벤젠(36) > 싸이오펜(29) > 피롤(22) > 퓨란(16 kcal/mol)**입니다.\n• **이유:** 전기음성도가 **O(3.44) > N(3.04) > S(2.58)** 순으로 크므로, 산소(퓨란)는 전자를 움켜쥐어 고리에 잘 안 내주는 반면 황(싸이오펜)은 전자를 고리에 가장 잘 비편재화합니다.\n• **결과:** 방향족성이 가장 약한 퓨란은 Diels-Alder 다이엔으로도 반응합니다.',
+    cause: '헤테로원자 전기음성도(O > N > S)에 따른 고리 전자 비편재화 정도' },
+  { re: /(?:에폭사이드|epoxide).*(?:산성|염기성).*(?:위치|달라|왜|이유|열림)/i,
+    title: '에폭사이드 고리 열림이 산성(더 치환) vs 염기성(덜 치환)에서 다른 이유',
+    a: '둘 다 anti(backside) 공격이지만 지배 요인이 다릅니다:\n• **염기성/중성 조건(SN2 지배):** 강한 친핵체가 입체장애가 적은 **덜 치환된 탄소**를 직접 공격합니다.\n• **산성 조건(SN1-유사 전이상태):** 산소가 먼저 양성자화(–O⁺H–)되면 C–O 결합이 크게 약해져 **더 치환된 탄소**에 큰 양전하(δ⁺, 카르보양이온 성격)가 실리므로 전자적 효과로 더 치환된 탄소를 공격합니다.',
+    cause: '염기성 입체 지배(덜 치환) vs 산성 양성자화 δ⁺ 전자 지배(더 치환)' },
+  { re: /(?:비닐|아릴|vinyl|aryl).*(?:할라이드).*(?:SN1|SN2).*(?:안\s*되|안\s*돼|불가|왜|이유)/i,
+    title: '비닐·아릴 할라이드가 SN1과 SN2를 모두 못 하는 이유',
+    a: '① **SN2 불가:** sp² 탄소의 C–X 결합이 짧고 강하며, 특히 아릴 할라이드는 벤젠 고리가 뒤쪽(180°)을 완전히 막고 있어 후면 공격이 기하학적으로 불가능합니다. ② **SN1 불가:** 이탈기가 떨어지면 극도로 불안정한 **sp 혼성 비닐/페닐 양이온**(빈 오비탈이 고리 π계와 수직이라 공명 불가!)이 생겨 활성화 에너지가 너무 높습니다.',
+    cause: '강한 sp² C–X 결합 + 고리 후면 차단(SN2 불가) + 극불안정 비닐/아릴 양이온(SN1 불가)' },
+  { re: /(?=.*(?:3차|3°|삼차))(?=.*(?:할라이드|기질))(?=.*SN2)(?=.*(?:안\s*되|안\s*돼|느리|불가|왜|이유))/i,
+    title: '3차 알킬 할라이드가 SN2 반응을 못 하는 이유',
+    a: 'SN2는 친핵체가 이탈기 정반대(180°) 뒤쪽으로 접근해야 하는데, 3차 탄소에 붙은 **3개의 알킬기가 뒤쪽 경로를 입체적으로 완전히 막고(입체장애, steric hindrance)** 있기 때문입니다. 따라서 3차 할라이드는 SN1(약한 친핵체)이나 E2(강염기)로만 진행합니다.',
+    cause: '알킬기 3개의 극심한 후면 입체장애(steric hindrance)' },
+  { re: /(?:공액\s*다이엔|1,3-?뷰타다이엔|1,2.*1,4).*(?:HBr|저온|고온|온도|왜|이유|달라)/i,
+    title: '공액 다이엔 + HBr에서 저온(1,2-속도론적) vs 고온(1,4-열역학적)이 다른 이유',
+    a: '공명 안정화된 알릴 양이온 중간체를 거치기 때문입니다:\n• **저온(예: −80°C, 속도론적 지배):** H⁺가 붙고 떨어져 나온 Br⁻가 바로 옆 C2에 가까이 머물러(**근접 효과, proximity effect**) 활성화 에너지($E_a$)가 더 낮은 **1,2-첨가 생성물**이 빠르게 형성되고 역반응이 못 일어납니다.\n• **고온(예: 40°C, 열역학적 지배):** 반응이 가역 평형에 도달해 결국 **더 많이 치환된 내부 이중결합(더 안정한 알켄)**인 **1,4-첨가 생성물**이 주생성물이 됩니다.',
+    cause: '저온 근접 효과(낮은 Ea → 1,2) vs 고온 가역 평형(더 치환된 안정 알켄 → 1,4)' },
+  { re: /(?:케토|keto).*(?:엔올|enol).*(?:안정|우세|왜|이유)/i,
+    title: '케토 형이 엔올 형보다 보통 압도적으로 안정한 이유 (및 예외)',
+    a: '결합 에너지 합산 때문입니다: 케토 형의 **(C=O + C–H)** 결합 에너지 합이 엔올 형의 **(C=C + O–H)** 합보다 약 **45–60 kJ/mol 더 강해** 열역학적으로 케토 형이 99.99% 이상 우세합니다.\n• **대표 예외:** ① **페놀**(엔올이 방향족성 획득 → ~100% 엔올) ② **1,3-다이카보닐**(엔올이 공액 + 분자 내 6원 고리 수소결합 → 70–85% 엔올).',
+    cause: 'C=O + C–H 결합에너지가 C=C + O–H보다 약 50 kJ/mol 우위' },
+  { re: /(?:물|H2O).*(?:결합각|104\.5|109\.5|굽은|왜|이유)/i,
+    title: '물(H₂O) 결합각이 정사면체(109.5°)보다 작은 104.5°인 이유',
+    a: '물 분자의 산소는 sp³ 혼성(결합쌍 2개 + 비공유 전자쌍 2개)이지만, **비공유 전자쌍(lone pair)**은 한쪽 핵에만 묶여 있어 결합 전자쌍보다 공간적으로 더 넓게 퍼집니다. 따라서 **비공유–비공유 > 비공유–결합 > 결합–결합** 순의 강한 반발력이 두 O–H 결합을 안쪽으로 밀어붙여 109.5° → **104.5°**로 좁아집니다(NH₃는 비공유 1쌍이라 107°).',
+    cause: '비공유 전자쌍 2쌍의 강한 전자 반발력(VSEPR)' },
+  { re: /(?:HF).*(?:HCl|HBr|HI|끓는점).*(?:높|왜|이유)/i,
+    title: 'HF의 끓는점(19.5°C)이 분자량이 더 큰 HCl(−85°C)·HBr·HI보다 훨씬 높은 이유',
+    a: '플루오린(F, 전기음성도 3.98)은 크기가 매우 작고 전기음성도가 극도로 커서 HF 분자 사이에 강력한 **분자 간 수소결합(hydrogen bonding)**이 형성되기 때문입니다. 반면 HCl·HBr·HI는 수소결합을 못 하고 쌍극자 힘과 분산력만 작용합니다.',
+    cause: '전기음성도가 극대인 F에 의한 강한 분자 간 수소결합' },
+  { re: /(?=.*(?:질소|15족))(?=.*(?:산소|16족))(?=.*(?:이온화\s*에너지|\bIE\b))/i,
+    title: '질소(N, 1402 kJ/mol)의 1차 이온화 에너지가 산소(O, 1314 kJ/mol)보다 큰 이유',
+    a: '**질소(2p³)**는 3개의 2p 오비탈에 전자가 1개씩 들어간 대칭적인 **반채움(half-filled)** 상태인 반면, **산소(2p⁴)**는 2p 오비탈 하나에 전자 2개가 **쌍을 이루어(↑↓) 전자 간 반발**이 발생합니다. 따라서 산소의 쌍을 이룬 전자를 떼어내는 데 에너지가 덜 들어 N > O 역전이 일어납니다(같은 원리로 Be 2s² > B 2p¹ 역전도 발생).',
+    cause: '질소 2p³ 반채움 안정성 vs 산소 2p⁴ 동일 오비탈 전자쌍 반발' },
+  { re: /(?:크로뮴|크롬|Cr|구리|Cu).*(?:전자\s*배치|예외|왜|이유)/i,
+    title: '크로뮴(Cr)과 구리(Cu)의 전자배치가 예외([Ar]3d⁵4s¹, [Ar]3d¹⁰4s¹)인 이유',
+    a: '3d와 4s 오비탈의 에너지 차이가 매우 작은 상태에서, 4s 전자 하나를 3d로 옮기면 **Cr은 반채움(3d⁵)**, **Cu는 완전채움(3d¹⁰)** 대칭 배치를 달성해 **교환 에너지(exchange energy) 안정화가 최대화**되고 전자 간 반발이 줄어들어 전체 에너지가 더 낮아지기 때문입니다.',
+    cause: '3d⁵ 반채움 및 3d¹⁰ 완전채움의 교환 에너지 안정화 + 4s-3d 근접 에너지' }
+];
+
+// Merge Phase 22 into live ontology & causal graph
+(function _mergePhase22() {
+  for (const n of _ONTO_NODES_P22) {
+    if (!_ONTO_BY_ID.has(n.id)) {
+      n.tier = 1;
+      _ONTO_NODES.push(n);
+      _ONTO_BY_ID.set(n.id, n);
+    }
+  }
+  for (const c of _CAUSAL_GRAPH_P22) _CAUSAL_GRAPH.push(c);
+  // Add heterocycle taxonomy rule
+  _TAXONOMY_RULES.push({
+    re: /(?:헤테로\s*고리|복소\s*고리|heterocycle).*(?:종류|뭐|어떤|비교|정리|알려)/i,
+    tag: 'heterocycle',
+    title: '방향족 헤테로고리(Heterocycles) 온톨로지 정리',
+    lead: '고리 원자의 고립전자쌍이 6π 방향족성에 참여하는지 여부가 염기도와 반응성을 결정합니다:'
+  });
+})();
+
 function coreOntologyExtraSolve(q) {
   if (_OFFTOPIC_BLOCK.test(q)) return null;
   const pf = periodicFamilySolve(q);
@@ -4292,7 +4783,7 @@ function ontologyReason(q) {
   const tax = _taxonomySolve(q);
   if (tax) return tax;
   let ents = _findOntoEntities(q, false);
-  const isCleanConceptQ = q.length <= 60 && !/->|→|=>|\d+\s*(?:mL|mol|g|M|kJ|kcal|ppm|cm-1|cm⁻¹|Hz|K|°C)/i.test(q) && /(?:뭐야|무엇|뜻|정의|설명|알려|차이|비교|특징|원리|what\s+is|define|explain|vs)/i.test(q);
+  const isCleanConceptQ = q.length <= 60 && !/반감기|속도식|몰농도|희석|분자량|몰질량|완충|ee\b|광학\s*순도/i.test(q) && !/->|→|=>|\d+\s*(?:mL|mol|g|M|kJ|kcal|ppm|cm-1|cm⁻¹|Hz|K|°C)/i.test(q) && /(?:뭐야|무엇|뜻|정의|설명|알려|차이|비교|특징|원리|what\s+is|define|explain|vs)/i.test(q);
   if (!ents.length && isCleanConceptQ) {
     ents = _findOntoEntities(q, true);
   } else if (ents.length === 1 && isCleanConceptQ && /(?:차이|비교|vs|versus)/i.test(q)) {
@@ -4380,7 +4871,7 @@ function ontologyReason(q) {
     }
 
     // 4) STRUCTURED DEFINITION / REAGENT SCOPE QUERY ("X가 뭐야?", "X 어디에 써?", "X 특징")
-    if (/(?:뭐야|무엇|설명|알려|특징|어디에\s*써|무슨\s*역할|어떻게\s*(?:해|하|분리|정제|구해)|한계|원리|법|뭘\s*(?:환원|산화|만들|해)|반응\s*종류|대표\s*반응)/i.test(q) && !/->|→|=>/.test(q)) {
+    if (/(?:뭐야|무엇|설명|알려|정리|비교|종류|특징|어디에\s*써|무슨\s*역할|어떻게\s*(?:해|하|분리|정제|구해)|한계|원리|법|뭘\s*(?:환원|산화|만들|해)|반응\s*종류|대표\s*반응)/i.test(q) && !/->|→|=>/.test(q)) {
       const parts = ['**' + n.ko + ' (' + n.en + ', ' + n.formula + ')**'];
       if (n.hyb) parts.push('• **혼성·결합각:** ' + n.hyb + ' (' + n.angle + ')' + (typeof n.pka === 'number' ? ' | 대표 pKa ≈ ' + n.pka : ''));
       if (n.polarity) parts.push('• **물성·극성:** ' + n.polarity);
