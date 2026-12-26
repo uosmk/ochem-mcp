@@ -1441,7 +1441,7 @@ function sites(m,k,rule){if(/1,2|1,4|Diels|pyran|imide/i.test(rule))return'';con
  const NON_EL=/NaBH4|LiAlH4|Gilman|Grignard|DIBAL|공액 첨가|acetylide|enolate|Claisen/.test(rule);if(EL.test(R)&&!NON_EL&&S.cc.size>1)w.push('서로 다른 C=C나 C≡C가 둘 이상 있습니다. 치환이 많은(전자가 많은) 쪽이 보통 먼저이고, 공액이면 1,2·1,4를 따져야 합니다.');if(EL.test(R)&&!NON_EL&&/H2SO4|H3O/.test(R)&&S.cc.size&&S.co.size)w.push('C=C와 C=O가 함께 있어 산에서 자리 이동이나 방향족화가 일어날 수 있습니다.');if(SU.test(R)&&S.x.size>1)w.push('서로 다른 halogen 자리가 둘 이상 있습니다.');if(OX.test(R)&&S.oh.size>1)w.push('서로 다른 OH가 둘 이상 있습니다.');if(/NBS(?!.*H2O)|light/.test(R)&&S.cc.size)w.push('allyl radical은 양쪽 끝에서 반응할 수 있어, C=C가 옮겨 간 더 안정한 생성물도 따져야 합니다.');return w.join(' ')}
 function shift(m,rule){if(!/HX|수화|탈수|E1|SN1|알킬화/.test(rule)||/산 촉매 수화.*epox/.test(rule))return'';const c=Prop.ctx(m);const q=m.a.some((x,i)=>x.e==='C'&&!c.ar.has(i)&&m.nb(i).filter(j=>m.a[j].e==='C').length===4&&m.nb(i).some(j=>[...m.a[j].n.values()].includes(2)||m.nb(j).some(k=>['O','Br','Cl','I'].includes(m.a[k].e))));const r4=m.rings().some(r=>(r.length===4||r.length===5||r.length===3)&&r.some(i=>m.nb(i).some(j=>!r.includes(j)&&m.a[j].e==='C'&&([...m.a[j].n.values()].includes(2)||m.nb(j).some(k=>['O','Br','Cl','I'].includes(m.a[k].e))))));return q||r4?'탄소양이온 옆에 가지가 가득한 탄소나 작은 고리가 있어, 옮겨 가거나 고리가 넓어진 생성물이 더 많을 수 있습니다.':''}
 const show=(r,m)=>{const seen=new Set();return r.p.filter(p=>!seen.has(p.smi())&&seen.add(p.smi())).map(p=>p.split().map(x=>({smiles:x.text(),name:Chem.nameOf(x)||null,formula:Mol.formula(x).s})))};
-function one(m,s){const k=known(s);if(!k)return null;const g=guard(m,k);if(g)throw err(g,{rule_withheld:true});let r=null;for(const t of[s,k])try{r=Rxn.run(m.clone(),t);if(r&&r.p.length)return{r,k}}catch(e){}return null}
+function one(m,s){const k=known(s);if(!k)return null;const g=guard(m,k);let r=null;for(const t of[s,k])try{r=Rxn.run(m.clone(),t);if(r&&r.p.length){if(g&&!/피나콜|벤질산|Favorskii|할로하이드린|에폭사이드|알돌 탈수|에놀 토토머화|gem-다이할라이드/.test(r.name))throw err(g,{rule_withheld:true});return{r,k}}}catch(e){if(e&&e.ok===false)throw e}if(g)throw err(g,{rule_withheld:true});return null}
 function reactAll(m,s){let steps=nz(s).replace(/(\s+)(?=[2-6][).]\s+)/g,'; ').split(/(?:^|;)\s*\d[).]\s+/).map(x=>x.replace(/;\s*$/,'').trim()).filter(Boolean);const warn=[],path=[];let cur=m;const alk=/#/.test(m.text())&&!/#N|N#/.test(m.text());
  const WORKUP_STEP=/^(H3O\+|H2O|H\+|H3O\+,?\s*H2O|H2O,?\s*H3O\+|NH4Cl|HCl)$/i;const WORKUP_PREV=/NaBH4|LiAlH4|DIBAL|Grignard|Gilman|acetylide|enolate|Claisen|비누화|R–MgX|malonic|KMnO4|epoxide/;let w=one(m,s);if(!w&&steps.length>1){for(let i=0;i<steps.length;){if(i>0&&i===steps.length-1&&path.length&&WORKUP_STEP.test(steps[i])&&WORKUP_PREV.test(path.at(-1).rule)){const hasAcetal=cur.rings().some(rg=>rg.length===5&&rg.filter(idx=>cur.a[idx].e==='O').length===2);if(hasAcetal&&/H3O|H\+/i.test(steps[i])){const rg=cur.rings().find(r=>r.length===5&&r.filter(idx=>cur.a[idx].e==='O').length===2);const os=rg.filter(idx=>cur.a[idx].e==='O');const ac=rg.find(idx=>cur.a[idx].e==='C'&&cur.nb(idx).includes(os[0])&&cur.nb(idx).includes(os[1]));if(ac!=null){const u=cur.clone();u.set(ac,os[0],0);u.set(ac,os[1],0);const dropSet=rg.filter(idx=>idx!==ac);const v=u.drop(dropSet);const nac=v.map.get(ac);v.graft(nac,'O',2);cur=v;w={r:{name:'acetal 탈보호',p:[cur]},k:'H3O+'};path.push({reagent:steps[i],rule:'acetal 탈보호',product:cur.text()});i++;continue}}i++;continue}let hit=null,j=steps.length;for(;j>i;j--){const t=steps.slice(i,j);hit=one(cur,t.length>1?t.map((x,k)=>`${k+1}) ${x}`).join('; '):t[0]);if(hit)break}if(!hit)throw err(`이 단계의 규칙이 없습니다: ${steps[i]}`,{reached:cur.text(),done:path});for(const z of[shift(cur,hit.r.name),sites(cur,hit.k,hit.r.name)])if(z)warn.push(z);path.push({reagent:steps.slice(i,j).join('; '),rule:hit.r.name,product:hit.r.p[0].text()});cur=hit.r.p[0].split().sort((a,b)=>b.a.length-a.a.length)[0];w=hit;i=j}}
  if(!w)throw err('이 시약(또는 이 조합)의 규칙이 없습니다. 도구가 계산한 결과가 아님을 밝히고 답하세요.',{substrate:m.text(),reagent:s});for(const z of path.length?[]:[shift(m,w.r.name),sites(m,w.k,w.r.name)])if(z)warn.push(z);
@@ -2134,6 +2134,13 @@ if(/\bIR\b|NMR|cm-1|스펙트럼|피크/i.test(q)&&!/질량\s*스펙트럼|M\+2/
 }
 
 
+
+// === Phase 15 First-Principles Physical Organic Chemistry Solvers ===
+{
+  const fp = firstPrinciplesSolve(q);
+  if (fp) return fp;
+}
+
 // === Phase 14 Layer 1.5: Beginner-to-Exam Core OChem Concept & Comparison Tutor ===
 {
   const ta = tutorSearch(q);
@@ -2363,6 +2370,12 @@ const _TUTOR = [
     a: 'SN2와 SN1의 핵심 구분 5가지입니다: ① 단계: SN2는 1단계 동시 공격 / SN1은 2단계(탄소양이온 중간체 경유) ② 기질: SN2는 메틸·1차 > 2차(3차 불가) / SN1은 3차 > 2차(1차·메틸 불가) ③ 친핵체: SN2는 강한 친핵체 필수 / SN1은 약한 친핵체(용매)도 가능 ④ 용매: SN2는 극성 비양성자성(DMSO, DMF, 아세톤) / SN1은 극성 양성자성(물, 알코올) ⑤ 입체화학: SN2는 100% 반전(Walden inversion) / SN1은 라세미화(반전+유지 혼합).'
   },
   {
+    id: 'zaitsev_hofmann',
+    title: 'Zaitsev vs Hofmann 제거 반응 비교',
+    re: /(?:Zaitsev|자이체프|세이체프).*(?:Hofmann|호프만)|(?:Hofmann|호프만).*(?:Zaitsev|자이체프|세이체프)/i,
+    a: 'E2 제거 반응에서 이중결합 위치는 염기의 입체 크기로 결정됩니다: ① **Zaitsev 규칙(열역학적 주생성물)**: NaOEt, NaOH처럼 **부피가 작은 강염기**는 덜 방해받아 더 많이 치환된(더 안정한) 내부 알켄을 만듭니다. ② **Hofmann 규칙(속도론적 주생성물)**: t-BuOK(포타슘 tert-뷰톡사이드), LDA처럼 **부피가 큰 염기**는 입체장애가 적은 바깥쪽 β-H를 떼어 덜 치환된 말단 알켄을 주로 만듭니다.'
+  },
+  {
     id: 'e1_vs_e2',
     title: 'E1 vs E2 비교 정리',
     re: /(?:E1.*E2|E2.*E1).*(?:차이|구분|비교|정리|알려)/i,
@@ -2371,7 +2384,7 @@ const _TUTOR = [
   {
     id: 'resonance_meaning',
     title: '공명 구조(Resonance)의 진짜 의미와 중요성',
-    re: /공명.*(?:왔다갔다|왜\s*중요|진짜|의미|실제|뭐야)|resonance.*(?:oscillat|back\s*and\s*forth|meaning|why)/i,
+    re: /공명.*(?:왔다갔다|왜\s*중요|진짜|의미|실제|뭐야|그려|그리|규칙)|resonance.*(?:oscillat|back\s*and\s*forth|meaning|why|draw)/i,
     a: '공명 구조들은 분자가 실제로 이리저리 왔다갔다(진동)하는 것이 아닙니다! 실제 분자는 모든 공명 구조가 섞인 **단 하나의 고정된 공명 혼성체(resonance hybrid)**이며, 전자가 여러 원자에 퍼져(비편재화) 에너지가 낮아지므로 훨씬 안정해집니다. 기여도 우선순위: ① 모든 원자가 옥텟을 만족하는 구조 ② 형식전하가 적은 구조 ③ 음전하(⁻)가 전기음성도가 큰 원자(O, N)에 있는 구조.'
   },
   {
@@ -2389,13 +2402,13 @@ const _TUTOR = [
   {
     id: 'markovnikov_anti',
     title: '마르코브니코프 vs 반마르코브니코프 법칙',
-    re: /(?:마르코브니코프|Markovnikov).*(?:반마르코브니코프|anti|언제|차이|뭐야)/i,
+    re: /(?:마르코[브프]니코프|Markovnikov).*(?:반마르코[브프]니코프|anti|언제|차이|뭐야|쉽게|설명|규칙|법칙)/i,
     a: '① 마르코브니코프(Markovnikov) 법칙: 알켄에 H–X(HBr, HCl, H₂O/H⁺)가 첨가될 때 H는 수소가 이미 많은(덜 치환된) 탄소에, X(또는 OH)는 **더 많이 치환된 탄소**에 붙습니다(더 안정한 탄소양이온 중간체를 거치기 때문). ② 반마르코브니코프(Anti-Markovnikov)는 딱 두 가지 대표 조건에서 씁니다: **HBr + ROOR(과산화물, 라디칼 메커니즘)**로 Br을 덜 치환된 탄소에 붙일 때, 그리고 **1) BH₃·THF; 2) H₂O₂, NaOH(하이드로붕소화-산화)**로 OH를 덜 치환된 탄소에 붙일 때입니다.'
   },
   {
     id: 'omp_directing',
     title: '오쏘/파라 vs 메타 지향성 암기법',
-    re: /(?:오쏘|ortho).*(?:메타|meta).*(?:파라|para)|지향성.*(?:외우|암기|정리|규칙|법)/i,
+    re: /(?:오쏘|오르토|파라|메타|ortho|para|meta).*(?:지향|방향|EAS|치환|차이|왜|구분|알려|설명)|EAS.*(?:오쏘|파라|메타|지향)/i,
     a: '벤젠 치환기 지향성 초간단 암기법: ① **오쏘/파라 지향(활성화, 전자 주개)**: 벤젠에 직접 붙은 원자에 **비공유 전자쌍**이 있거나(–OH, –OR, –NH₂, –NHCOR) **알킬기(–R)**일 때. ② **메타 지향(비활성화, 전자 끌개)**: 벤젠에 직접 붙은 원자가 **부분 양전하(δ⁺) 또는 다중결합으로 전기음성도 큰 원자에 연결**된 경우(–NO₂, –CN, –SO₃H, –CHO, –COR, –COOH, –COOR, –CF₃, –NR₃⁺). ③ **유일한 예외(할로젠 –F, –Cl, –Br, –I)**: 유도효과로 반응 속도는 느리게(비활성화) 하지만, 비공유 전자쌍 공명으로 **오쏘/파라 지향**입니다!'
   },
   {
@@ -2465,6 +2478,390 @@ const _TUTOR = [
     a: '대표 환원제 3종 선택성 비교: ① **NaBH₄ (온화함)**: 알데하이드(→1차 알코올), 케톤(→2차 알코올), 산염화물만 환원하며 에스터·카복실산·아마이드는 건드리지 않습니다(물/메탄올 용매 가능). ② **LiAlH₄ (매우 강력함)**: 알데하이드·케톤뿐 아니라 에스터·카복실산(→1차 알코올), 아마이드·나이트릴(→아민)까지 거의 모든 카보닐을 환원합니다(무수 에터/THF 필수). ③ **DIBAL-H (-78 °C, 1당량)**: 에스터나 나이트릴을 알코올까지 가지 않고 **알데하이드**에서 멈춥니다.'
   }
 ];
+
+
+// --- Phase 15-1: Gasteiger-Marsili Partial Charge & FMO Reactive Site Engine ---
+const _EN_BASE = { H: 2.20, B: 2.04, C: 2.55, N: 3.04, O: 3.44, F: 3.98, Si: 1.90, P: 2.19, S: 2.58, Cl: 3.16, Br: 2.96, I: 2.66 };
+
+// Formula-to-SMILES map for common condensed formulas
+const _FORMULA_SMILES = {
+  CH4: 'C', Cl2: 'ClCl', Br2: 'BrBr', I2: 'II', F2: 'FF', H2: '[H][H]',
+  HCl: 'Cl', HBr: 'Br', HI: 'I', HF: 'F', H2O: 'O', NH3: 'N', H2S: 'S',
+  CH3Cl: 'CCl', CH3Br: 'CBr', CH3I: 'CI', CH3F: 'CF', CH3OH: 'CO', CH3NH2: 'CN',
+  CH2Cl2: 'ClCCl', CHCl3: 'ClC(Cl)Cl', CCl4: 'ClC(Cl)(Cl)Cl',
+  C2H4: 'C=C', CH2CH2: 'C=C', C2H6: 'CC', CH3CH3: 'CC', C2H2: 'C#C',
+  C2H5Cl: 'CCCl', CH3CH2Cl: 'CCCl', C2H5Br: 'CCBr', CH3CH2Br: 'CCBr',
+  C2H5I: 'CCI', C2H5OH: 'CCO', CH3CH2OH: 'CCO',
+  C3H8: 'CCC', C3H6: 'CC=C', CH3CHCH2: 'CC=C', C3H7Cl: 'CCCCl', C3H7Br: 'CCCBr',
+  CH3CHO: 'CC=O', CH3COCH3: 'CC(=O)C', CH3COOH: 'CC(=O)O', HCOOH: 'C(=O)O',
+  CF3COOH: 'FC(F)(F)C(=O)O', CCl3COOH: 'ClC(Cl)(Cl)C(=O)O',
+  Cl2CHCOOH: 'ClC(Cl)C(=O)O', ClCH2COOH: 'ClCC(=O)O', FCH2COOH: 'FCC(=O)O',
+  BrCH2COOH: 'BrCC(=O)O', ICH2COOH: 'ICC(=O)O',
+  C6H6: 'c1ccccc1', C6H5OH: 'Oc1ccccc1', C6H5NH2: 'Nc1ccccc1', C6H5COOH: 'O=C(O)c1ccccc1',
+  CO2: 'O=C=O', O2: 'O=O', N2: 'N#N', HCN: 'C#N'
+};
+
+function _extractMolCandidates(q) {
+  const out = [];
+  const seen = new Set();
+  const add = (label, smi) => {
+    if (!smi || seen.has(smi)) return;
+    const m = Mol.parse(smi);
+    if (m && m.a && m.a.length >= 1) { seen.add(smi); out.push({ label, smi, m }); }
+  };
+  // 1) Scan tokens for condensed formulas or SMILES
+  const toks = q.match(/[A-Za-z][A-Za-z0-9()=#@+\-\[\]\/\\]{1,60}/g) || [];
+  const STOP_EN = /^(?:the|and|for|with|from|where|what|which|how|why|site|sites|bond|bonds|charge|charges|partial|delta|LUMO|HOMO|HSAB|FMO|BDE|TS|pKa|acid|acidic|stronger|compare|versus|vs|calculate|reaction|enthalpy|Hammond|transition|state|electrophilic|nucleophilic|reactive|most|polar|analyze|Gasteiger|Marsili|proton|hydrogen|exothermic|endothermic|in|of|is|are|to|or|a|an|more)$/i;
+  for (const raw of toks) {
+    const t = raw.replace(/[.,?!:;]+$/, '');
+    if (!t || STOP_EN.test(t)) continue;
+    if (_FORMULA_SMILES[t]) { add(t, _FORMULA_SMILES[t]); continue; }
+    // Must look like a real SMILES (has bond/branch/ring/heteroatom or all organic caps)
+    const looksSmi = /[()=#\[\]0-9]/.test(t) || /^(?:[CNOSPFIBrcnosp]|Cl|Br)+$/.test(t);
+    if (looksSmi && t.length >= 2 && /[Cc]/.test(t)) {
+      add(t, t);
+    }
+  }
+  // 2) Fallback to Struct.ents (Korean/English molecule names)
+  if (!out.length) {
+    try {
+      const ents = Struct.ents(q) || [];
+      for (const e of ents) {
+        if (e && e.m && e.m.a && e.m.a.length >= 2) {
+          add(e.name || e.s || '분자', e.s || e.m.smi());
+        }
+      }
+    } catch (_) {}
+  }
+  return out;
+}
+
+function computeGasteigerSites(m) {
+  const n = m.a.length;
+  const ar = m.arom();
+  // Hybridization-adjusted orbital electronegativity (sp > sp2 > sp3)
+  const chi0 = m.a.map((a, i) => {
+    let base = _EN_BASE[a.e] || 2.5;
+    if (a.e === 'C') {
+      const bs = [...a.n.values()];
+      if (bs.includes(3)) base += 0.74;       // sp C (~3.29)
+      else if (bs.includes(2) || ar.has(i)) base += 0.24; // sp2 C (~2.79)
+    } else if (a.e === 'N') {
+      const bs = [...a.n.values()];
+      if (bs.includes(3)) base += 0.55;
+      else if (bs.includes(2) || ar.has(i)) base += 0.20;
+    }
+    return base + (a.q || 0) * 1.2;
+  });
+  // Iterative inductive charge transfer (6 damped iterations, Gasteiger-Marsili inspired)
+  const q = m.a.map(a => a.q || 0);
+  for (let iter = 1; iter <= 6; iter++) {
+    const damp = Math.pow(0.5, iter);
+    const dq = new Array(n).fill(0);
+    for (let i = 0; i < n; i++) {
+      const ci = chi0[i] + q[i] * 2.0;
+      for (const [j, ord] of m.a[i].n) {
+        if (j <= i) continue;
+        const cj = chi0[j] + q[j] * 2.0;
+        const diff = (cj - ci) / (ord >= 2 ? 4.5 : 6.0);
+        const step = diff * damp;
+        dq[i] += step;
+        dq[j] -= step;
+      }
+      const h = m.H(i);
+      if (h > 0) {
+        const diffH = (ci - _EN_BASE.H) / 8.0;
+        dq[i] -= diffH * h * damp * 0.35;
+      }
+    }
+    for (let i = 0; i < n; i++) q[i] += dq[i];
+  }
+
+  let topElec = null, topNuc = null, maxBond = null;
+  let michaelBeta = null;
+
+  // Detect α,β-unsaturated carbonyl (C=C-C=O) for HSAB 1,2 vs 1,4 conjugate electrophile analysis
+  for (let i = 0; i < n; i++) {
+    if (m.a[i].e !== 'C') continue;
+    let hasCO = false;
+    for (const [j, o] of m.a[i].n) if (o === 2 && m.a[j].e === 'O') hasCO = true;
+    if (!hasCO) continue;
+    for (const [aIdx, o1] of m.a[i].n) {
+      if (o1 === 1 && m.a[aIdx].e === 'C' && !ar.has(aIdx)) {
+        for (const [bIdx, o2] of m.a[aIdx].n) {
+          if (bIdx !== i && o2 === 2 && m.a[bIdx].e === 'C') {
+            michaelBeta = { carbonylC: i + 1, alphaC: aIdx + 1, betaC: bIdx + 1, qCarbonyl: +q[i].toFixed(3), qBeta: +q[bIdx].toFixed(3) };
+          }
+        }
+      }
+    }
+  }
+
+  for (let i = 0; i < n; i++) {
+    const a = m.a[i];
+    const qi = +q[i].toFixed(3);
+    const isCO = a.e === 'C' && [...a.n.entries()].some(([j, o]) => o === 2 && m.a[j].e === 'O');
+    const isCX = a.e === 'C' && [...a.n.entries()].some(([j]) => /^(?:F|Cl|Br|I)$/.test(m.a[j].e));
+    if (a.e === 'C') {
+      const score = qi + (isCO ? 0.15 : 0) + (isCX ? 0.05 : 0);
+      if (!topElec || score > topElec.score) topElec = { idx: i + 1, el: a.e, q: qi, isCO, isCX, score };
+    }
+    const lp = a.e === 'O' ? 2 : a.e === 'N' ? 1 : a.e === 'S' ? 2 : /^(?:F|Cl|Br|I)$/.test(a.e) ? 3 : 0;
+    const hasPi = [...a.n.values()].some(o => o >= 2) || ar.has(i);
+    if (lp > 0 || hasPi) {
+      // Nucleophilicity favors negative charge + accessible lone pairs (N/S/O > halogens)
+      const nucBonus = a.e === 'N' ? 0.25 : a.e === 'S' ? 0.22 : a.e === 'O' ? 0.15 : lp > 0 ? 0.02 : 0.05;
+      const score = -qi + nucBonus;
+      if (!topNuc || score > topNuc.score) topNuc = { idx: i + 1, el: a.e, q: qi, lp, hasPi, score };
+    }
+    for (const [j, ord] of a.n) {
+      if (j <= i) continue;
+      const diff = Math.abs(q[i] - q[j]);
+      if (!maxBond || diff > maxBond.diff) {
+        maxBond = { i: i + 1, j: j + 1, e1: a.e, e2: m.a[j].e, ord, q1: +q[i].toFixed(3), q2: +q[j].toFixed(3), diff: +diff.toFixed(3) };
+      }
+    }
+  }
+  return { q: q.map(x => +x.toFixed(3)), topElec, topNuc, maxBond, michaelBeta };
+}
+
+// Breakthrough 2: First-Principles BDE Thermochemistry (kJ/mol) + Hammond Postulate
+const _BDE = {
+  'H-H': 436, 'F-F': 159, 'Cl-Cl': 243, 'Br-Br': 193, 'I-I': 151,
+  'H-F': 570, 'H-Cl': 432, 'H-Br': 366, 'H-I': 298, 'H-O': 463, 'H-N': 391, 'H-S': 347, 'H-P': 322, 'H-Si': 318, 'H-B': 389,
+  'C-H': 413, 'C-C': 348, 'C=C': 614, 'C#C': 839,
+  'C-F': 485, 'C-Cl': 339, 'C-Br': 285, 'C-I': 213,
+  'C-O': 358, 'C=O': 745, 'C-N': 305, 'C=N': 615, 'C#N': 891,
+  'C-S': 272, 'C-Si': 318, 'O-O': 146, 'O=O': 498, 'N#N': 945, 'N-N': 163
+};
+function _canonBondKey(e1, e2, ord) {
+  const sym = ord === 2 ? '=' : ord === 3 ? '#' : '-';
+  const k1 = e1 + sym + e2, k2 = e2 + sym + e1;
+  if (_BDE[k1]) return k1;
+  if (_BDE[k2]) return k2;
+  const pair = [e1, e2].sort();
+  return pair[0] + sym + pair[1];
+}
+function bondInventory(m) {
+  const inv = {};
+  const add = (k, cnt = 1) => { inv[k] = (inv[k] || 0) + cnt; };
+  for (let i = 0; i < m.a.length; i++) {
+    const h = m.H(i);
+    if (h > 0) add(_canonBondKey(m.a[i].e, 'H', 1), h);
+    for (const [j, ord] of m.a[i].n) {
+      if (j <= i) continue;
+      add(_canonBondKey(m.a[i].e, m.a[j].e, ord), 1);
+    }
+  }
+  return inv;
+}
+function calcReactionDH(reactantSmiles, productSmiles) {
+  const rInv = {}, pInv = {};
+  const merge = (dst, src) => { for (const [k, v] of Object.entries(src)) dst[k] = (dst[k] || 0) + v; };
+  for (const s of reactantSmiles) { const m = Mol.parse(s); if (!m) return null; merge(rInv, bondInventory(m)); }
+  for (const s of productSmiles) { const m = Mol.parse(s); if (!m) return null; merge(pInv, bondInventory(m)); }
+  const broken = [], formed = [];
+  let sumB = 0, sumF = 0;
+  const allK = new Set([...Object.keys(rInv), ...Object.keys(pInv)]);
+  for (const k of allK) {
+    const d = (rInv[k] || 0) - (pInv[k] || 0);
+    const bde = _BDE[k];
+    if (!bde && d !== 0) return null;
+    if (d > 0) { broken.push(k + '×' + d + ' (' + bde + ')'); sumB += d * bde; }
+    else if (d < 0) { formed.push(k + '×' + (-d) + ' (' + bde + ')'); sumF += (-d) * bde; }
+  }
+  if (!broken.length && !formed.length) return null;
+  const dH = sumB - sumF;
+  return { dH, sumB, sumF, broken, formed };
+}
+
+// Breakthrough 3: First-Principles Graph-Topological Quantitative pKa Estimator (ARIO + Taft Inductive Attenuation)
+function estimateGraphPKa(m) {
+  const n = m.a.length;
+  const ar = m.arom();
+  const bfsDist = (start) => {
+    const dist = new Array(n).fill(99);
+    dist[start] = 0;
+    const q = [start];
+    while (q.length) {
+      const u = q.shift();
+      for (const [v] of m.a[u].n) {
+        if (dist[v] > dist[u] + 1) { dist[v] = dist[u] + 1; q.push(v); }
+      }
+    }
+    return dist;
+  };
+  const isCarbonylC = (idx) => m.a[idx].e === 'C' && [...m.a[idx].n.entries()].some(([j, o]) => o === 2 && m.a[j].e === 'O');
+  const isSulfonylS = (idx) => m.a[idx].e === 'S' && [...m.a[idx].n.entries()].filter(([j, o]) => o === 2 && m.a[j].e === 'O').length >= 2;
+
+  const sites = [];
+  for (let i = 0; i < n; i++) {
+    const a = m.a[i];
+    const h = m.H(i);
+    if (h <= 0) continue;
+    let base = null, label = '', factor = '';
+
+    if (a.e === 'O') {
+      const nbrs = [...a.n.keys()];
+      const p = nbrs[0];
+      if (p !== undefined && isSulfonylS(p)) { base = -2.0; label = '설폰산(-SO₃H) 양성자'; factor = '설포네이트 3중 공명 안정화'; }
+      else if (p !== undefined && isCarbonylC(p)) { base = 4.8; label = '카복실산(-COOH) 양성자'; factor = '카복실레이트(O⁻–C=O) 동등 공명 안정화'; }
+      else if (p !== undefined && ar.has(p)) { base = 10.0; label = '페놀(-OH) 양성자'; factor = '페녹사이드 음이온의 방향족 고리 공명 비편재화'; }
+      else { base = 16.0; label = '알코올(-OH) 양성자'; factor = '전기음성도가 큰 O 원자 위의 음전하(ARIO: Atom)'; }
+    } else if (a.e === 'S') {
+      base = 10.5; label = '티올(-SH) 양성자'; factor = '큰 원자 반지름(3p)으로 음전하 분산(ARIO: Atom size)';
+    } else if (a.e === 'N') {
+      const hasCO = [...a.n.keys()].some(j => isCarbonylC(j));
+      if (hasCO) { base = 16.0; label = '아마이드(N–H) 양성자'; factor = '카보닐 인접 공명 안정화'; }
+      else if (ar.has(i) || [...a.n.keys()].some(j => ar.has(j))) { base = 27.0; label = '아닐린/방향족 N–H'; factor = '방향족 공명 안정화'; }
+      else { base = 36.0; label = '아민(N–H) 양성자'; factor = '중성 아민의 높은 pKa'; }
+    } else if (a.e === 'C') {
+      const bs = [...a.n.values()];
+      const coNbrs = [...a.n.keys()].filter(j => isCarbonylC(j));
+      if (coNbrs.length >= 2) {
+        base = 9.0; label = 'β-다이카보닐 α-수소'; factor = '양쪽 두 카보닐기로의 이중 엔올레이트 공명 안정화';
+      } else if (coNbrs.length === 1) {
+        const co = coNbrs[0];
+        const isEster = [...m.a[co].n.entries()].some(([j, o]) => o === 1 && m.a[j].e === 'O');
+        base = isEster ? 25.0 : 19.5;
+        label = isEster ? '에스터 α-수소' : '카보닐 α-수소';
+        factor = '엔올레이트 공명 안정화(O⁻로 음전하 비편재화)';
+      } else if (bs.includes(3)) {
+        base = 25.0; label = '말단 알카인(≡C–H) 수소'; factor = 'sp 혼성 오비탈(50% s-성격, ARIO: Orbital)';
+      } else if (bs.includes(2) || ar.has(i)) {
+        base = 44.0; label = 'sp² C–H 수소'; factor = 'sp² 혼성 오비탈(33% s-성격)';
+      } else {
+        base = 50.0; label = 'sp³ 알케인 C–H 수소'; factor = 'sp³ 혼성(25% s-성격, 매우 약한 산)';
+      }
+    }
+    if (base === null) continue;
+
+    // Apply Taft-like inductive attenuation along molecular graph distances
+    const dist = bfsDist(i);
+    // Reference anchor for carboxylic acid is the carbonyl C; for others, atom i itself
+    let dPka = 0;
+    const indReasons = [];
+    for (let j = 0; j < n; j++) {
+      if (j === i) continue;
+      const d = dist[j];
+      if (d > 5) continue;
+      const ej = m.a[j].e;
+      // Skip the carbonyl O that is already baked into base pKa of -COOH / α-H
+      if (d <= 2 && ej === 'O' && [...m.a[j].n.entries()].some(([k, o]) => o === 2 && isCarbonylC(k))) continue;
+      let w = 0;
+      if (ej === 'F') w = 4.0;
+      else if (ej === 'Cl') w = 3.6;
+      else if (ej === 'Br') w = 3.4;
+      else if (ej === 'I') w = 3.0;
+      else if (ej === 'N' && m.a[j].q > 0) w = 5.5; // -NO2 or -NR3+
+      else if (ej === 'O' && d >= 2) w = 1.6;
+      if (w > 0) {
+        const effD = a.e === 'O' && label.includes('카복실산') ? Math.max(1, d - 2) : Math.max(1, d - 1);
+        const shift = w * Math.pow(0.42, effD);
+        dPka -= shift;
+        if (indReasons.length < 3) indReasons.push(ej + '(거리 ' + d + ', ΔpKa ' + (-shift).toFixed(1) + ')');
+      }
+    }
+    const pka = +(base + dPka).toFixed(1);
+    sites.push({ idx: i + 1, el: a.e, label, pka, base, dPka: +dPka.toFixed(1), factor, indReasons });
+  }
+  if (!sites.length) return null;
+  sites.sort((x, y) => x.pka - y.pka);
+  return sites[0];
+}
+
+function firstPrinciplesSolve(q) {
+  if (_OFFTOPIC_BLOCK.test(q)) return null;
+
+  // 1) First-Principles BDE Reaction Enthalpy (ΔH°) + Hammond Postulate
+  const eqM = q.match(/([A-Za-z0-9()=#\[\]]+(?:\s*\+\s*[A-Za-z0-9()=#\[\]]+)*)\s*(?:->|→|=>)\s*([A-Za-z0-9()=#\[\]]+(?:\s*\+\s*[A-Za-z0-9()=#\[\]]+)*)/);
+  if (eqM && /ΔH|엔탈피|결합\s*해리|BDE|발열|흡열|해먼드|Hammond|enthalpy|exothermic|endothermic|delta\s*H/i.test(q)) {
+    const parseSide = s => s.split(/\s*\+\s*/).map(x => {
+      x = x.trim().replace(/[?？.,!]/g, '');
+      return _FORMULA_SMILES[x] || x;
+    }).filter(Boolean);
+    const rs = parseSide(eqM[1]), ps = parseSide(eqM[2]);
+    if (rs.length && ps.length) {
+      const dh = calcReactionDH(rs, ps);
+      if (dh) {
+        const exo = dh.dH < 0;
+        const hammond = exo
+          ? '발열 반응(ΔH° < 0)이므로 해먼드 가설(Hammond postulate)에 따라 전이 상태는 **반응물과 닮은 이른 전이 상태(early TS)**입니다.'
+          : '흡열 반응(ΔH° > 0)이므로 해먼드 가설(Hammond postulate)에 따라 전이 상태는 **생성물과 닮은 늦은 전이 상태(late TS)**입니다.';
+        return {
+          answered: true,
+          method: '제1원리 열화학(BDE·해먼드)',
+          answer: '표준 결합 해리 에너지(BDE) 계산: ΔH° = ΣBDE(끊어짐: ' + dh.broken.join(' + ') + ' = ' + dh.sumB + ' kJ/mol) − ΣBDE(생성됨: ' + dh.formed.join(' + ') + ' = ' + dh.sumF + ' kJ/mol) = **' + (dh.dH > 0 ? '+' : '') + dh.dH + ' kJ/mol**. ' + hammond,
+          why: ['반응물과 생성물의 결합 목록을 분자 그래프에서 자동 추출해 표준 BDE로 ΔH°를 산출하고 해먼드 가설을 적용했습니다.'],
+          decisive_cause: dh.dH + ' kJ/mol',
+          ignored_words: []
+        };
+      }
+    }
+  }
+
+  // 2) First-Principles Electronic & Reactive Site Analysis (Gasteiger-Marsili + FMO + HSAB 1,2/1,4)
+  if (/(?:부분\s*전하|partial\s*charge|친전자성\s*자리|친전자\s*자리|친핵성\s*자리|반응성\s*자리|어디를?\s*공격|가장\s*극성.*결합|electrophilic\s*site|nucleophilic\s*site|reactive\s*site|Gasteiger|LUMO|HOMO|δ\+|δ-|delta\+)/i.test(q)) {
+    const cands = _extractMolCandidates(q);
+    if (cands.length >= 1) {
+      const { label, m } = cands[0];
+      if (m && m.a && m.a.length >= 2) {
+        const res = computeGasteigerSites(m);
+        const parts = [];
+        if (res.topElec) parts.push('최대 친전자성(δ⁺, LUMO 공격 자리): C(#' + res.topElec.idx + ', 추정 부분전하 ' + (res.topElec.q >= 0 ? '+' : '') + res.topElec.q + (res.topElec.isCO ? ', 카보닐 탄소' : res.topElec.isCX ? ', 할로젠 결합 탄소' : '') + ')');
+        if (res.topNuc) parts.push('최대 친핵성/염기성(δ⁻, HOMO 자리): ' + res.topNuc.el + '(#' + res.topNuc.idx + ', 부분전하 ' + (res.topNuc.q >= 0 ? '+' : '') + res.topNuc.q + (res.topNuc.lp > 0 ? ', 비공유전자쌍 ' + res.topNuc.lp + '쌍' : ', π 결합') + ')');
+        if (res.maxBond) parts.push('가장 극성인 결합: ' + res.maxBond.e1 + (res.maxBond.ord === 2 ? '=' : res.maxBond.ord === 3 ? '≡' : '–') + res.maxBond.e2 + ' (부분전하 ' + res.maxBond.q1 + ' / ' + res.maxBond.q2 + ')');
+        if (res.michaelBeta) parts.push('HSAB 공액 첨가(α,β-불포화 카보닐 감지): 경성 친핵체(RLi, Grignard)는 **카보닐 C#' + res.michaelBeta.carbonylC + ' (1,2-직접 첨가)**, 연성 친핵체(유기구리 R₂CuLi, 엔올레이트)는 **β-탄소 C#' + res.michaelBeta.betaC + ' (1,4-마이클 첨가)**를 공격합니다.');
+        if (parts.length) {
+          return {
+            answered: true,
+            method: '제1원리 전자구조(Gasteiger-FMO-HSAB)',
+            answer: label + '의 전자 분포·반응 자리 분석 — ' + parts.join(' | '),
+            why: ['혼성 오비탈 전기음성도(sp > sp² > sp³)와 반복 유도 감쇠(Gasteiger–Marsili 모델) 및 공액 LUMO(HSAB) 분석을 분자 그래프 위에서 직접 수행했습니다.'],
+            decisive_cause: res.topElec ? 'C#' + res.topElec.idx + ' (δ+)' : label,
+            ignored_words: []
+          };
+        }
+      }
+    }
+  }
+
+  // 3) First-Principles Graph-Topological Quantitative pKa & Acidity Comparison (ARIO + Taft Inductive Attenuation)
+  if (/(?:pKa|산성인?\s*수소|산도\s*비교|더\s*강한\s*산|어느\s*쪽이\s*더\s*산성|강산|acidity|more\s*acidic|most\s*acidic)/i.test(q)) {
+    const cands = _extractMolCandidates(q);
+    if (cands.length >= 2) {
+      const a1 = estimateGraphPKa(cands[0].m), a2 = estimateGraphPKa(cands[1].m);
+      if (a1 && a2) {
+        const stronger = a1.pka <= a2.pka ? { c: cands[0], a: a1 } : { c: cands[1], a: a2 };
+        const weaker = a1.pka <= a2.pka ? { c: cands[1], a: a2 } : { c: cands[0], a: a1 };
+        const indNote = stronger.a.indReasons.length ? ' + 유도 효과(' + stronger.a.indReasons.join(', ') + ')' : '';
+        return {
+          answered: true,
+          method: '제1원리 산도·pKa(ARIO-Taft)',
+          answer: '**' + stronger.c.label + '**가 더 강한 산입니다 (추정 pKa ≈ **' + stronger.a.pka + '** vs ' + weaker.c.label + ' pKa ≈ **' + weaker.a.pka + '**). 이유: ' + stronger.c.label + '의 ' + stronger.a.label + '은 ' + stronger.a.factor + indNote + '로 짝염기가 더 안정화됩니다.',
+          why: ['분자 그래프에서 산성 양성자 자리를 식별하고 ARIO(원자·공명·유도 거리 감쇠·오비탈) 모델로 pKa를 정량 추정했습니다.'],
+          decisive_cause: stronger.c.label + ' (pKa≈' + stronger.a.pka + ')',
+          ignored_words: []
+        };
+      }
+    } else if (cands.length === 1) {
+      const a1 = estimateGraphPKa(cands[0].m);
+      if (a1) {
+        const indNote = a1.indReasons.length ? ' | 유도 감쇠 보정: ' + a1.indReasons.join(', ') : '';
+        return {
+          answered: true,
+          method: '제1원리 산도·pKa(ARIO-Taft)',
+          answer: cands[0].label + '에서 가장 산성인 자리는 **' + a1.label + '** (' + a1.el + '#' + a1.idx + ')이며, 추정 **pKa ≈ ' + a1.pka + '**입니다. 근거: ' + a1.factor + indNote + '.',
+          why: ['분자 그래프에서 모든 이온화 가능 H를 탐색해 ARIO + Taft 유도 거리 감쇠로 pKa를 추정했습니다.'],
+          decisive_cause: 'pKa≈' + a1.pka,
+          ignored_words: []
+        };
+      }
+    }
+  }
+
+  return null;
+}
 
 function tutorSearch(q) {
   if (_OFFTOPIC_BLOCK.test(q)) return null;
