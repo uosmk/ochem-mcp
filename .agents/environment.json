@@ -1,0 +1,3 @@
+{
+  "install": "node -v && node --input-type=module -e \"import fs from 'node:fs'; import T from './dist/engine.mjs'; const buf = fs.readFileSync('dist/engine.mjs'); const first = buf.toString('utf8').split(/\\r?\\n/)[0]; const expected = \\\"import DATA from './data.json' with {type:'json'};\\\"; if (first !== expected) throw new Error('Header mismatch: ' + first); if (buf.length > 2 * 1024 * 1024) throw new Error('Bundle exceeds 2 MiB: ' + buf.length); if (!Array.isArray(T.LIST) || T.LIST.length !== 20) throw new Error('Expected 20 tools'); const r = T.call('react', { substrate: 'CC=CCC', reagent: 'HBr' }); if (!r || !r.ok) throw new Error('Smoke react test failed'); console.log('OChem Engine ready:', buf.length, 'bytes,', T.LIST.length, 'tools');\""
+}
