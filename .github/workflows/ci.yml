@@ -1,0 +1,53 @@
+name: OChem Engine CI
+
+on:
+  push:
+    branches: ['*']
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check engine.mjs header, size, and entity integrity
+        run: |
+          node -e "
+            const fs = require('fs');
+            const buf = fs.readFileSync('dist/engine.mjs');
+            const txt = buf.toString('utf8');
+            const firstLine = txt.split(/\r?\n/)[0];
+            const expected = \"import DATA from './data.json' with {type:'json'};\";
+            if (firstLine !== expected) {
+              throw new Error('First line mismatch: ' + firstLine);
+            }
+            if (buf.length > 2 * 1024 * 1024) {
+              throw new Error('Bundle exceeds 2 MiB: ' + buf.length);
+            }
+            if (/\(\?&lt;[!|=]/.test(txt)) {
+              throw new Error('Detected escaped HTML entity in regex lookbehind');
+            }
+            console.log('Header & size OK:', buf.length, 'bytes');
+          "
+
+      - name: Smoke test ESM import and MCP tools
+        run: |
+          node --input-type=module -e "
+            import T from './dist/engine.mjs';
+            if (!Array.isArray(T.LIST) || T.LIST.length !== 20) {
+              throw new Error('Expected 20 MCP tools, got: ' + (T.LIST && T.LIST.length));
+            }
+            const r = T.call('react', { substrate: 'CC=CCC', reagent: 'HBr' });
+            if (!r || !r.ok) {
+              throw new Error('Smoke react test failed: ' + JSON.stringify(r));
+            }
+            console.log('Smoke test passed: 20 tools & react OK');
+          "
