@@ -1,0 +1,25 @@
+name: Verify Concept Derivation v7 (Branch Only)
+
+on:
+  push:
+    branches: ['feat/concept-derivation-v7']
+  pull_request:
+    branches: ['main']
+
+jobs:
+  verify-v7:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build dist/engine.v7.mjs from main dist/engine.mjs + src/concept_derivation_v7.mjs
+        run: node tools/apply_concept_v7.mjs --in dist/engine.mjs --out dist/engine.v7.mjs
+
+      - name: Run 55-case First-Principles Concept & Causal Derivation Test Suite
+        run: node tools/test_concept_v7.mjs dist/engine.v7.mjs
