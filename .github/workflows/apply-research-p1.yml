@@ -1,0 +1,37 @@
+name: Apply Research P1 Patch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply-p1:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Apply P1 patch and verify invariants
+        run: node tools/apply-research-p1.mjs
+
+      - name: Run failure classifier smoke test
+        run: node tools/classify-failures.mjs
+
+      - name: Commit and push patched engine
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet dist/engine.mjs; then
+            echo "No changes to dist/engine.mjs"
+          else
+            git add dist/engine.mjs
+            git commit -m "feat(research): apply P1 tool description boundaries to dist/engine.mjs"
+            git push
+          fi
