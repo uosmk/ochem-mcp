@@ -1,0 +1,27 @@
+name: Keep-Alive Healthcheck
+
+on:
+  schedule:
+    - cron: '0 0 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping-mcp:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call ask_offline healthcheck on Supabase Edge Function
+        run: |
+          RESPONSE=$(curl -sS -w "\n%{http_code}" -X POST "https://ehcvmmtolsvdgwbfptkk.supabase.co/functions/v1/mcp" \
+            -H "content-type: application/json" \
+            -H "accept: application/json, text/event-stream" \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"ask_offline","arguments":{"question":"에탄올의 작용기는?"}}}')
+          HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "HTTP status: $HTTP_CODE"
+          echo "Body preview: $(echo "$BODY" | head -c 300)"
+          if [ "$HTTP_CODE" -ne 200 ]; then
+            echo "Healthcheck failed with HTTP $HTTP_CODE"
+            exit 1
+          fi
+          echo "$BODY" | grep -q '"ok":true' || { echo "Unexpected MCP payload"; exit 1; }
+          echo "Keep-alive healthcheck passed."
